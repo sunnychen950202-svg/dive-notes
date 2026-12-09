@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#083b61">
+  <meta name="theme-color" content="#dbf1fa">
   <meta name="description" content="潛水員的日記：收藏每一次下潛的感動，記錄深度、時間、海洋生物與心得。">
   <title>潛水員的日記｜Dive Notes</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=1.1">
 </head>
 <body>
   <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
@@ -85,7 +85,7 @@
       <section class="view view-diary" id="view-diary" hidden aria-labelledby="diaryTitle">
         <div class="page-heading"><div><span class="kicker">DIVE LOG / YOUR COLLECTION</span><h1 id="diaryTitle">我的潛水日誌 <span class="decor-waves">〜</span></h1><p>每一次相遇，都值得好好記錄。搜尋、回顧，或繼續寫下一篇。</p></div><button type="button" class="btn btn-primary" data-action="new"><svg><use href="#i-plus"/></svg> 新增一篇日誌</button></div>
         <div class="toolbar"><label class="search-wrap"><svg><use href="#i-search"/></svg><input type="search" id="searchInput" placeholder="搜尋潛點、地區、海洋生物或心得..." aria-label="搜尋潛水日誌"></label><label class="select-wrap"><svg><use href="#i-filter"/></svg><select id="sortSelect" aria-label="排序"><option value="newest">日期：最新優先</option><option value="oldest">日期：最舊優先</option><option value="deep">最深紀錄優先</option></select></label><div class="tools-group"><button type="button" class="tool-btn" id="exportBtn" title="匯出 JSON 備份"><svg><use href="#i-download"/></svg><span>匯出備份</span></button><button type="button" class="tool-btn" id="csvBtn" title="匯出 CSV"><svg><use href="#i-download"/></svg><span>CSV</span></button><button type="button" class="tool-btn" id="importBtn" title="匯入 JSON 備份"><svg><use href="#i-upload"/></svg><span>匯入備份</span></button><input type="file" accept="application/json,.json" id="importFile" hidden></div></div>
-        <div class="log-count"><div class="count-left"><span id="countText">所有紀錄</span><button type="button" id="clearDemoBtn" class="clear-demo">移除示範紀錄</button></div><span class="data-tip"><svg><use href="#i-shield"/></svg> 本機儲存，建議定期匯出備份</span></div>
+        <div class="log-count"><div class="count-left"><span id="countText">所有紀錄</span></div><span class="data-tip"><svg><use href="#i-shield"/></svg> 本機儲存，建議定期匯出備份</span></div>
         <div class="log-grid" id="logGrid"></div>
       </section>
 
@@ -96,7 +96,7 @@
       </section>
     </main>
 
-    <footer class="footer"><div class="footer-brand"><span class="brand-mark brand-mark-small"><svg viewBox="0 0 24 24"><use href="#i-waves"/></svg></span><span><strong>潛水員的日記</strong><small>Made for ocean lovers</small></span></div><div class="footer-middle">讓每一次下潛，都有一頁值得珍藏。</div><div class="footer-meta">DIVE NOTES © <span id="year"></span> · Prototype v1.0</div></footer>
+    <footer class="footer"><div class="footer-brand"><span class="brand-mark brand-mark-small"><svg viewBox="0 0 24 24"><use href="#i-waves"/></svg></span><span><strong>潛水員的日記</strong><small>Made for ocean lovers</small></span></div><div class="footer-middle">讓每一次下潛，都有一頁值得珍藏。</div><div class="footer-meta">DIVE NOTES © <span id="year"></span> · Prototype v1.1</div></footer>
   </div>
 
   <div class="modal-backdrop" id="editorModal" hidden>
@@ -111,7 +111,7 @@
         <div class="form-section-label"><span>03</span> 今天海底有什麼故事？</div>
         <div class="field"><span>今天的心情</span><div class="mood-options" id="moodOptions"><label><input type="radio" name="mood" value="驚喜" checked><span>✨ 驚喜</span></label><label><input type="radio" name="mood" value="平靜"><span>🌊 平靜</span></label><label><input type="radio" name="mood" value="開心"><span>☀️ 開心</span></label><label><input type="radio" name="mood" value="挑戰"><span>💪 挑戰</span></label></div></div>
         <div class="field"><span>遇見的海洋生物 <small>（可複選）</small></span><div class="animal-options" id="animalOptions"><label><input type="checkbox" value="海龜"><span>海龜</span></label><label><input type="checkbox" value="魟魚"><span>魟魚</span></label><label><input type="checkbox" value="鯊魚"><span>鯊魚</span></label><label><input type="checkbox" value="小丑魚"><span>小丑魚</span></label><label><input type="checkbox" value="海蛞蝓"><span>海蛞蝓</span></label><label><input type="checkbox" value="珊瑚"><span>珊瑚</span></label><label><input type="checkbox" value="其他"><span>其他</span></label></div></div>
-        <label class="field"><span>潛水心得 / 日記</span><textarea name="note" id="logNote" rows="4" maxlength="3000" placeholder="今天第一次看到一隻海龜從身邊游過，陽光灑進水裡，整個世界都慢了下來……"></textarea></label>
+        <div class="field voice-field"><label for="logNote" class="diary-field-label">我的潛水日記</label><p class="voice-intro">故事用說的也可以，讓每一次下潛更容易記下來。</p><textarea name="note" id="logNote" rows="5" maxlength="3000" placeholder="寫下或說出今天的潛水故事，例如：今天在綠島遇見一隻海龜……"></textarea><div class="voice-toolbar"><label for="voiceLang" class="voice-lang-label">辨識語言 <select id="voiceLang" aria-label="語音辨識語言"><option value="zh-TW">繁體中文</option><option value="en-US">English</option></select></label><button type="button" id="voiceBtn" class="voice-btn" aria-pressed="false">🎙 開始語音輸入</button></div><p class="voice-status" id="voiceStatus" role="status" aria-live="polite">選擇繁體中文或 English，按麥克風後直接說出你的故事。</p><small class="voice-privacy">語音辨識依瀏覽器支援而定，音訊可能由瀏覽器的語音服務處理；網站只儲存你確認後的文字，不保存錄音檔。</small></div>
         <div class="field"><div class="field-row"><span>整理成日記文字</span><span class="helper-tag">本地文字整理 · 非 AI 串接</span></div><button type="button" class="subtle-btn" id="organizeBtn"><svg><use href="#i-spark"/></svg> 依照已填資訊產生心得草稿</button></div>
         <div class="field"><span>為這一頁加張照片 <small>（選填，單張）</small></span><label class="upload-zone" for="logPhoto"><svg><use href="#i-image"/></svg><span id="uploadLabel">點一下選擇水下照片</span><small>JPG / PNG / WebP · 儲存前自動縮圖</small></label><input type="file" id="logPhoto" accept="image/jpeg,image/png,image/webp" hidden><div id="photoPreviewWrap" class="photo-preview" hidden><img id="photoPreview" alt="待儲存的潛水照片"><button type="button" class="icon-btn remove-photo" id="removePhoto" aria-label="移除照片"><svg><use href="#i-close"/></svg></button></div></div>
         <div class="editor-actions"><button type="button" class="btn btn-outline" id="cancelEditor">取消</button><button type="submit" class="btn btn-primary" id="saveBtn"><svg><use href="#i-check"/></svg> 儲存這篇日記</button></div>
@@ -123,6 +123,6 @@
   <div id="confirmModal" class="confirm-backdrop" hidden><section class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText"><div class="confirm-symbol"><svg><use href="#i-trash"/></svg></div><h2 id="confirmTitle">刪除這篇日記？</h2><p id="confirmText">刪除後將無法復原，建議先備份。</p><div><button type="button" class="btn btn-outline" id="confirmCancel">保留日記</button><button type="button" class="btn btn-danger" id="confirmDelete">確定刪除</button></div></section></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <nav class="mobile-bottom-nav" aria-label="手機導覽"><button type="button" data-view="home" class="is-active"><svg><use href="#i-waves"/></svg>首頁</button><button type="button" data-view="diary"><svg><use href="#i-book"/></svg>潛水日誌</button><button type="button" data-view="planner"><svg><use href="#i-compass"/></svg>規劃潛旅</button></nav>
-  <script src="app.js" defer></script>
+  <script src="app.js?v=1.1" defer></script>
 </body>
 </html>

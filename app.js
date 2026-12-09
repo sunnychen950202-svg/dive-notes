@@ -1,18 +1,14 @@
-/* Dive Notes v1.0 – a static GitHub Pages-ready local-first prototype. */
+/* Dive Notes v1.1 – a static GitHub Pages-ready local-first prototype. */
 (() => {
   'use strict';
   const STORAGE_KEY = 'dive-notes-records-v1';
-  const SEED = [
-    {id:'example-01',sample:true,date:'2026-10-12',site:'石朗潛點',region:'台灣・綠島',type:'岸潛',depth:16,duration:48,temp:28,visibility:20,airStart:200,airEnd:85,mood:'驚喜',animals:['海龜','珊瑚'],note:'午後的陽光穿過海面，整片珊瑚礁像會發光一樣。轉過岩石時看見一隻海龜緩緩游過，這是今天最難忘的瞬間。',photo:null},
-    {id:'example-02',sample:true,date:'2026-08-21',site:'沙丁魚風暴',region:'菲律賓・墨寶',type:'船潛',depth:18,duration:52,temp:29,visibility:17,airStart:200,airEnd:75,mood:'開心',animals:['小丑魚','珊瑚'],note:'一整群銀色沙丁魚在身旁快速旋轉，像水下的銀河。第一次近距離看到這樣壯觀的魚群，太難忘了。',photo:null},
-    {id:'example-03',sample:true,date:'2026-06-15',site:'真榮田岬・青之洞窟',region:'日本・沖繩',type:'岸潛',depth:12,duration:42,temp:25,visibility:15,airStart:195,airEnd:90,mood:'平靜',animals:['珊瑚','其他'],note:'洞口的陽光把海水照成透明的藍色，整趟潛水非常平靜。回程還遇到了一大群熱帶魚。',photo:null}
-  ];
   let records = loadRecords();
   let view = 'home';
   let selectedPhoto = null;
   let deleteTarget = null;
   let currentDetailId = null;
   let toastTimer = null;
+  let voiceSession = null;
 
   const $ = (selector, base = document) => base.querySelector(selector);
   const $$ = (selector, base = document) => Array.from(base.querySelectorAll(selector));
@@ -27,19 +23,27 @@
   function loadRecords() {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored === null) {localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED)); return SEED.map(x=>({...x}));}
+      if (stored === null) return [];
       const parsed = JSON.parse(stored);
-      return Array.isArray(parsed) ? parsed.filter(isRecord).map(cleanRecord) : [];
+      if (!Array.isArray(parsed)) return [];
+      const valid = parsed.filter(isRecord);
+      const ownRecords = valid.filter(r => r.sample !== true);
+      // Remove only old sample logs, leaving all actual user entries intact.
+      if (ownRecords.length !== valid.length) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(ownRecords)); }
+        catch (e) { console.warn('Could not persist sample cleanup:', e); }
+      }
+      return ownRecords.map(cleanRecord);
     } catch (e) {
-      console.warn('Unable to access local storage:',e);
-      return SEED.map(x=>({...x}));
+      console.warn('Unable to access local storage:', e);
+      return [];
     }
   }
   function isRecord(v) {return Boolean(v && typeof v === 'object' && typeof v.site==='string' && typeof v.date==='string' && /^\d{4}-\d{2}-\d{2}$/.test(v.date));}
   function cleanRecord(r) {
     const text = (v,max=3000) => String(v??'').slice(0,max);
     return {
-      id:text(r.id||generateId(),100), sample:Boolean(r.sample),
+      id:text(r.id||generateId(),100),
       date:text(r.date,10),site:text(r.site,80),region:text(r.region,80),
       type:['岸潛','船潛','夜潛','其他'].includes(r.type)?r.type:'其他',
       depth:num(r.depth,0,150),duration:num(r.duration,0,600),temp:num(r.temp,-5,45),
@@ -57,7 +61,7 @@
   const useCover = r => r.photo ? `<img src="${r.photo}" alt="${esc(r.site)} 的潛水照片" loading="lazy">` : '';
 
   function renderStats() {
-    const data = records.filter(r=>!r.sample);
+    const data = records;
     const duration = data.reduce((s,r)=>s+(r.duration||0),0);
     const depth = data.length?Math.max(0,...data.map(r=>r.depth||0)):0;
     const sites = new Set(data.map(r=>r.site.trim()).filter(Boolean)).size;
@@ -71,16 +75,15 @@
   }
   function renderHome() {
     const list = sortedRecords().slice(0,3);
-    $('#homeLogs').innerHTML = list.length ? list.map(r=>`<article class="recent-card"><div class="recent-thumb">${useCover(r)}</div><div class="recent-info"><div class="recent-date">${esc(dateLabel(r.date))}${r.sample?' · 示範紀錄':''}</div><h3 class="recent-title">${esc(r.site)}</h3><div class="recent-meta"><span>${icon('pin')}${esc(r.region||'未填地區')}</span><span>${icon('depth')}${r.depth===null?'—':esc(r.depth)+'m'}</span></div></div><button type="button" class="circle-arrow" data-detail="${esc(r.id)}" aria-label="查看 ${esc(r.site)} 的日誌">${icon('arrow')}</button></article>`).join('') : `<div class="empty-state"><div class="empty-icon">${icon('book')}</div><h3>你的第一篇海洋日記，從這裡開始</h3><p>記錄一次潛水，讓故事有個可以回來的地方。</p><button type="button" class="btn btn-primary" data-action="new">${icon('plus')} 開始記錄</button></div>`;
+    $('#homeLogs').innerHTML = list.length ? list.map(r=>`<article class="recent-card"><div class="recent-thumb">${useCover(r)}</div><div class="recent-info"><div class="recent-date">${esc(dateLabel(r.date))}</div><h3 class="recent-title">${esc(r.site)}</h3><div class="recent-meta"><span>${icon('pin')}${esc(r.region||'未填地區')}</span><span>${icon('depth')}${r.depth===null?'—':esc(r.depth)+'m'}</span></div></div><button type="button" class="circle-arrow" data-detail="${esc(r.id)}" aria-label="查看 ${esc(r.site)} 的日誌">${icon('arrow')}</button></article>`).join('') : `<div class="empty-state"><div class="empty-icon">${icon('book')}</div><h3>你的第一篇海洋日記，從這裡開始</h3><p>記錄一次潛水，讓故事有個可以回來的地方。</p><button type="button" class="btn btn-primary" data-action="new">${icon('plus')} 開始記錄</button></div>`;
   }
   function renderDiary() {
     const query = ($('#searchInput')?.value||'').trim().toLowerCase();
     const sort = $('#sortSelect')?.value || 'newest';
     let list = records.filter(r=>[r.site,r.region,r.note,r.mood,r.type,...r.animals].join(' ').toLowerCase().includes(query));
     list.sort((a,b)=>sort==='deep'?(b.depth??-1)-(a.depth??-1):sort==='oldest'?a.date.localeCompare(b.date):b.date.localeCompare(a.date));
-    $('#clearDemoBtn').hidden = !records.some(r=>r.sample);
-    $('#countText').textContent = query ? `搜尋結果：${list.length} 篇` : `所有日誌 · ${records.length} 篇${records.some(r=>r.sample)?'（含示範）':''}`;
-    $('#logGrid').innerHTML = list.length ? list.map(r=>`<article class="log-card"><div class="log-cover">${useCover(r)}<span class="log-cover-badge">${r.sample?'示範紀錄':esc(r.type)}</span><span class="log-cover-date">${esc(dateLabel(r.date))}</span></div><div class="log-card-body"><h3 class="log-card-title">${esc(r.site)}</h3><div class="log-card-place">${icon('pin')}${esc(r.region||'未填地區')}</div><p class="log-card-note">${esc(r.note||'還沒有寫下心得，點擊編輯為這次潛水留下一點回憶。')}</p><div class="log-measures"><div class="log-measure">${icon('depth')}${r.depth===null?'—':esc(r.depth)+' m'}</div><div class="log-measure">${icon('clock')}${r.duration===null?'—':esc(r.duration)+' 分'}</div><div class="log-measure">${icon('heart')}${esc(r.mood)}</div></div></div><div class="log-card-foot"><span class="log-mood">${esc(r.animals.slice(0,3).join(' · ')||'一頁海洋回憶')}</span><div class="log-buttons"><button type="button" class="view-btn" data-detail="${esc(r.id)}">查看</button><button type="button" class="small-icon-btn" data-edit="${esc(r.id)}" title="編輯" aria-label="編輯 ${esc(r.site)}">${icon('pencil')}</button><button type="button" class="small-icon-btn delete" data-delete="${esc(r.id)}" title="刪除" aria-label="刪除 ${esc(r.site)}">${icon('trash')}</button></div></div></article>`).join('') : `<div class="empty-state"><div class="empty-icon">${icon('search')}</div><h3>${query?'找不到符合的日誌':'還沒有潛水紀錄'}</h3><p>${query?'試試其他地點、海洋生物或心得關鍵字。':'按下新增日誌，寫下你在水下的第一個故事。'}</p>${query?'<button type="button" class="btn btn-outline" id="clearSearch">清除搜尋</button>':`<button type="button" class="btn btn-primary" data-action="new">${icon('plus')} 新增日誌</button>`}</div>`;
+    $('#countText').textContent = query ? `搜尋結果：${list.length} 篇` : `所有日誌 · ${records.length} 篇`;
+    $('#logGrid').innerHTML = list.length ? list.map(r=>`<article class="log-card"><div class="log-cover">${useCover(r)}<span class="log-cover-badge">${esc(r.type)}</span><span class="log-cover-date">${esc(dateLabel(r.date))}</span></div><div class="log-card-body"><h3 class="log-card-title">${esc(r.site)}</h3><div class="log-card-place">${icon('pin')}${esc(r.region||'未填地區')}</div><p class="log-card-note">${esc(r.note||'還沒有寫下心得，點擊編輯為這次潛水留下一點回憶。')}</p><div class="log-measures"><div class="log-measure">${icon('depth')}${r.depth===null?'—':esc(r.depth)+' m'}</div><div class="log-measure">${icon('clock')}${r.duration===null?'—':esc(r.duration)+' 分'}</div><div class="log-measure">${icon('heart')}${esc(r.mood)}</div></div></div><div class="log-card-foot"><span class="log-mood">${esc(r.animals.slice(0,3).join(' · ')||'一頁海洋回憶')}</span><div class="log-buttons"><button type="button" class="view-btn" data-detail="${esc(r.id)}">查看</button><button type="button" class="small-icon-btn" data-edit="${esc(r.id)}" title="編輯" aria-label="編輯 ${esc(r.site)}">${icon('pencil')}</button><button type="button" class="small-icon-btn delete" data-delete="${esc(r.id)}" title="刪除" aria-label="刪除 ${esc(r.site)}">${icon('trash')}</button></div></div></article>`).join('') : `<div class="empty-state"><div class="empty-icon">${icon('search')}</div><h3>${query?'找不到符合的日誌':'還沒有潛水紀錄'}</h3><p>${query?'試試其他地點、海洋生物或心得關鍵字。':'按下新增日誌，寫下你在水下的第一個故事。'}</p>${query?'<button type="button" class="btn btn-outline" id="clearSearch">清除搜尋</button>':`<button type="button" class="btn btn-primary" data-action="new">${icon('plus')} 新增日誌</button>`}</div>`;
     $('#clearSearch')?.addEventListener('click',()=>{$('#searchInput').value='';renderDiary();});
   }
   function renderAll() {renderStats();renderHome();renderDiary();}
@@ -95,8 +98,108 @@
   function showModal(el){el.hidden=false;document.body.classList.add('no-scroll');}
   function hideModal(el){el.hidden=true;if($$('.modal-backdrop:not([hidden]),.confirm-backdrop:not([hidden])').length===0)document.body.classList.remove('no-scroll');}
   function toast(text){const el=$('#toast');el.textContent=text;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3600);}
+  
+  // Voice input works in supporting browsers; recording audio is never stored.
+  const SpeechAPI = () => window.SpeechRecognition || window.webkitSpeechRecognition;
+  function setVoiceState(active, message) {
+    const button = $('#voiceBtn'), status = $('#voiceStatus');
+    if (!button || !status) return;
+    button.classList.toggle('is-listening', active);
+    button.setAttribute('aria-pressed', String(active));
+    button.textContent = active ? '■ 完成語音輸入' : '🎙 開始語音輸入';
+    $('#voiceLang').disabled = active;
+    if (message) status.textContent = message;
+  }
+  function stopSpeech(discard = false) {
+    if (!voiceSession) return;
+    const session = voiceSession;
+    if (discard) {
+      voiceSession = null;
+      session.recognition.onresult = null;
+      session.recognition.onend = null;
+      session.recognition.onerror = null;
+      try { session.recognition.abort(); } catch (_) {}
+     setVoiceState(false, '已停止語音輸入。');
+      return;
+    }
+    if (session.stopping) return;
+    session.stopping = true;
+    $('#voiceStatus').textContent = '正在完成辨識，請稍候確認文字…';
+    try { session.recognition.stop(); }
+    catch (e) { session.recognition.onend?.(); }
+  }
+  function toggleVoice() {
+    if (voiceSession) { stopSpeech(); return; }
+    const API = SpeechAPI();
+    if (!API) {
+     setVoiceState(false, '目前瀏覽器不支援內建語音辨識；可使用鍵盤上的麥克風口述輸入。');
+      return;
+    }
+    const textarea = $('#logNote');
+    const recognition = new API();
+    const session = { recognition, base: textarea.value.trimEnd(), final: '', interim: '', stopping: false, error: null };
+    recognition.lang = $('#voiceLang').value || 'zh-TW';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+    const compose = words => session.base + (session.base && words ? '\n' : '') + words;
+    recognition.onresult = event => {
+      if (voiceSession !== session) return;
+      const finalized = [], pending = [];
+      for (let i = 0; i < event.results.length; i++) {
+        const phrase = (event.results[i][0]?.transcript || '').trim();
+        if (!phrase) continue;
+        (event.results[i].isFinal ? finalized : pending).push(phrase);
+      }
+      session.final = finalized.join(' ').trim();
+      session.interim = pending.join(' ').trim();
+      textarea.value = compose([session.final, session.interim].filter(Boolean).join(' ')).slice(0, 3000);
+      $('#voiceStatus').textContent = session.interim ? '正在辨識：' + session.interim.slice(-70) : '已轉寫到日記欄位，繼續說話即可。';
+    };
+    recognition.onerror = event => {
+      if (voiceSession !== session) return;
+      const message = ({
+        'not-allowed':'麥克風權限未開啟，請允許瀏覽器使用麥克風。',
+        'service-not-allowed':'此瀏覽器不允許語音辨識，請改用鍵盤語音輸入。',
+        'no-speech':'沒有偵測到語音，可以重新按開始。',
+        'audio-capture':'無法存取麥克風，請檢查裝置權限。',
+        'network':'語音辨識服務連線異常，請稍後重試。'
+      })[event.error] || '語音辨識已中斷，可重新開始。';
+      session.error = message;
+      $('#voiceStatus').textContent = message;
+    };
+    recognition.onend = () => {
+      if (voiceSession !== session) return;
+      textarea.value = compose(session.final).slice(0, 3000);
+      voiceSession = null;
+     setVoiceState(false, session.error || (session.final ? '辨識完成，文字已加入潛水日記；可以繼續編輯。' : '辨識結束，沒有新增文字。'));
+    };
+    try {
+      recognition.start();
+      voiceSession = session;
+      setVoiceState(true, '正在聆聽…請開始說你的潛水故事。');
+    } catch (e) {
+      voiceSession = null;
+     setVoiceState(false, '啟動失敗，請檢查麥克風權限或使用鍵盤語音輸入。');
+    }
+  }
+  function setupVoice() {
+    $('#voiceBtn').addEventListener('click', toggleVoice);
+    $('#logNote').addEventListener('input', event => {
+      if (event.isTrusted && voiceSession) {
+        stopSpeech(true);
+        $('#voiceStatus').textContent = '偵測到手動編輯，已停止聆聽以保留你的文字。';
+      }
+    });
+    if (!SpeechAPI()) {
+      $('#voiceBtn').disabled = true;
+      $('#voiceStatus').textContent = '此瀏覽器暫不支援網頁語音辨識，可用鍵盤內建麥克風輸入繁中或英文。';
+    }
+  }
   function openEditor(id=null) {
-    const f=$('#logForm');f.reset();selectedPhoto=null;$('#logId').value='';$('#logDate').value=todayLocal();$('#logDate').max='';$('#photoPreviewWrap').hidden=true;$('#uploadLabel').textContent='點一下選擇水下照片';$('#logPhoto').value='';
+    stopSpeech(true);
+    setVoiceState(false, SpeechAPI() ? '選擇繁體中文或 English，按麥克風後直接說出你的故事。' : '此瀏覽器不支援網頁語音辨識，可使用鍵盤的麥克風按鈕。');
+     const f=$('#logForm');f.reset();selectedPhoto=null;$('#logId').value='';$('#logDate').value=todayLocal();$('#logDate').max='';$('#photoPreviewWrap').hidden=true;$('#uploadLabel').textContent='點一下選擇水下照片';$('#logPhoto').value='';
     if(id){const r=records.find(v=>v.id===id);if(!r){toast('找不到這篇日誌');return;}
       $('#logId').value=r.id;
       ['date','site','region','type','depth','duration','temp','visibility','airStart','airEnd','note'].forEach(k=>{const input=f.elements.namedItem(k); if(input)input.value=r[k]??'';});
@@ -107,7 +210,7 @@
     } else {$('#editorTitle').textContent='記錄一次潛水';$('#saveBtn').innerHTML=icon('check')+' 儲存這篇日記';}
     showModal($('#editorModal'));$('#editorModal .editor-panel').scrollTop=0;
   }
-  function closeEditor(){hideModal($('#editorModal'));}
+  function closeEditor(){stopSpeech(true);hideModal($('#editorModal'));}
   function showPhoto(data){$('#photoPreview').src=data;$('#photoPreviewWrap').hidden=false;$('#uploadLabel').textContent='已選擇照片（可重新上傳）';}
   async function processImage(file){
     if(!file)return;
@@ -126,12 +229,12 @@
     }catch(e){console.error(e);toast('照片處理失敗，請換一張照片');}
   }
   function saveForm(e){
-    e.preventDefault();const f=e.target;const oldId=$('#logId').value;const original=records.find(r=>r.id===oldId);
+         e.preventDefault();if(voiceSession){toast('請先按「完成語音輸入」，確認轉寫內容後再儲存。');return;}const f=e.target;const oldId=$('#logId').value;const original=records.find(r=>r.id===oldId);
     const site=String($('#logSite').value).trim();const date=$('#logDate').value;
     if(!site||!/^(19|20)\d{2}-\d{2}-\d{2}$/.test(date)){toast('請填寫正確的日期和潛點名稱');return;}
     const airStart=num($('#logAirStart').value,0,400),airEnd=num($('#logAirEnd').value,0,400);
     if(airStart!==null&&airEnd!==null&&airEnd>airStart){toast('結束氣瓶壓力不應高於起始壓力，請檢查數值');return;}
-    const r=cleanRecord({id:original?.id||generateId(),sample:false,date,site,region:$('#logRegion').value.trim(),type:$('#logType').value,
+    const r=cleanRecord({id:original?.id||generateId(),date,site,region:$('#logRegion').value.trim(),type:$('#logType').value,
       depth:$('#logDepth').value,duration:$('#logDuration').value,temp:$('#logTemp').value,visibility:$('#logVisibility').value,
       airStart:$('#logAirStart').value,airEnd:$('#logAirEnd').value,mood:f.querySelector('[name="mood"]:checked')?.value||'驚喜',
       animals:$$('#animalOptions input:checked').map(x=>x.value),note:$('#logNote').value.trim(),photo:selectedPhoto});
@@ -152,7 +255,7 @@
   function showDetail(id){
     const r=records.find(v=>v.id===id);if(!r)return;currentDetailId=id;
     const detail=(label,val)=>`<div class="detail-data"><span>${label}</span><strong>${esc(val)}</strong></div>`;
-    $('#detailContent').innerHTML=`<div class="detail-cover">${useCover(r)}<button type="button" class="icon-btn detail-close" id="closeDetail" aria-label="關閉詳細內容">${icon('close')}</button></div><div class="detail-main"><span class="kicker">${r.sample?'EXAMPLE DIVE LOG · 示範紀錄':'MY DIVE JOURNAL'}</span><h2 id="detailTitle" class="detail-title">${esc(r.site)}</h2><div class="detail-region">${icon('pin')}${esc(r.region||'未填地區')} · ${esc(dateLabel(r.date))} · ${esc(r.type)}</div><div class="detail-grid">${detail('最大深度',r.depth===null?'未記錄':r.depth+' m')}${detail('潛水時間',r.duration===null?'未記錄':r.duration+' 分')}${detail('水溫',r.temp===null?'未記錄':r.temp+' °C')}${detail('能見度',r.visibility===null?'未記錄':r.visibility+' m')}${detail('起始壓力',r.airStart===null?'未記錄':r.airStart+' bar')}${detail('結束壓力',r.airEnd===null?'未記錄':r.airEnd+' bar')}</div><span class="kicker">UNDERWATER MEMORIES · 潛水心得</span><div class="detail-note">${esc(r.note||'這篇日記還沒有心得。')}</div><div class="detail-tags"><span>心情 · ${esc(r.mood)}</span>${r.animals.map(a=>`<span>${esc(a)}</span>`).join('')}</div><div class="detail-footer"><button type="button" class="btn btn-outline" data-delete="${esc(r.id)}">${icon('trash')} 刪除</button><button type="button" class="btn btn-primary" data-edit="${esc(r.id)}">${icon('pencil')} 編輯日記</button></div></div>`;
+    $('#detailContent').innerHTML=`<div class="detail-cover">${useCover(r)}<button type="button" class="icon-btn detail-close" id="closeDetail" aria-label="關閉詳細內容">${icon('close')}</button></div><div class="detail-main"><span class="kicker">MY DIVE JOURNAL</span><h2 id="detailTitle" class="detail-title">${esc(r.site)}</h2><div class="detail-region">${icon('pin')}${esc(r.region||'未填地區')} · ${esc(dateLabel(r.date))} · ${esc(r.type)}</div><div class="detail-grid">${detail('最大深度',r.depth===null?'未記錄':r.depth+' m')}${detail('潛水時間',r.duration===null?'未記錄':r.duration+' 分')}${detail('水溫',r.temp===null?'未記錄':r.temp+' °C')}${detail('能見度',r.visibility===null?'未記錄':r.visibility+' m')}${detail('起始壓力',r.airStart===null?'未記錄':r.airStart+' bar')}${detail('結束壓力',r.airEnd===null?'未記錄':r.airEnd+' bar')}</div><span class="kicker">UNDERWATER MEMORIES · 潛水心得</span><div class="detail-note">${esc(r.note||'這篇日記還沒有心得。')}</div><div class="detail-tags"><span>心情 · ${esc(r.mood)}</span>${r.animals.map(a=>`<span>${esc(a)}</span>`).join('')}</div><div class="detail-footer"><button type="button" class="btn btn-outline" data-delete="${esc(r.id)}">${icon('trash')} 刪除</button><button type="button" class="btn btn-primary" data-edit="${esc(r.id)}">${icon('pencil')} 編輯日記</button></div></div>`;
     showModal($('#detailModal'));
   }
   function closeDetail(){hideModal($('#detailModal'));currentDetailId=null;}
@@ -160,8 +263,8 @@
   function confirmDelete(){if(!deleteTarget)return;const next=records.filter(r=>r.id!==deleteTarget);if(saveRecords(next)){hideModal($('#confirmModal'));if(currentDetailId)closeDetail();toast('已刪除這篇日記。');}deleteTarget=null;}
   function downloadFile(content,filename,mime){const blob=new Blob([content],{type:mime});const a=document.createElement('a');const url=URL.createObjectURL(blob);a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
   function exportJson(){const data={app:'Dive Notes',version:1,exportedAt:new Date().toISOString(),records};downloadFile(JSON.stringify(data,null,2),`dive-notes-backup-${todayLocal()}.json`,'application/json;charset=utf-8');toast('JSON 日誌備份已下載。');}
-  function exportCsv(){const cols=['date','site','region','type','depth','duration','temp','visibility','airStart','airEnd','mood','animals','note','sample'];const label=['日期','潛點','地區','類型','最大深度(m)','潛水時間(分鐘)','水溫(°C)','能見度(m)','起始壓力(bar)','結束壓力(bar)','心情','海洋生物','心得','示範'];const quote=v=>`"${String(v??'').replace(/"/g,'""')}"`;const rows=[label.map(quote).join(','),...sortedRecords().map(r=>cols.map(c=>quote(c==='animals'?r.animals.join('、'):c==='sample'?(r.sample?'是':'否'):r[c])).join(','))];downloadFile('\ufeff'+rows.join('\r\n'),`dive-notes-${todayLocal()}.csv`,'text/csv;charset=utf-8');toast('CSV 已下載（照片請使用 JSON 備份）。');}
-  async function importJson(file){if(!file)return;try{if(file.size>18*1024*1024)throw Error('File too large');const parsed=JSON.parse(await file.text());const list=Array.isArray(parsed)?parsed:parsed.records;if(!Array.isArray(list)||list.length>2000)throw Error('Invalid backup');if(!list.every(isRecord))throw Error('Invalid record');const incoming=list.map(cleanRecord);if(!confirm(`準備匯入 ${incoming.length} 篇日誌，將與現有的 ${records.length} 篇合併；同 ID 紀錄會更新。是否繼續？`))return;const map=new Map(records.map(r=>[r.id,r]));for(const r of incoming)map.set(r.id,r);if(saveRecords([...map.values()])){navigate('diary');toast(`已匯入 ${incoming.length} 篇日誌。`);}}catch(e){console.error(e);toast('無法匯入：檔案格式錯誤或檔案過大。');}finally{$('#importFile').value='';}}
+  function exportCsv(){const cols=['date','site','region','type','depth','duration','temp','visibility','airStart','airEnd','mood','animals','note'];const label=['日期','潛點','地區','類型','最大深度(m)','潛水時間(分鐘)','水溫(°C)','能見度(m)','起始壓力(bar)','結束壓力(bar)','心情','海洋生物','潛水日記'];const quote=v=>`"${String(v??'').replace(/"/g,'""')}"`;const rows=[label.map(quote).join(','),...sortedRecords().map(r=>cols.map(c=>quote(c==='animals'?r.animals.join('、'):r[c])).join(','))];downloadFile('\ufeff'+rows.join('\r\n'),`dive-notes-${todayLocal()}.csv`,'text/csv;charset=utf-8');toast('CSV 已下載（照片請使用 JSON 備份）。');}
+  async function importJson(file){if(!file)return;try{if(file.size>18*1024*1024)throw Error('File too large');const parsed=JSON.parse(await file.text());const list=Array.isArray(parsed)?parsed:parsed.records;if(!Array.isArray(list)||list.length>2000)throw Error('Invalid backup');if(!list.every(isRecord))throw Error('Invalid record');const incoming=list.filter(r=>r.sample!==true).map(cleanRecord);if(!confirm(`準備匯入 ${incoming.length} 篇日誌，將與現有的 ${records.length} 篇合併；同 ID 紀錄會更新。是否繼續？`))return;const map=new Map(records.map(r=>[r.id,r]));for(const r of incoming)map.set(r.id,r);if(saveRecords([...map.values()])){navigate('diary');toast(`已匯入 ${incoming.length} 篇日誌。`);}}catch(e){console.error(e);toast('無法匯入：檔案格式錯誤或檔案過大。');}finally{$('#importFile').value='';}}
   function bind(){
     document.addEventListener('click',e=>{
       const nav=e.target.closest('[data-view]');if(nav){e.preventDefault();navigate(nav.dataset.view);return;}
@@ -173,12 +276,12 @@
     });
     $('#logForm').addEventListener('submit',saveForm);$('#closeEditor').addEventListener('click',closeEditor);$('#cancelEditor').addEventListener('click',closeEditor);
     $('#organizeBtn').addEventListener('click',organizeNote);
+     setupVoice();
     $('#logPhoto').addEventListener('change',e=>processImage(e.target.files?.[0]));
     $('#removePhoto').addEventListener('click',()=>{selectedPhoto=null;$('#logPhoto').value='';$('#photoPreviewWrap').hidden=true;$('#uploadLabel').textContent='點一下選擇水下照片';});
     $('#exportBtn').addEventListener('click',exportJson);$('#csvBtn').addEventListener('click',exportCsv);
     $('#importBtn').addEventListener('click',()=>$('#importFile').click());$('#importFile').addEventListener('change',e=>importJson(e.target.files?.[0]));
     $('#searchInput').addEventListener('input',renderDiary);$('#sortSelect').addEventListener('change',renderDiary);
-    $('#clearDemoBtn').addEventListener('click',()=>{if(confirm('確定移除三篇示範潛水日誌嗎？你自己新增的日誌不會受到影響。')){if(saveRecords(records.filter(r=>!r.sample)))toast('示範紀錄已移除。');}});
     $('#confirmCancel').addEventListener('click',()=>{hideModal($('#confirmModal'));deleteTarget=null;});$('#confirmDelete').addEventListener('click',confirmDelete);
     $('#detailContent').addEventListener('click',e=>{if(e.target.closest('#closeDetail'))closeDetail();});
     [$('#editorModal'),$('#detailModal'),$('#confirmModal')].forEach(modal=>modal.addEventListener('click',e=>{if(e.target===modal){if(modal===$('#editorModal'))closeEditor();else if(modal===$('#detailModal'))closeDetail();else{hideModal(modal);deleteTarget=null;}}}));

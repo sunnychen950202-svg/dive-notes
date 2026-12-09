@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 830" aria-hidden="true">
+ <defs>
+  <linearGradient id="a" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#e6a8a1" stop-opacity=".69"/><stop offset="1" stop-color="#e5c6b3" stop-opacity=".3"/></linearGradient>
+  <linearGradient id="b" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#83b8c2" stop-opacity=".7"/><stop offset="1" stop-color="#a6d4ce" stop-opacity=".27"/></linearGradient>
+  <filter id="soft"><feGaussianBlur stdDeviation="1.2"/></filter>
+  <filter id="rough" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence baseFrequency=".016 .028" numOctaves="3" seed="12" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="7"/></filter>
+ </defs>
+ <g opacity=".33" filter="url(#soft)"><path d="M-90 835C-15 732 45 663 120 592S227 482 254 416" fill="none" stroke="#98cbd1" stroke-width="70"/></g>
+ <g fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#rough)">
+  <g stroke="url(#a)" stroke-width="18">
+   <path d="M11 822C18 762 53 732 59 671S43 572 67 527 107 474 103 424"/>
+   <path d="M59 671C77 632 98 625 123 621S167 586 160 541"/>
+   <path d="M67 527C22 495 17 461 32 424"/>
+   <path d="M76 509C110 487 140 480 152 438"/>
+   <path d="M12 782C43 757 49 744 87 745S145 726 149 685"/>
+   <path d="M103 425C78 398 74 365 83 346"/>
+  </g>
+  <g stroke="url(#b)" stroke-width="14">
+   <path d="M-8 830C48 790 78 771 89 718 107 648 100 598 137 554"/>
+   <path d="M89 718C130 704 160 698 177 648"/>
+   <path d="M101 614C61 590 54 562 55 539"/>
+   <path d="M138 554C180 553 188 521 194 486"/>
+   <path d="M51 787C100 810 139 784 163 753"/>
+  </g>
+ </g>
+ <g fill="none" stroke="#7c9b9e" stroke-width="1.5" stroke-linecap="round" opacity=".46">
+  <path d="M15 821C26 770 53 730 57 669S44 573 66 529 106 474 103 424M58 671C80 629 111 630 126 614 147 593 164 578 160 544M69 525C29 495 17 461 32 423M76 508C122 481 137 471 152 438"/>
+  <path d="M0 827C42 788 81 773 90 720S106 611 137 553M89 718C137 705 156 685 177 648M138 554C178 551 190 515 194 486"/>
+ </g>
+ <g fill="#77a9b3" opacity=".55"><ellipse cx="52" cy="811" rx="9" ry="16" transform="rotate(36 52 811)"/><ellipse cx="89" cy="752" rx="9" ry="20" transform="rotate(-35 89 752)"/><ellipse cx="166" cy="710" rx="8" ry="16" transform="rotate(44 166 710)"/></g>
+ <g fill="#edbd9c" opacity=".42"><circle cx="148" cy="686" r="8"/><circle cx="155" cy="685" r="5"/><circle cx="102" cy="424" r="8"/><circle cx="79" cy="347" r="8"/></g>
+</svg>

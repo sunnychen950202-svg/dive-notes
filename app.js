@@ -1,7 +1,8 @@
-/* Dive Notes v1.1 – a static GitHub Pages-ready local-first prototype. */
+/* Dive Notes v1.3 – a static GitHub Pages-ready local-first prototype. */
 (() => {
   'use strict';
   const STORAGE_KEY = 'dive-notes-records-v1';
+  const ANIMAL_COVERS = Object.freeze({'小丑魚':'clownfish.webp','海龜':'turtle.webp','魟魚':'ray.webp','鯊魚':'shark.webp','珊瑚':'coral.webp','海葵':'anemone.webp','海星':'starfish.webp','獅子魚':'lionfish.webp','沙丁魚風暴':'sardines.webp','海蛞蝓':'nudibranch.webp','海豚':'dolphins.webp','熱帶魚':'tropical-fish.webp','其他':'tropical-fish.webp'});
   let records;
   let view = 'home';
   let selectedPhoto = null;
@@ -51,6 +52,7 @@
       visibility:num(r.visibility,0,100),airStart:num(r.airStart,0,400),airEnd:num(r.airEnd,0,400),
       mood:['驚喜','平靜','開心','挑戰'].includes(r.mood)?r.mood:'驚喜',
       animals:Array.isArray(r.animals)?r.animals.filter(v=>typeof v==='string').slice(0,20).map(v=>text(v,30)):[],
+      coverAnimal:typeof r.coverAnimal==='string' && r.animals?.includes(r.coverAnimal) && Object.prototype.hasOwnProperty.call(ANIMAL_COVERS,r.coverAnimal) ? r.coverAnimal : null,
       note:text(r.note),photo:typeof r.photo==='string' && /^data:image\/(?:jpeg|png|webp);base64,/.test(r.photo) && r.photo.length < 1200000?r.photo:null
     };
   }
@@ -59,7 +61,24 @@
     catch(e) {console.error('Save failed:',e);toast('儲存空間不足或瀏覽器禁止寫入；請匯出備份或移除照片。');return false;}
   }
   const sortedRecords = () => [...records].sort((a,b) => b.date.localeCompare(a.date));
-  const useCover = r => r.photo ? `<img src="${r.photo}" alt="${esc(r.site)} 的潛水照片" loading="lazy">` : '';
+  // Choose randomly when saving, but persist the choice so covers stay stable on reload.
+  const chooseCoverAnimal = animals => {
+    const eligible = [...new Set(animals)].filter(name => Object.prototype.hasOwnProperty.call(ANIMAL_COVERS,name));
+    return eligible.length ? eligible[Math.floor(Math.random()*eligible.length)] : null;
+  };
+  function findCoverAnimal(record) {
+    if(record.coverAnimal && record.animals.includes(record.coverAnimal) && ANIMAL_COVERS[record.coverAnimal]) return record.coverAnimal;
+    // Legacy log from V1.2: display one consistent cover without modifying user data.
+    const eligible = record.animals.filter(name => Object.prototype.hasOwnProperty.call(ANIMAL_COVERS,name));
+    if(!eligible.length) return null;
+    const hash = Array.from(String(record.id)).reduce((sum,ch) => ((sum*31)+ch.charCodeAt(0))>>>0, 0);
+    return eligible[hash%eligible.length];
+  }
+  function useCover(r) {
+    if(r.photo) return `<img class="cover-user-photo" src="${r.photo}" alt="${esc(r.site)} 的個人上傳照片" loading="lazy">`;
+    const animal=findCoverAnimal(r);
+    return animal ? `<img class="watercolor-animal-cover" data-animal="${esc(animal)}" src="assets/animal-watercolors/${ANIMAL_COVERS[animal]}" alt="${esc(animal)}水彩插畫" loading="lazy" decoding="async">` : '';
+  }
 
   function renderStats() {
     const data = records;
@@ -235,10 +254,14 @@
     if(!site||!/^(19|20)\d{2}-\d{2}-\d{2}$/.test(date)){toast('請填寫正確的日期和潛點名稱');return;}
     const airStart=num($('#logAirStart').value,0,400),airEnd=num($('#logAirEnd').value,0,400);
     if(airStart!==null&&airEnd!==null&&airEnd>airStart){toast('結束氣瓶壓力不應高於起始壓力，請檢查數值');return;}
+    const animals=$$('#animalOptions input:checked').map(x=>x.value);
+    const sameSelection=original && animals.length===original.animals.length && animals.every(a=>original.animals.includes(a));
+    const coverAnimal=sameSelection && original.coverAnimal && animals.includes(original.coverAnimal)
+      ? original.coverAnimal : chooseCoverAnimal(animals);
     const r=cleanRecord({id:original?.id||generateId(),date,site,region:$('#logRegion').value.trim(),type:$('#logType').value,
       depth:$('#logDepth').value,duration:$('#logDuration').value,temp:$('#logTemp').value,visibility:$('#logVisibility').value,
       airStart:$('#logAirStart').value,airEnd:$('#logAirEnd').value,mood:f.querySelector('[name="mood"]:checked')?.value||'驚喜',
-      animals:$$('#animalOptions input:checked').map(x=>x.value),note:$('#logNote').value.trim(),photo:selectedPhoto});
+      animals,coverAnimal,note:$('#logNote').value.trim(),photo:selectedPhoto});
     let next;if(original)next=records.map(v=>v.id===original.id?r:v);else next=[r,...records];
     if(saveRecords(next)){closeEditor();navigate('diary');toast(original?'日誌更新完成，回憶已珍藏。':'成功儲存！新的一頁海洋故事完成了。');}
   }

@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const STORAGE_KEY = 'dive-notes-records-v1';
-  let records = loadRecords();
+  let records;
   let view = 'home';
   let selectedPhoto = null;
   let deleteTarget = null;
@@ -19,6 +19,7 @@
   const num = (value,min,max) => (value === '' || value == null || !Number.isFinite(Number(value))) ? null : Math.min(max,Math.max(min,Number(value)));
   const generateId = () => (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : 'log-'+Date.now()+'-'+Math.random().toString(36).slice(2);
   const todayLocal = () => {let d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+  records = loadRecords();
 
   function loadRecords() {
     try {

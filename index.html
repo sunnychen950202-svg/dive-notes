@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#dbf1fa">
+  <meta name="theme-color" content="#f7f0e3">
   <meta name="description" content="潛水員的日記：收藏每一次下潛的感動，記錄深度、時間、海洋生物與心得。">
   <title>潛水員的日記｜Dive Notes</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=1.1">
+  <link rel="stylesheet" href="styles.css?v=1.2">
 </head>
 <body>
   <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
@@ -38,8 +38,8 @@
   <div class="site-shell">
     <header class="topbar">
       <a class="brand" href="#home" data-link="home" aria-label="潛水員的日記，回到首頁">
-        <span class="brand-mark"><svg viewBox="0 0 24 24"><use href="#i-waves"/></svg></span>
-        <span><strong>潛水員的日記</strong><small>DIVE NOTES</small></span>
+        <span class="brand-sketch"><img src="assets/fish-sketch.svg" alt=""></span>
+        <span><strong>潛水員的日記</strong><small>—— Dive Notes ——</small></span>
       </a>
       <nav class="main-nav" aria-label="主要導覽">
         <button type="button" class="nav-link is-active" data-view="home">首頁</button>
@@ -76,7 +76,14 @@
             <div id="homeLogs" class="recent-list"></div>
           </section>
           <aside class="home-side">
-            <div class="journal-note"><div class="note-illustration"><svg viewBox="0 0 24 24"><use href="#i-book"/></svg></div><span class="kicker">A NOTE TO YOURSELF</span><h3>海不會重複，<br>但回憶可以重溫。</h3><p>每次潛水後，記下今天遇見的生物、感受到的海流，還有心裡那一點點驚喜。</p><button type="button" class="note-link" data-action="new">寫下一篇日記 <svg><use href="#i-arrow"/></svg></button><div class="sea-lines" aria-hidden="true">〜〜〜</div></div>
+            <div class="journal-note">
+              <img class="journal-fish" src="assets/fish-sketch.svg" alt="" aria-hidden="true">
+              <span class="kicker">MY DIVE JOURNAL</span>
+              <h3>我的潛水日記</h3>
+              <div class="journal-paper-lines" aria-hidden="true"><span>寫下這次潛水的經歷、看到的生物、</span><span>水下的感受，或任何想記錄的故事……</span></div>
+              <button type="button" class="note-link" data-action="new"><span aria-hidden="true">✎</span> 寫日記／語音記錄 <svg><use href="#i-arrow"/></svg></button>
+              <div class="sea-lines" aria-hidden="true">〜〜〜</div>
+            </div>
             <div class="planner-teaser"><div class="teaser-icon"><svg><use href="#i-compass"/></svg></div><div><span>下一站，想去哪片海？</span><p>潛水旅行規劃 · 下一階段</p></div><button type="button" class="circle-arrow" data-view="planner" aria-label="預覽潛水旅行規劃"><svg><use href="#i-arrow"/></svg></button></div>
           </aside>
         </div>
@@ -96,7 +103,7 @@
       </section>
     </main>
 
-    <footer class="footer"><div class="footer-brand"><span class="brand-mark brand-mark-small"><svg viewBox="0 0 24 24"><use href="#i-waves"/></svg></span><span><strong>潛水員的日記</strong><small>Made for ocean lovers</small></span></div><div class="footer-middle">讓每一次下潛，都有一頁值得珍藏。</div><div class="footer-meta">DIVE NOTES © <span id="year"></span> · Prototype v1.1</div></footer>
+    <footer class="footer"><div class="footer-brand"><span class="brand-mark brand-mark-small"><svg viewBox="0 0 24 24"><use href="#i-waves"/></svg></span><span><strong>潛水員的日記</strong><small>Made for ocean lovers</small></span></div><div class="footer-middle">讓每一次下潛，都有一頁值得珍藏。</div><div class="footer-meta">DIVE NOTES © <span id="year"></span> · Prototype v1.2</div></footer>
   </div>
 
   <div class="modal-backdrop" id="editorModal" hidden>
@@ -123,6 +130,6 @@
   <div id="confirmModal" class="confirm-backdrop" hidden><section class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText"><div class="confirm-symbol"><svg><use href="#i-trash"/></svg></div><h2 id="confirmTitle">刪除這篇日記？</h2><p id="confirmText">刪除後將無法復原，建議先備份。</p><div><button type="button" class="btn btn-outline" id="confirmCancel">保留日記</button><button type="button" class="btn btn-danger" id="confirmDelete">確定刪除</button></div></section></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <nav class="mobile-bottom-nav" aria-label="手機導覽"><button type="button" data-view="home" class="is-active"><svg><use href="#i-waves"/></svg>首頁</button><button type="button" data-view="diary"><svg><use href="#i-book"/></svg>潛水日誌</button><button type="button" data-view="planner"><svg><use href="#i-compass"/></svg>規劃潛旅</button></nav>
-  <script src="app.js?v=1.1" defer></script>
+  <script src="app.js?v=1.2" defer></script>
 </body>
 </html>

@@ -171,9 +171,53 @@
     const n=Number(s);
     return Number.isFinite(n)&&n>=0&&n<=1000000000 ? n : NaN;
   }
-  function costsFromForm(){
-    return Object.fromEntries(COST_FIELDS.map(x=>[x.key,readAmount($(x.id))]));
+
+  // Illustrative per-person budget, NOT a verified quotation. Default origin: Taiwan.
+  function autoCostEstimate(plan,d){
+    const name=String(d?.name||plan.place||''),country=String(d?.country||'');
+    let transport,night,meal,dive,other,uncertain=false;
+    if(plan.scope==='taiwan'){
+      transport=/蘭嶼/.test(name)?4800:/澎湖/.test(name)?4100:/綠島/.test(name)?3400:/小琉球/.test(name)?1700:/龍洞/.test(name)?850:/墾丁/.test(name)?1800:2800;
+      night=/綠島|蘭嶼|澎湖/.test(name)?1250:1100;
+      meal=560;dive=1750;other=1200;
+    }else if(/加拉巴哥|可可島|索科羅|楚克|辛格韋德利|圖巴塔哈|拉賈安帕特/.test(name)||/厄瓜多|哥斯大黎加|墨西哥|密克羅尼西亞|冰島/.test(country)){
+      transport=35000;night=2700;meal=1150;dive=4800;other=3500;uncertain=true;
+    }else if(/帛琉|馬爾地夫|大堡礁|寧加洛|西巴丹|博內爾|貝里斯/.test(name)||/帛琉|馬爾地夫|澳洲|荷蘭加勒比區|貝里斯/.test(country)){
+      transport=18500;night=2300;meal=950;dive=3300;other=2500;uncertain=true;
+    }else if(/埃及/.test(country)){
+      transport=22500;night=1600;meal=750;dive=2650;other=2400;uncertain=true;
+    }else{
+      transport=10500;night=1500;meal=650;dive=2200;other=1800;
+    }
+    const budget=Number(plan.budget)||0;
+    const nights=Math.max(0,plan.days-1);
+    const reserve=Math.max(700,Math.round(budget*.09/100)*100);
+    const costs={transport,stay:nights*night,meals:plan.days*meal,diving:0,other:other+reserve};
+    const baseline=costs.transport+costs.stay+costs.meals+costs.other;
+    const diveDays=plan.days<3?0:plan.days===3?1:Math.max(0,plan.days-3);
+    const maxDives=plan.cert==='none'?Math.min(1,diveDays):diveDays*2;
+    const unit=plan.cert==='none'?Math.round(dive*1.5):dive;
+    const dives=Math.min(maxDives,Math.floor(Math.max(0,budget-baseline)/unit));
+    costs.diving=dives*unit;
+    return {costs,dives,nights,reserve,uncertain,baseline,unit,maxDives};
   }
+  function currentTripInput(){
+    const start=$('#tripStart').value,end=$('#tripEnd').value;
+    const days=parseDays(start,end),budget=readAmount($('#tripBudget'));
+    if(!days||budget===null||Number.isNaN(budget)||budget<=0)return null;
+    return {start,end,days,budget,month:Number(start.slice(5,7)),
+      scope=document.querySelector('input[name="tripScope"]:checked')?.value||'taiwan',
+      place:document.querySelector('input[name="tripPlaceMode"]:checked')?.value==='specific'?$('#tripPlace').value.trim():'',
+      cert:$('#tripCert').value,interest:$('#tripInterest').value,
+      people:Number($('#tripPeople').value)||1};
+  }
+  function costsFromForm(destination=null,plan=null){
+    const p=plan||currentTripInput();
+    if(!p)return Object.fromEntries(COST_FIELDS.map(x=>[x.key,null]));
+    const d=destination||(p.place?desiredMatches(p).list[0]:null)||desiredMatches(p).list[0]||null;
+    return autoCostEstimate(p,d).costs;
+  }
+
   function budgetResult(budget,costs,people){
     const values=COST_FIELDS.map(x=>costs[x.key]);
     const missing=COST_FIELDS.filter(x=>costs[x.key]===null).map(x=>x.label);

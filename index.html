@@ -7,7 +7,7 @@
   <meta name="description" content="潛水員的日記：收藏每一次下潛的感動，記錄深度、時間、海洋生物與心得。">
   <title>潛水員的日記｜Dive Notes</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=1.7">
+  <link rel="stylesheet" href="styles.css?v=1.8">
 </head>
 <body>
   <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
@@ -168,6 +168,7 @@
               <label class="atlas-field">每人總預算（NT$／人） <input id="tripBudget" name="budget" type="number" min="1" max="1000000000" step="1" placeholder="例如：30000（單人）" required></label>
               <label class="atlas-field">潛水證照 <select id="tripCert" name="cert"><option value="none">沒有證照／考慮體驗潛水</option><option value="ow" selected>OW · 開放水域</option><option value="aow">AOW 或同等進階資格</option></select></label>
               <label class="atlas-field">最想看的主題 <select id="tripInterest" name="interest"><option value="all">不特別限制</option><option value="reef">珊瑚礁</option><option value="big">大型海洋生物</option><option value="wreck">沉船</option><option value="topo">特殊地形</option><option value="wall">海牆／斷崖</option><option value="macro">微距生物</option><option value="drift">漂流潛水</option></select></label>
+              <label class="atlas-field">旅行風格 <select id="tripStyle" name="style"><option value="value">高 CP 值｜用合理花費多看、多潛</option><option value="balanced" selected>均衡舒適｜兼顧潛水與住宿</option><option value="luxury">舒適奢華｜優先住得好、船潛體驗</option></select></label>
             </div>
             <div class="planner-form-head"><span class="planner-step-num">04</span><div><h3>讓網站替你安排怎麼花</h3><p>不需要自己填交通、住宿或潛水價格；系統會依目的地、天數、證照及預算，自動產生每人費用分配。</p></div></div>
 <div class="planner-auto-note"><div class="planner-auto-note-icon" aria-hidden="true">✎</div><div><strong>你只需要提供每人總預算</strong><p>優先預留交通、住宿、餐飲及安全預備金，剩餘預算安排合適的潛水活動。系統會顯示各類要花多少，以及是否可能超支。</p></div></div>
@@ -188,7 +189,7 @@
       </section>
     </main>
 
-    <footer class="footer"><div class="footer-brand"><span class="brand-mark brand-mark-small"><svg viewBox="0 0 24 24"><use href="#i-waves"/></svg></span><span><strong>潛水員的日記</strong><small>Made for ocean lovers</small></span></div><div class="footer-middle">讓每一次下潛，都有一頁值得珍藏。</div><div class="footer-meta">DIVE NOTES © <span id="year"></span> · Prototype v1.7</div></footer>
+    <footer class="footer"><div class="footer-brand"><span class="brand-mark brand-mark-small"><svg viewBox="0 0 24 24"><use href="#i-waves"/></svg></span><span><strong>潛水員的日記</strong><small>Made for ocean lovers</small></span></div><div class="footer-middle">讓每一次下潛，都有一頁值得珍藏。</div><div class="footer-meta">DIVE NOTES © <span id="year"></span> · Prototype v1.8</div></footer>
   </div>
 
   <div class="modal-backdrop" id="editorModal" hidden>
@@ -217,7 +218,8 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <nav class="mobile-bottom-nav" aria-label="手機導覽"><button type="button" data-view="home" class="is-active"><svg><use href="#i-waves"/></svg>首頁</button><button type="button" data-view="diary"><svg><use href="#i-book"/></svg>潛水日誌</button><button type="button" data-view="planner"><svg><use href="#i-compass"/></svg>規劃潛旅</button></nav>
   <script src="destinations.js?v=1.5" defer></script>
-  <script src="planner.js?v=1.7" defer></script>
+  <script src="price-research.js?v=1.8" defer></script>
+  <script src="planner.js?v=1.8" defer></script>
   <script src="app.js?v=1.4" defer></script>
 </body>
 </html>

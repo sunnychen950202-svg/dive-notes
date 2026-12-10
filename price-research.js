@@ -79,7 +79,7 @@
    if(q.perVehicle||q.perRoom){v*=Math.ceil(people/2)/people;}
    return Math.round(v);
  };
- const pick=(obj,style)=>obj?(obj[style]||(style==='luxury'?null:obj.balanced||obj.value)||null):null;
+ const pick=(obj,style)=>obj?(obj[style]||obj.balanced||obj.value||obj.luxury||null):null;
  function quoteLine(label,q,amount,extra=''){
    if(!q)return null;
    return {label,value:amount,type:'published',detail:q.desc||'',original:orig(q),source:q.source||'',extra};
@@ -101,33 +101,43 @@
    const stay=pick(p?.stays,style);
    const roomMissing=!stay;
    if(stay)add(quoteLine('住宿 '+nights+' 晚',stay,money(stay,nights,people),`以${people}人分攤住房`));
-   let plannedDives=0;
+   // A dive trip should not quietly drop every dive just to match a budget.
+   // Keep one quoted dive outing if safe days exist, and show any cost shortfall.
+   let plannedDives=0,provisionalDives=0;
    const maxDiveDays=days<=2?0:days===3?1:Math.max(0,days-3);
-   const targetDives=plan.cert==='none'?Math.min(1,maxDiveDays):Math.min(maxDiveDays*2,style==='value'?4:style==='balanced'?6:8);
+   const targetDives=plan.cert==='none'?0:Math.min(maxDiveDays*2,style==='value'?4:style==='balanced'?6:8);
    const dive=pick(p?.dives,style);
-   if(dive){
+   const luxuryDiveFallback=style==='luxury'&&!p?.dives?.luxury&&!!dive;
+   const luxuryStayFallback=style==='luxury'&&!p?.stays?.luxury&&!!stay;
+   if(targetDives>0&&dive){
      const full=(dive.soloPrice&&people===1?dive.soloPrice:dive.price)*FX[dive.ccy];
      const packSize=dive.perSix?6:dive.perTwo?2:1;
-     const perDive=Math.ceil(full/packSize);
      const gear=p?.gear;
      const kitPrice=gear?money(gear,1,people):0;
      const baseKnown=list.reduce((sum,r)=>sum+r.value,0);
      const essential=baseKnown+allowanceMeal+allowanceOther+reserve+suggestedTravel;
-     let planned=Math.min(targetDives,maxDiveDays*2);
-     while(planned>0){
-       const packageAmount=Math.ceil(planned/packSize)*full;
-       const gearAmount=kitPrice*Math.ceil(planned/2);
-       if(essential+packageAmount+gearAmount<=budget)break;
+     const minimum=Math.min(targetDives,2);
+     let planned=targetDives;
+     while(planned>minimum){
+       const packages=Math.ceil(planned/packSize)*full;
+       const kit=kitPrice*Math.ceil(planned/2);
+       if(essential+packages+kit<=budget)break;
        planned--;
      }
-     plannedDives=plan.cert==='none'?0:planned;
-     if(plannedDives>0){
-       add(quoteLine('Fun Dive '+plannedDives+' 支',dive,Math.round(Math.ceil(plannedDives/packSize)*full),`按公開方案整組計價（${packSize}支一組）；如部分未使用仍以整組計`));
-       if(gear){const rentalDays=Math.ceil(plannedDives/2);add(quoteLine('全套裝備租借 '+rentalDays+' 天',gear,kitPrice*rentalDays,'若自備裝備，可重新向潛店確認扣除'));}
+     plannedDives=planned;
+     add(quoteLine('Fun Dive '+plannedDives+' 支',dive,Math.round(Math.ceil(plannedDives/packSize)*full),
+       '按公開方案整組計價（'+packSize+'支一組）；實際空位與報價須再確認'));
+     if(gear){
+       const rentalDays=Math.ceil(plannedDives/2);
+       add(quoteLine('全套裝備租借 '+rentalDays+' 天',gear,kitPrice*rentalDays,'自備裝備可向潛店核對是否有折扣'));
      }
-   }
-   if(plan.cert==='none'&&p){
-     // No uncertified Fun Dive. No fictitious Discover Scuba price.
+   }else if(targetDives>0){
+     provisionalDives=targetDives;
+     add({label:'Fun Dive '+provisionalDives+' 支（暫定）',value:0,type:'unquoted',
+       detail:'此地目前沒有合適的已查潛店報價；只是初步安排，費用尚未計入總額。'});
+   }else{
+     add({label:'潛水活動',value:0,type:'none',
+       detail:plan.cert==='none'?'尚未持有水肺證照，未安排持證 Fun Dive。':'天數不足以同時安排水肺潛水及返程安全緩衝。'});
    }
    add({label:'餐飲配置',value:allowanceMeal,type:'allowance',detail:'依旅行天數設定的建議花費額度，並非餐廳報價'});
    add({label:'其他／門票預留',value:allowanceOther,type:'allowance',detail:'供保險、入園費及當地活動使用，尚未核價'});
@@ -137,17 +147,21 @@
    const missing=[];
    if(!p)missing.push('這個潛區尚未建立有來源的交通／住宿／潛店價目，無法確認總成本');
    else {if(roomMissing)missing.push('尚缺具體房型／住宿可核實價目');if(!dive)missing.push('尚缺潛水活動可核實價目');missing.push(p.noQuote);}
+   if(luxuryDiveFallback)missing.push('奢華潛水方案尚無獨立價格，暫採已公開的一般方案；升級費用待查。');
+   if(luxuryStayFallback)missing.push('奢華住宿房型尚無價格，暫採已公開房型；升級差價待查。');
+   if(targetDives>0&&!dive)missing.push('有暫定潛水行程，但未取得潛店報價，總費用可能更高。');
+   if(maxDiveDays===0&&plan.cert!=='none')missing.push('天數不足安排水肺潛水及搭機前至少 24 小時保守間隔。');
    if(plan.cert==='none')missing.push('未持證照，不安排 Fun Dive；體驗潛水需另找合法潛店及費用');
-   return {list,total,known,roomMissing,missing,plannedDives,style,sourceDate:'2026-12-10',remaining:budget-total,gap,hasQuotes:!!p,uncertain:missing.length>0,complete:false,nights,people,budget};
+   return {list,total,known,roomMissing,missing,plannedDives,provisionalDives,divingCost:list.filter(x=>x.type==='published'&&/Fun Dive/.test(x.label)).reduce((n,x)=>n+x.value,0),style,sourceDate:'2026-12-10',remaining:budget-total,gap,hasQuotes:!!p,uncertain:missing.length>0,complete:false,nights,people,budget};
  }
  function markup(plan,d){
    const x=estimate(plan,d),unknown= !x.hasQuotes;
    const modeLabel={value:'高 CP 值',balanced:'均衡舒適',luxury:'舒適奢華'}[x.style];
-   const message=x.gap>0?`初步配置已超出單人預算 ${nt(x.gap)}。`:'已按每人總預算提出費用分配，但未完成即時訂位與所有報價驗證。';
-   const list=x.list.map(item=>`<div class="verified-budget-row"><span><strong>${esc(item.label)}</strong><small>${esc(item.detail)}</small>${item.source?`<a target="_blank" rel="noopener noreferrer" href="${esc(item.source)}">查看店家價目與條件</a>`:''}</span><span class="verified-budget-amount"><b>${nt(item.value)}</b><small>${item.type==='published'?'公開價目換算'+(item.original?' · '+esc(item.original):''):item.type==='reserve'?'尚未支出':'建議預留額度'}</small></span></div>`).join('');
+   const message=x.gap>0?`保留潛水活動後，初步配置每人超出預算 ${nt(x.gap)}，不可當作已可負擔。`:x.provisionalDives>0?'已暫排潛水日，但潛店費用未報價，無法確認預算足夠。':'已按每人總預算提出費用分配，但未完成即時訂位與所有報價驗證。';
+   const list=x.list.map(item=>`<div class="verified-budget-row"><span><strong>${esc(item.label)}</strong><small>${esc(item.detail)}</small>${item.source?`<a target="_blank" rel="noopener noreferrer" href="${esc(item.source)}">查看店家價目與條件</a>`:''}</span><span class="verified-budget-amount"><b>${item.type==='unquoted'?'待查價':item.type==='none'?'未安排':nt(item.value)}</b><small>${item.type==='published'?'公開價目換算'+(item.original?' · '+esc(item.original):''):item.type==='unquoted'?'未取得潛店報價，未計入合計':item.type==='none'?'未安排（詳見原因）':item.type==='reserve'?'尚未支出':'建議預留額度'}</small></span></div>`).join('');
    return `<section class="verified-budget-box" aria-label="已查資料與每人旅費分配"><div class="verified-budget-top"><small>RESEARCH-BASED BUDGET · ${esc(modeLabel)}</small><h4>${esc(d?.name||plan.place||'指定潛區')} — 每人預算如何使用</h4><p>${esc(message)}</p></div>
       <div class="verified-budget-figures"><span>每人預算 <strong>${nt(x.budget)}</strong></span><span>規劃分配合計 <strong>${nt(x.total)}</strong></span><span>${x.remaining>=0?'待保留餘額':'目前缺口'} <strong>${x.remaining>=0?nt(x.remaining):nt(-x.remaining)}</strong></span><span>其中查得的項目參考小計 <strong>${nt(x.known)}</strong></span></div>
-      <div class="verified-budget-lines">${list}</div><p class="verified-budget-note">${x.plannedDives} 支 Fun Dive 已列入規劃（如有證照）；住宿 ${x.nights} 晚。房間依人數分攤，部分潛店費用另須裝備、保險或交通。價格來源查核：${x.sourceDate}。${unknown?'此地尚無足夠的已查價目，以下各項非實際報價。':''}</p>
+      <div class="verified-budget-lines">${list}</div><p class="verified-budget-note">${x.plannedDives>0?x.plannedDives+' 支 Fun Dive 已列入預算':x.provisionalDives>0?x.provisionalDives+' 支 Fun Dive 暫定、費用待查':'未安排 Fun Dive'}；住宿 ${x.nights} 晚。房間依人數分攤，部分潛店費用另須裝備、保險或交通。價格來源查核：${x.sourceDate}。${unknown?'此地尚無足夠的已查價目，以下各項非實際報價。':''}</p>
       <div class="verified-budget-warnings"><strong>尚待確認，因此不能保證預算足夠</strong><ul>${x.missing.map(item=>`<li>${esc(item)}</li>`).join('')}</ul></div>
       <p class="verified-budget-foot">匯率參考（2026-12-10）：PHP ×0.515、IDR ×0.001799 換算 TWD，非銀行實際換匯價。<a href="${SOURCE.fxPHP}" target="_blank" rel="noopener noreferrer">PHP 匯率</a> · <a href="${SOURCE.fxIDR}" target="_blank" rel="noopener noreferrer">IDR 匯率</a>。網站不能即時連接訂房或航空價格，出發日期、旺季與房型需逐一確認。</p></section>`;
  }

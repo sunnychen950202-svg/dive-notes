@@ -579,3 +579,26 @@ body::after{opacity:.53}
 .planner-auto-note p{font-size:12px;line-height:1.9;color:#527c8d;margin:6px 0 0}
 .auto-budget-summary{margin:14px 0 0;padding:13px 16px;border-left:3px solid #75b5bc;border-radius:7px 13px 13px 7px;background:rgba(221,242,238,.68);font-size:12px;line-height:1.85;color:#27576a}
 @media(max-width:600px){.planner-auto-note{padding:15px;gap:10px}.planner-auto-note-icon{font-size:23px}.auto-budget-summary{padding:11px}}
+
+/* V1.8 trip pricing: watercolor paper cards. Other site elements unchanged. */
+.verified-budget-box{margin:16px 0 0;padding:18px;border:1px solid rgba(151,173,164,.65);border-radius:19px;background:linear-gradient(135deg,rgba(255,253,244,.96),rgba(232,247,242,.89));box-shadow:0 10px 27px rgba(87,104,102,.09);color:#315866}
+.verified-budget-top small{display:block;font-size:10px;letter-spacing:.13em;color:#65919a;font-weight:750}
+.verified-budget-top h4{margin:8px 0;color:#294f60;font-size:21px;line-height:1.55}
+.verified-budget-top p{font-size:12px;line-height:1.8;margin:4px 0 15px;color:#5b7381}
+.verified-budget-figures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:18px}
+.verified-budget-figures span{display:flex;flex-direction:column;gap:6px;border:1px solid rgba(187,211,203,.6);border-radius:12px;padding:13px;background:rgba(255,255,255,.56);font-size:11px;color:#64808e}
+.verified-budget-figures strong{font-size:18px;color:#2c6370;font-weight:800}
+.verified-budget-lines{display:flex;flex-direction:column;gap:8px}
+.verified-budget-row{display:flex;justify-content:space-between;align-items:start;gap:15px;border:1px dashed rgba(115,166,173,.42);border-radius:11px;background:rgba(255,254,247,.72);padding:12px 14px}
+.verified-budget-row>span:first-child{min-width:0;display:flex;flex-direction:column;gap:5px}
+.verified-budget-row strong{font-size:14px;color:#2e5d6a}
+.verified-budget-row small{font-size:11px;color:#6b8590;line-height:1.5}
+.verified-budget-row a{color:#1b7e94;font-size:11px;text-decoration:underline;text-underline-offset:3px;width:fit-content}
+.verified-budget-amount{display:flex;flex:none;align-items:end;flex-direction:column;gap:5px;text-align:right}
+.verified-budget-amount b{font-size:17px;color:#246f80;white-space:nowrap}
+.verified-budget-note,.verified-budget-foot{font-size:11px;line-height:1.8;color:#617d85;margin:12px 0 0}
+.verified-budget-warnings{margin:14px 0;padding:12px 14px;border-radius:11px;background:rgba(245,222,191,.39);border:1px solid rgba(191,146,92,.28)}
+.verified-budget-warnings strong{color:#79593c;font-size:12px}
+.verified-budget-warnings ul{margin:8px 0 0;padding-left:18px;font-size:11px;line-height:1.8;color:#776a5e}
+.verified-budget-foot a{color:#1d8199;text-decoration:underline}
+@media(max-width:600px){.verified-budget-box{padding:13px}.verified-budget-top h4{font-size:18px}.verified-budget-figures strong{font-size:16px}.verified-budget-row{padding:10px;gap:10px}.verified-budget-amount b{font-size:14px}.verified-budget-row small,.verified-budget-amount small{font-size:10px}}

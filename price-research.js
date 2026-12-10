@@ -13,6 +13,9 @@
   kentingDive:'https://www.taiwan-dive.com/fun-dive',
   kentingStay:'https://www.taiwan-dive.com/divedivesleep',
   longdong:'https://www.longdongcape.com/diving/scubadiving/fundive-long?tab=detail',
+  lanyuBoat:'https://www.mutian.com.tw/traffic',
+  lanyuDive:'https://www.blueocean-lanyu.tw/service-60-page64',
+  penghuDive:'https://www.phbay.info/?tour_id=55',
   moalboal:'https://www.neptunediving.com/price-list/',
   baliDive:'https://evolutiondiver.com/en/fun-dives-amed',
   baliRoom:'https://www.libertydiveresort.com/r1-r2-r3.html',
@@ -36,6 +39,15 @@
    dives:{value:{price:900,ccy:'TWD',perDive:true,soloPrice:1300,desc:'ERBASE岸潛／支，2–6人NT$900、單人NT$1300',source:SOURCE.liuqiuDive},balanced:{price:2800,ccy:'TWD',perTwo:true,soloPrice:3800,desc:'ERBASE船潛／次含2瓶；2人以上NT$2800',source:SOURCE.liuqiuDive},luxury:{price:2800,ccy:'TWD',perTwo:true,soloPrice:3800,desc:'ERBASE船潛／次含2瓶；裝備另計',source:SOURCE.liuqiuDive}},
    gear:{price:1300,ccy:'TWD',desc:'ERBASE全套裝備／天（不含電腦錶）',source:SOURCE.liuqiuDive},
    noQuote:'到東港的鐵路、客運或接駁費尚未查得對應日期的票價。'
+  },
+  'tw-lanyu':{
+   transport:{price:2400,ccy:'TWD',desc:'台東－蘭嶼來回船票參考（季節航班）',source:SOURCE.lanyuBoat},
+   dives:{value:{price:1100,ccy:'TWD',perDive:true,desc:'藍洋潛水有證照岸潛／支（2人以上，不含裝備）',source:SOURCE.lanyuDive},balanced:{price:1100,ccy:'TWD',perDive:true,desc:'藍洋潛水岸潛／支，需符合出團與資格',source:SOURCE.lanyuDive}},
+   noQuote:'蘭嶼當地住宿、裝備與到台東港陸路接駁尚未查得可用報價；船班受海況與季節影響。'
+  },
+  'tw-penghu':{
+   dives:{value:{price:2050,ccy:'TWD',perTwo:true,desc:'澎湖旅遊潛水半日2潛起價（活動是否成行需確認）',source:SOURCE.penghuDive},balanced:{price:2050,ccy:'TWD',perTwo:true,desc:'澎湖旅遊潛水半日2潛起價',source:SOURCE.penghuDive}},
+   noQuote:'澎湖往返機票／船票及住宿尚未取得對應日期的價格；NT$2050 為「起」價，實際可能更高。'
   },
   'tw-kenting':{
    stays:{value:{price:400,ccy:'TWD',perPerson:true,desc:'台灣潛水「潛潛睡」背包床位／晚（限符合活動條件）',source:SOURCE.kentingStay}},

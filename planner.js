@@ -214,7 +214,9 @@
   function costsFromForm(destination=null,plan=null){
     const p=plan||currentTripInput();
     if(!p)return Object.fromEntries(COST_FIELDS.map(x=>[x.key,null]));
-    const d=destination||(p.place?desiredMatches(p).list[0]:null)||desiredMatches(p).list[0]||null;
+    const matches=desiredMatches(p).list;
+    if(p.place && !matches.length)return Object.fromEntries(COST_FIELDS.map(x=>[x.key,null]));
+    const d=destination||matches[0]||null;
     return autoCostEstimate(p,d).costs;
   }
 
@@ -228,8 +230,8 @@
     let mode='pending',heading='',details='';
     if(filled===0){heading='還沒有費用資料';details='請先輸入旅行日期與每人預算，系統會自動安排費用。';}
     else if(budget===null){heading=complete?'每人費用已估齊':'目前已填費用小計';details='請輸入每人總預算，才能自動規劃。';}
-    else if(total>budget){mode='over';heading=`每人已超出預算 ${yuan(total-budget)}`;details=complete?'依目前輸入的估算已超支，請調整行程或預算。':'光是目前已填項目就已超支；未填費用尚未計入。';}
-    else if(complete){mode='within';heading=`每人預計剩餘 ${yuan(budget-total)}`;details='依目前的自動成本模型暫時在預算內；不能代表實際報價或訂位保證。';}
+    else if(total>budget){mode='over';heading=`每人參考成本超出預算 ${yuan(total-budget)}`;details=complete?'僅基本交通、住宿等參考成本就高於預算；建議減少天數或選擇更近的潛區。':'目前已知項目高於預算。';}
+    else if(complete){mode=costs.diving===0?'pending':'within';heading=costs.diving===0?'目前沒有預算安排付費潛水':`每人規劃後預留餘額 ${yuan(budget-total)}`;details=costs.diving===0?'基本開銷可能可負擔，但目前天數或剩餘預算無法安排水肺潛水活動；請增加預算、縮短住宿或換更近的潛區。':'依自動成本模型暫時在預算內，但不代表實際報價或訂位保證。';}
     else{mode='pending';heading=`目前已填費用距每人上限還有 ${yuan(budget-total)}`;details=`仍有 ${missing.join('、')} 尚未估價，因此暫時無法確認預算是否足夠。`;}
     return {total,filled,complete,missing,mode,heading,details,groupCost:total*people,groupBudget:budget===null?null:budget*people};
   }
@@ -246,7 +248,7 @@
     const budget=readAmount($('#tripBudget'));
     const costs=costsFromForm(find(chosenTripId),tripDraft?{...tripDraft,budget,people}:null);
     if(!Number.isInteger(people)||people<1||people>20||Number.isNaN(budget)||Object.values(costs).some(Number.isNaN)){
-      out.innerHTML='<p class="budget-input-error">請檢查人數與每人費用金額。</p>';return;
+      out.innerHTML='<p class="budget-input-error">請填寫有效的每人總預算和旅遊人數。</p>';return;
     }
     out.innerHTML=budgetMarkup(budget,costs,people);
     // Changes to cost inputs also update an already-generated budget summary.
@@ -256,6 +258,7 @@
       if(box){
         const heading=box.querySelector('.planner-choice-heading')?.outerHTML||'';
         box.innerHTML=heading+budgetMarkup(budget,costs,people)+'<button type="button" class="planner-open-dest planner-adjust-budget" id="tripAdjustBudget">返回調整每人預算 ↗</button>';
+        const note=document.createElement('p');note.className='auto-budget-summary';note.textContent='已依修改後的每人預算重新試算；若想更新潛點選擇和逐日行程，請再按一次「依照條件規劃旅程」。';box.append(note);
       }
       const caption=$('#tripSummaryBudget');
       if(caption)caption.textContent=`每人預算上限：${budget===null?'尚未設定':yuan(budget)}；${people} 人合計上限：${budget===null?'尚未設定':yuan(budget*people)}。`;
@@ -292,6 +295,9 @@
            +(plan.cert==='aow'?d.level===1?25:16:plan.cert==='ow'&&d.level===1?25:-36)
            +(plan.interest==='all'?0:d.types.includes(plan.interest)?45:-18);
        if(d.days && d.days<=plan.days)sc+=10;
+       const scenario=autoCostEstimate(plan,d);
+       if(scenario.baseline>plan.budget)sc-=80;
+       else if(scenario.dives>0)sc+=12;
        return {d,score:sc};
     }).sort((a,b)=>b.score-a.score||a.d.name.localeCompare(b.d.name,'zh-Hant'));
   function tripDayRows(d,plan){

@@ -464,3 +464,79 @@ body::after{opacity:.53}
 
 /* V1.4 map correction: full-width world map at all desktop sizes */
 .atlas-map-inner{width:100%;max-height:none}
+
+/* v1.5 | Two-path watercolor travel journal: exploration vs trip planning */
+.planner-landing,.planner-flow{margin-bottom:34px}
+.planner-choice-heading{margin:30px 0 20px;position:relative}
+.planner-choice-heading h2,.planner-choice-heading h3{font:800 clamp(25px,2.5vw,34px)/1.35 var(--hand);color:#365f65;margin:7px 0}
+.planner-choice-heading p{font:15px/1.8 var(--hand);color:#827b69;margin:6px 0 0}
+.planner-welcome-hero{min-height:330px}
+.planner-welcome-hero .atlas-hero-copy{padding:32px 60px 34px}
+.planner-welcome-hero .atlas-hero-copy h2{font-size:clamp(32px,3.4vw,46px)}
+.planner-path-grid,.planner-zone-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.planner-path-card,.planner-zone-card{display:grid;text-align:left;grid-template-columns:150px 1fr;align-items:center;gap:20px;padding:20px;border:1.5px solid #d4c7a8;border-radius:20px 14px 23px 16px;background:linear-gradient(135deg,rgba(255,250,237,.95),rgba(239,246,234,.85));box-shadow:0 12px 28px rgba(104,83,50,.13);color:#46666b;position:relative;overflow:hidden;min-height:250px;transition:transform .18s,box-shadow .18s;font-family:var(--hand)}
+.planner-path-card::before,.planner-zone-card::before,.planner-trip-paper::before,.planner-trip-output::before{content:"";position:absolute;inset:0;background:url('assets/watercolor-paper.webp') center/650px repeat;opacity:.19;pointer-events:none}
+.planner-path-card:hover,.planner-zone-card:hover{transform:translateY(-3px) rotate(-.2deg);box-shadow:0 17px 34px rgba(96,87,60,.17)}
+.planner-path-illustration{display:block;position:relative;z-index:1;width:148px;height:170px;transform:rotate(-3deg)}
+.planner-path-illustration img,.planner-zone-card>img{display:block;width:100%;height:100%;object-fit:cover;border:5px solid #fef9e8;box-shadow:0 4px 14px #5e71602e;border-radius:7px 11px 8px 14px}
+.planner-path-card-trip .planner-path-illustration{transform:rotate(3deg)}
+.planner-path-copy,.planner-zone-card>span{display:flex;flex-direction:column;gap:9px;position:relative;z-index:1}
+.planner-path-copy small,.planner-zone-card small{font-size:11px;color:#799898;letter-spacing:.12em;font-weight:800}
+.planner-path-copy strong,.planner-zone-card strong{font-size:31px;line-height:1.3;color:#376d73}
+.planner-path-copy>span,.planner-zone-card em{font-size:15px;line-height:1.7;font-style:normal;color:#766d5e}
+.planner-path-copy em,.planner-zone-card b{font-style:normal;font-size:16px;color:#2c8495;font-weight:800;margin-top:7px}
+.planner-back{display:inline-flex;align-items:center;padding:10px 17px;min-height:42px;border:1px solid #d8cba9;border-radius:16px 12px 18px 11px;color:#487781;background:#faf0d5;font:700 15px var(--hand);margin:8px 0 5px}
+.planner-back:hover,.planner-open-dest:hover{background:#e9f1e6}
+.planner-zone-grid{gap:18px}
+.planner-zone-card{grid-template-columns:160px 1fr;min-height:254px}
+.planner-zone-card>img{width:160px;height:172px;transform:rotate(-2deg)}
+.planner-zone-card:nth-child(2)>img{transform:rotate(3deg)}
+.planner-browse-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:15px}
+.planner-browse-stamp{padding:10px 20px;border:1px solid #e1c9a2;border-radius:6px 16px 8px 17px;background:#fdf0d4;color:#687c6b;font:700 16px var(--hand);transform:rotate(1deg)}
+#atlasBrowse .atlas-paper{margin-top:12px}
+#atlasBrowse{scroll-margin-top:18px}
+.atlas-map-inner.atlas-taiwan-map{background:#cbe9ee url('assets/atlas-taiwan.svg') center/100% 100% no-repeat;aspect-ratio:1.76/1}
+.atlas-map-inner.atlas-taiwan-map .atlas-map-pin{width:24px;height:24px;border-width:3px}
+.planner-trip-paper{background:linear-gradient(135deg,rgba(255,251,238,.96),rgba(235,245,239,.92));border:1.5px solid #d6c3a3;border-radius:16px 23px 14px 24px;position:relative;padding:27px 35px;box-shadow:0 15px 36px rgba(92,84,62,.13)}
+.planner-form-head{display:flex;gap:15px;align-items:flex-start;position:relative;z-index:1;margin:10px 0 17px}
+.planner-form-head:not(:first-child){border-top:1px dashed #d8c7a9;padding-top:23px;margin-top:28px}
+.planner-form-head h3{font:800 23px var(--hand);color:#426f72;margin:0}
+.planner-form-head p{font:14px/1.6 var(--hand);color:#8a8577;margin:6px 0 0}
+.planner-step-num{border-radius:7px 11px 6px 13px;background:#a6d4d2;color:#fff;padding:8px 12px;font:800 17px var(--hand)}
+.planner-scope-choices{position:relative;z-index:1;display:flex;align-items:center;gap:11px;flex-wrap:wrap;border:0;padding:0;margin:0 0 19px}
+.planner-scope-choices legend{font:700 13px var(--hand);margin-bottom:8px;color:#536f75}
+.planner-scope-choices label{cursor:pointer;position:relative}
+.planner-scope-choices input{position:absolute;opacity:0;width:1px;height:1px}
+.planner-scope-choices span{display:block;min-width:123px;text-align:center;border:1.5px solid #d5c6a8;background:#f6eedc;color:#746959;font:800 18px var(--hand);padding:13px 20px;border-radius:15px 12px 15px 8px}
+.planner-scope-choices input:checked+span{background:#b9e2df;border-color:#458d96;color:#266b73;box-shadow:0 2px 0 #6aa6a9}
+.planner-scope-choices input:focus-visible+span{outline:3px solid #468ba7;outline-offset:3px}
+.planner-trip-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;position:relative;z-index:1}
+.planner-trip-grid .atlas-field{display:flex;flex-direction:column;gap:9px}
+.planner-trip-grid .atlas-field input,.planner-trip-grid .atlas-field select{width:100%;border:1px solid #dfcfaa;border-radius:10px 14px 9px 15px;background:rgba(255,254,246,.9);min-height:49px;padding:11px 13px;font:16px var(--hand);color:#376b75}
+.planner-trip-grid .atlas-field input:focus-visible{outline:3px solid #7dbac1}
+.planner-trip-help{font:13px/1.8 var(--hand);color:#9b806c;margin:20px 0 16px;position:relative}
+.planner-submit{background:#5b9eac;color:white;border:1px solid #7eaab1;padding:14px 28px;border-radius:17px 11px 17px 9px;box-shadow:0 6px 15px rgba(48,111,135,.16);font:800 18px var(--hand);position:relative;z-index:1}
+.planner-submit:hover{background:#448997}
+.planner-form-error{position:relative;z-index:1;padding:13px;background:#fce6de;border-radius:12px;color:#a45442;font:700 14px var(--hand)}
+.planner-trip-output{position:relative;margin:24px 0 55px;background:linear-gradient(135deg,#fffae9,#e5f1ed);border:1.5px solid #d9c6a4;border-radius:23px 14px 22px 17px;padding:25px 29px;box-shadow:0 12px 31px rgba(73,91,85,.13);scroll-margin-top:16px}
+.planner-trip-summary,.planner-trip-matches,.planner-trip-itinerary{position:relative;z-index:1}
+.planner-trip-summary h2{font:800 30px var(--hand);color:#2b6c75;margin:12px 0}
+.planner-trip-summary p{font:17px/1.65 var(--hand);color:#536f6d;margin:7px 0}
+.planner-trip-summary small{font:13px/1.7 var(--hand);color:#93796c}
+.planner-trip-matches{margin-top:27px;padding-top:9px;border-top:1px dashed #d7c6a9}
+.planner-trip-matches-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.planner-trip-pick{display:flex;align-items:center;flex-direction:column;text-align:left;padding:9px;gap:10px;position:relative;border:1.5px solid #d5c6a6;border-radius:14px 10px 16px 9px;background:#fffaf0;color:#4d686f;font:700 14px var(--hand)}
+.planner-trip-pick.is-selected{border-color:#4c959d;box-shadow:0 0 0 2px #99d8d685;background:#e9f5ef}
+.planner-trip-pick img{display:block;aspect-ratio:4/3;width:100%;object-fit:cover;border-radius:7px}
+.planner-trip-pick span{display:flex;flex-direction:column;width:100%;gap:4px}
+.planner-trip-pick strong{font-size:15px}
+.planner-trip-pick small{color:#867a6c;font-size:11px;line-height:1.5}
+.planner-trip-itinerary{background:rgba(255,255,250,.78);border:1px solid #dccbaa;border-radius:19px 12px 15px 14px;padding:20px 22px;margin-top:28px}
+.planner-trip-itinerary-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:15px}
+.planner-trip-itinerary-header h3{margin:6px 0;color:#376e75;font:800 22px var(--hand)}
+.planner-open-dest{padding:10px 13px;border:1px solid #a7c4bf;background:#edf5ed;border-radius:15px 10px 14px 9px;color:#39727b;font:700 14px var(--hand)}
+.planner-trip-itinerary .atlas-trip-list li>span small{display:block;font:11px var(--hand);color:#9a9585;margin-top:4px}
+.planner-trip-bottom{display:flex;justify-content:flex-end;margin-top:14px}
+@media(max-width:1150px){.planner-path-card{grid-template-columns:120px 1fr;gap:13px}.planner-path-illustration{width:114px;height:150px}.planner-zone-card{grid-template-columns:118px 1fr}.planner-zone-card>img{width:115px;height:140px}.planner-trip-matches-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:880px){.planner-path-grid,.planner-zone-grid{grid-template-columns:1fr}.planner-path-card,.planner-zone-card{min-height:210px;grid-template-columns:140px 1fr}.planner-path-illustration,.planner-zone-card>img{width:140px;height:155px}.planner-trip-paper{padding:22px}.planner-trip-output{padding:20px}}
+@media(max-width:600px){.planner-path-card,.planner-zone-card{grid-template-columns:108px 1fr;gap:12px;padding:12px;min-height:176px}.planner-path-illustration,.planner-zone-card>img{width:104px;height:120px}.planner-path-copy strong,.planner-zone-card strong{font-size:24px}.planner-path-copy>span,.planner-zone-card em{font-size:12px}.planner-path-copy em,.planner-zone-card b{font-size:13px}.planner-path-copy small,.planner-zone-card small{font-size:9px}.planner-welcome-hero .atlas-hero-copy{padding:23px 20px 37px}.planner-welcome-hero{min-height:268px}.planner-trip-grid{grid-template-columns:1fr;gap:10px}.planner-trip-paper{padding:17px 14px}.planner-trip-output{padding:16px 12px}.planner-trip-matches-grid{gap:8px}.planner-trip-pick img{aspect-ratio:5/4}.planner-trip-itinerary{padding:12px}.planner-trip-itinerary-header h3{font-size:19px}.planner-zone-card{min-height:150px}.planner-choice-heading h2{font-size:27px}.planner-browse-top{align-items:flex-start;flex-direction:column}.atlas-map-inner.atlas-taiwan-map .atlas-map-pin{width:18px;height:18px;border-width:2px}}

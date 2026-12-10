@@ -1,95 +1,46 @@
-# 潛水員的日記 | Dive Notes
+# 潛水員的日記 · Dive Notes V1.4
 
-真正可操作的第一階段網站：**潛水日誌**。以 HTML、CSS、JavaScript 建立，不需要 Node.js、Python、資料庫伺服器或 API 金鑰，適合直接部署 GitHub Pages。
+一款 GitHub Pages 上可運作的水彩手帳風潛水網站，包含「我的潛水日誌」與「全球潛旅規劃」兩個功能。
 
-## 已實作
+## 1. 潛水日誌（沿用 V1.3）
 
-- 響應式首頁、潛水統計、最近紀錄
-- 新增潛水日誌、編輯、刪除、查看詳細內容
-- 日期、潛點、區域、岸潛/船潛/夜潛、深度、時間、水溫、能見度、氣瓶壓力、心情、海洋生物、心得
-- 上傳一張照片（在瀏覽器中自動縮小）
-- 搜尋日誌、日期/深度排序
-- 本地文字草稿產生器（**不是**生成式 AI；尚未接 LLM）
-- JSON 完整備份/匯入、CSV 匯出（日誌頁提供各自的按鈕）
-- 旅行規劃頁面預覽（**第二階段才會實作規劃演算法與 AI**）
+新增、編輯、刪除、搜尋日誌；水彩動物封面、上傳照片、語音輸入繁中／英文、JSON 備份與 CSV 匯出。個人日誌使用 `localStorage` 的原有鍵 `dive-notes-records-v1` 儲存。**此版本不會清空或覆蓋個人日誌。**
 
-## 本地預覽
+## 2. 全球潛水旅行規劃（新增 V1.4）
 
-最簡單：開啟 `index.html`。或在資料夾執行：
+- `destinations.js`：20 個代表性潛區的靜態資料庫（包括推薦月份、常見開放／船宿航期、地形、生物、沉船、交通、經驗提醒與外部參考來源）。
+- `planner.js`：根據月份、地區、OW／AOW 及主題標籤篩選／排序，顯示 3 個優先探索選項、20 個潛點資料卡、互動地圖、詳情頁與 3／5／7／10 天行程範本。
+- `assets/atlas-world.svg`：水彩風世界地圖底圖，地圖標記代表**近似區域位置**，不可作為潛水導航。
+- 收藏另外存在 `localStorage` 的 `dive-notes-atlas-favorites-v1`，與個人潛水日誌完全分開。
 
-```sh
-python3 -m http.server 8000
-```
+## 推薦方式與限制
 
-前往 `http://localhost:8000`。
+本版以整理好的公開潛水旅遊資料，對「推薦月份、常見可安排月份、主題符合、證照經驗」進行排序；**不是即時潛況預報，也沒有串接 Gemini API**。
 
-## GitHub Pages 部署
+OW／AOW 只作為初步探索條件，**不能取代實際經驗、深潛／乾衣／船體穿透／洞穴／強流等專項訓練**。出海前應向當地合格潛店確認現場環境、最新規定、證照、保險與安全能力。
 
-1. 在 GitHub 新增 repository，例如 `dive-notes`。
-2. 上傳本資料夾內的 `index.html`, `styles.css`, `app.js`, `assets/`, `.nojekyll` 等檔案到儲存庫根目錄。
-3. 儲存庫 → **Settings** → **Pages** → **Build and deployment** → **Deploy from a branch** → 選擇 `main` 與 `/(root)` → **Save**。
-4. 開啟 GitHub 提供的 `https://你的帳號.github.io/dive-notes/` URL。
+行程範本每日最多安排 2 支 Fun Dive，最後預留不潛水及返程安排。多日潛水後，返程前建議以**至少 24 小時**不水肺潛水的保守間隔規劃，但仍須核對潛水電腦、實際最後出水時間、起飛時間和專業指示。3 天範本特別提醒不足 24 小時則不可照表安排。潛點看到的生物並非保證，航班、住宿、船期、開放規定和即時價格皆需另外確認，因此本版本**不虛構旅費總額**。
 
-## 資料限制與資安提醒
+## 參考資料
 
-- 日誌目前透過 **localStorage** 儲存在使用網站的**同一個瀏覽器、同一個裝置**，不是雲端資料庫。若清除網站資料、換瀏覽器或換裝置，紀錄不會自動同步。
-- 照片為了避免佔用瀏覽器儲存空間，會縮成較小尺寸；資料量多時，請定期下載 JSON 備份。
-- **不會自動建立示範日誌**。首次使用顯示空白紀錄；從舊版升級時只會過濾標記為 `sample: true` 的舊示範資料，不會移除自行建立的真實日誌。
-- **不要把 Gemini API Key 寫進 GitHub Pages 的前端 JS**。真正的 AI 功能應透過安全後端/代理服務串接，避免金鑰洩漏。
-- 此版本屬個人原型，非潛水安全或減壓計算系統。
+每張潛點詳細頁有「查看資訊來源」連結。資料參考 PADI 潛點資料庫及旅遊指南、菲律賓旅遊資訊、冰島 DIVE.IS 潛水條件，以及 DAN 飛行與潛水安全指引：
 
-## 專案結構
+- https://www.padi.com/diving-in/raja-ampat/
+- https://www.padi.com/diving-in/komodo/
+- https://www.padi.com/diving-in/great-barrier-reef/
+- https://www.padi.com/diving-in/chuuk-truk-lagoon/
+- https://philippines.travel/destinations/moalboal/index
+- https://www.dive.is/faq/what-type-of-certification-do-i-need-in-order-to-participate-in-this-tour
+- https://dan.org/health-medicine/health-resource/health-safety-guidelines/guidelines-for-flying-after-diving/
 
-```
-index.html
-styles.css
-app.js
-assets/
-  watercolor-reef.webp
-  watercolor-paper.webp
-  watercolor-coral.svg
-  fish-sketch.svg
-  animal-watercolors/
-    clownfish.webp, turtle.webp, ray.webp, shark.webp, ...
-  favicon.svg
-.nojekyll
-README.md
-```
+潛水季節屬區域性統計概括，資料基準為 2026 年 12 月。這 20 個為**精選代表性潛區**，不是全球排名的客觀前 20 名。
 
-## 開啟網站後的驗收步驟
+## 部署
 
-1. 首頁點「記錄一次潛水」，填入日期與潛點，按「儲存這篇日記」。
-2. 到「我的潛水日誌」，確認新增的紀錄可以找到、查看及編輯。
-3. 重新整理網頁，檢查剛才新增的紀錄是否仍存在。
-4. 搜尋地區或潛點、切換排序，確認清單正確變化。
-5. 點「匯出備份」下載 JSON，必要時使用「匯入備份」復原。
-6. 在手機瀏覽器測試選單、表單捲動和卡片排列。
+儲存庫：`sunnychen950202-svg/dive-notes`。以 GitHub Pages `main` → `/(root)` 發佈。所有程式皆為靜態 HTML/CSS/JS，無需伺服器或 API key。
 
-**自動檢查範圍**：JavaScript 語法及離線 Chromium 互動測試，涵蓋新增日誌、單種生物封面、多選隨機並固定、編輯與重新載入、照片優先、舊資料保留、中英文語音模擬及手機排版。真實麥克風辨識與 GitHub Pages 線上環境仍建議由使用者驗收。
+網站：<https://sunnychen950202-svg.github.io/dive-notes/>
 
-## V1.1 — 水彩日誌與語音輸入
+## 程式驗證
 
-- 首頁更新為淡藍水彩、手繪海龜與兩側珊瑚裝飾。
-- 不再產生示範潛水紀錄。首次使用為空白日誌；既有的個人日誌會保留，舊示範記錄會依 `sample: true` 標記排除。
-- 「我的潛水日記」支援繁體中文 (`zh-TW`) 與英文 (`en-US`) 語音轉文字；選語言、按下開始，說完按完成，辨識文字可手動修改後儲存。
-- 語音功能基於瀏覽器 Web Speech API，部分瀏覽器或裝置不支援，可能需要麥克風權限與外部辨識服務；這個網站不儲存原始錄音，只有經使用者確認的日記文字會保存在瀏覽器。
-- 仍採瀏覽器 `localStorage` 儲存日誌，不會跨裝置同步，建議定期匯出 JSON 備份。
-
-## V1.2 — 水彩觀察手帳版
-
-- 首頁換成真實的水彩海底場景與暖米白紙張材質，包含鉛筆魚速寫和珊瑚裝飾。
-- 首頁、日誌卡片、統計、日誌編輯表單均保留為可操作的 HTML 元件，並非整張不可點擊的設計圖片。
-- 主要水彩背景素材來自專案使用者提供的水彩作品，擷取無文字的海底插畫部分；不得將畫面上的示意潛水數字視為實際紀錄。
-- 仍維持原先的瀏覽器儲存金鑰 `dive-notes-records-v1`，避免改版時清除個人日誌。
-- 繁體中文與英文語音轉文字仍位於「新增日誌 → 我的潛水日記」內；會受到各瀏覽器支援情況限制。
-
-
-## V1.3 — 全站水彩風格複檢與生物封面
-
-- 全站水彩風格經三輪檢查：頁面與元件靜態樣式、互動和資料流程、桌機與手機視覺狀態。將仍引用早期向量海底圖的視覺樣式改為水彩主題；搜尋、日誌詳情、刪除確認、旅行規劃預覽等也統一米白紙張與藍綠手繪配色。
-- 海洋生物選項擴充為：**小丑魚、海龜、魟魚、鯊魚、珊瑚、海葵、海星、獅子魚、沙丁魚風暴、海蛞蝓、海豚、熱帶魚、其他**；其中「其他」使用通用水彩熱帶魚插畫。沒有「金魚」選項。
-- 新增 12 款實際水彩封面素材，放在 `assets/animal-watercolors/`。不再使用同一張封面圖假裝不同生物。
-- **封面優先序**：上傳個人照片 > 從已勾選的生物選一張水彩圖 > 預設水彩珊瑚礁。
-- 勾選兩種以上時，在儲存時隨機選其中一種（**即使同時勾選小丑魚也是隨機**），將 `coverAnimal` 存入既有的日誌 JSON 物件；以後重新整理、搜尋及編輯心得均保持同一張封面。改變生物選擇時則重新抽選。
-- 舊版日誌若尚無 `coverAnimal`，只使用既有 ID 選取一張固定的對應水彩圖，**不需要刪除、遷移或覆寫原有日誌**。
-- 中英語音轉寫、日誌管理、JSON 匯入/匯出及 CSV 等操作仍保留。
+執行 `node --check app.js`、`node --check planner.js`、`node --check destinations.js`，並以瀏覽器測試 20 潛區載入、月份與沉船篩選、證照條件、搜尋、收藏、詳情與 5 天行程，以及手機無水平溢出。GitHub Pages 部署成功後仍需在實際 Safari/Chrome 裝置上驗收語音與頁面。

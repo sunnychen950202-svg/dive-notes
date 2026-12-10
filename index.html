@@ -7,7 +7,7 @@
   <meta name="description" content="潛水員的日記：收藏每一次下潛的感動，記錄深度、時間、海洋生物與心得。">
   <title>潛水員的日記｜Dive Notes</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=1.3">
+  <link rel="stylesheet" href="styles.css?v=1.4">
 </head>
 <body>
   <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
@@ -84,7 +84,7 @@
               <button type="button" class="note-link" data-action="new"><span aria-hidden="true">✎</span> 寫日記／語音記錄 <svg><use href="#i-arrow"/></svg></button>
               <div class="sea-lines" aria-hidden="true">〜〜〜</div>
             </div>
-            <div class="planner-teaser"><div class="teaser-icon"><svg><use href="#i-compass"/></svg></div><div><span>下一站，想去哪片海？</span><p>潛水旅行規劃 · 下一階段</p></div><button type="button" class="circle-arrow" data-view="planner" aria-label="預覽潛水旅行規劃"><svg><use href="#i-arrow"/></svg></button></div>
+            <div class="planner-teaser"><div class="teaser-icon"><svg><use href="#i-compass"/></svg></div><div><span>下一站，想去哪片海？</span><p>世界 20 大潛點 · 開始規劃</p></div><button type="button" class="circle-arrow" data-view="planner" aria-label="預覽潛水旅行規劃"><svg><use href="#i-arrow"/></svg></button></div>
           </aside>
         </div>
       </section>
@@ -97,13 +97,47 @@
       </section>
 
       <section class="view view-planner" id="view-planner" hidden aria-labelledby="plannerTitle">
-        <div class="page-heading"><div><span class="kicker">YOUR NEXT BLUE ADVENTURE</span><h1 id="plannerTitle">潛水旅行規劃 <span class="decor-waves">〜</span></h1><p>從你喜歡的海洋生物開始，規劃下一段藍色旅程。</p></div><span class="status-pill">第二階段開發</span></div>
-        <div class="planner-preview"><div class="planner-copy"><span class="preview-label">COMING NEXT · 02</span><h2>想看海龜、魟魚，<br>還是潛入深藍？</h2><p>接下來我們會把旅行規劃做成真正可操作的功能，讓你依照日期、預算、潛水證照與偏好，尋找適合自己的潛點與行程。</p><div class="preview-steps"><div><span>01</span> 選擇旅遊條件</div><div><span>02</span> 比較潛點與季節</div><div><span>03</span> 規劃天數及預算</div></div><button type="button" class="btn btn-white btn-on-dark" data-view="diary">先來記錄一次潛水 <svg><use href="#i-arrow"/></svg></button></div><div class="planner-illustration" role="img" aria-label="海龜在藍色海水中悠游的插畫"></div></div>
-        <div class="planner-details"><span class="kicker">PLANNED FEATURES</span><h2>旅行規劃會包含什麼？</h2><div class="feature-grid"><div><svg><use href="#i-calendar"/></svg><h3>時間與預算</h3><p>設定旅行日期、天數與整體預算。</p></div><div><svg><use href="#i-shield"/></svg><h3>證照與經驗</h3><p>考慮 OW、AOW 等資格與潛點條件。</p></div><div><svg><use href="#i-heart"/></svg><h3>海洋生物偏好</h3><p>依你想看到的生物與環境挑選潛點。</p></div></div></div>
+        <div class="page-heading planner-heading">
+          <div><span class="kicker">THE WORLD BENEATH THE WAVES · VOL. 01</span><h1 id="plannerTitle">我的藍色旅行手帳 <span class="decor-waves">〜</span></h1><p>從珊瑚花園、巨型生物，到沉船、洞穴與裂谷。先找到想看的，再選適合出發的季節。</p></div>
+          <span class="status-pill">全球 20 個精選潛區</span>
+        </div>
+        <div class="atlas-hero">
+          <div class="atlas-hero-copy">
+            <span class="atlas-eyebrow">WORLD DIVE ATLAS · 第一期</span>
+            <h2>下一頁海洋故事，<br><em>想寫在哪裡？</em></h2>
+            <p>挑選月份、證照與最想探索的景觀，我們替你翻出值得考慮的世界級潛點。</p>
+            <button type="button" class="atlas-hero-cta" id="atlasExplore">開始探索 20 個潛點 <svg><use href="#i-arrow"/></svg></button>
+          </div>
+          <span class="atlas-hero-note">珊瑚 · 海牆 · 沉船 · 藍洞 · 洞穴</span>
+        </div>
+        <div class="atlas-paper" id="atlasExplorer">
+          <div class="atlas-section-title"><span class="kicker">STEP 01 · YOUR DIVE WISHLIST</span><h2>先告訴我，你想怎麼潛水？</h2><p>選擇條件後，排名和地圖會即時更新。季節是參考窗口，不代表其他月份絕對不能潛。</p></div>
+          <div class="atlas-input-grid">
+            <label class="atlas-field">預計出發月份 <select id="atlasMonth" aria-label="出發月份"></select></label>
+            <label class="atlas-field">目前的潛水證照 <select id="atlasCert" aria-label="潛水證照"><option value="none">還沒有證照</option><option value="ow" selected>OW · 開放水域</option><option value="aow">AOW 或同等進階資格</option></select></label>
+            <label class="atlas-field">旅行天數 <select id="atlasDays" aria-label="旅行天數"><option value="3">3 天</option><option value="5" selected>5 天</option><option value="7">7 天</option><option value="10">10 天</option></select></label>
+            <label class="atlas-field">地區 <select id="atlasRegion" aria-label="地理區域"><option value="all">全部地區</option><option value="亞洲">亞洲</option><option value="大洋洲">大洋洲</option><option value="紅海／非洲">紅海／非洲</option><option value="美洲">美洲</option><option value="太平洋">太平洋</option><option value="歐洲">歐洲</option></select></label>
+          </div>
+          <div class="atlas-interest-wrap"><span class="atlas-sub-label">我最想看… <small>（可多選）</small></span><div class="atlas-interest-list" id="atlasInterests">
+            <button type="button" data-interest="reef" aria-pressed="false">珊瑚礁</button>
+            <button type="button" data-interest="big" aria-pressed="false">大型海洋生物</button>
+            <button type="button" data-interest="wreck" aria-pressed="false">沉船</button>
+            <button type="button" data-interest="topo" aria-pressed="false">特殊地形</button>
+            <button type="button" data-interest="wall" aria-pressed="false">海牆／斷崖</button>
+            <button type="button" data-interest="drift" aria-pressed="false">漂流潛水</button>
+            <button type="button" data-interest="macro" aria-pressed="false">微距生物</button>
+          </div></div>
+          <div class="atlas-more-row"><label class="atlas-search"><svg><use href="#i-search"/></svg><input id="atlasSearch" type="search" placeholder="搜尋國家、潛點、地形、海洋生物…" aria-label="搜尋潛水景點"></label><label class="atlas-toggle"><input type="checkbox" id="atlasQualified">只看目前證照建議相符的潛點</label><button type="button" id="atlasReset" class="atlas-reset">清除條件</button></div>
+          <p class="atlas-small-print">分類僅為初步參考，OW／AOW 不是強流、深潛、沉船穿透或洞穴進入的通行證；詳細資格請向當地潛店確認。</p>
+        </div>
+        <div class="atlas-map-section" id="atlasMapSection"><div class="atlas-section-title"><span class="kicker">STEP 02 · PLACES ON THE MAP</span><h2>20 個值得收藏的海底角落</h2><p>點選地圖上的手繪標記，可以快速查看該潛區的特色。</p></div><div class="atlas-map-paper"><div class="atlas-map-inner" id="atlasMap" role="group" aria-label="世界潛水地圖與可點選潛點"><div class="atlas-map-pin-layer" id="atlasMapPins"></div></div><div class="atlas-map-legend"><span>● 推薦條件符合</span><span>○ 其他潛區</span><small>標記為潛區概略位置，不是水下導航座標。</small></div></div></div>
+        <div class="atlas-results-section" id="atlasResultsSection"><div class="atlas-result-heading"><div><span class="kicker">STEP 03 · DISCOVER YOUR BLUE</span><h2>本次推薦的潛水景點</h2><p id="atlasCount">正在整理潛點…</p></div><button type="button" id="atlasFavoritesToggle" class="atlas-favorites-toggle" aria-pressed="false">♡ 只看我的收藏</button></div><div id="atlasRecommendations" class="atlas-recommendations"></div><div class="atlas-section-divider"><span>20 DESTINATIONS · EXPLORE ALL</span></div><div class="atlas-destination-grid" id="atlasCards"></div></div>
+        <div class="atlas-guidance"><div><strong>關於推薦方式</strong><p>第一版使用整理好的 20 個潛區資料，以季節、主題與建議經驗排序，沒有串接即時氣象、船期、空位或 AI API。生物目擊不能保證。</p></div><div><strong>關於安全與航班</strong><p>安排多日水肺潛水後，返程搭機前建議保留至少 24 小時不潛水；實際間隔需依潛水電腦、減壓狀況及專業指導調整。每日不自動排超過 2 支 Fun Dive。</p></div><div><strong>關於旅費</strong><p>機票、住宿、潛店價格變動很大，尚無即時比價來源，因此這版不自行生成不實預算，之後可以再擴充。</p></div></div>
+        <div class="atlas-source-note">參考來源：PADI 各潛區旅遊指南、官方旅遊資訊與 DAN 水肺安全建議；每個潛區詳細卡片都附有資料來源。更新基準：2026 年 12 月。</div>
       </section>
     </main>
 
-    <footer class="footer"><div class="footer-brand"><span class="brand-mark brand-mark-small"><svg viewBox="0 0 24 24"><use href="#i-waves"/></svg></span><span><strong>潛水員的日記</strong><small>Made for ocean lovers</small></span></div><div class="footer-middle">讓每一次下潛，都有一頁值得珍藏。</div><div class="footer-meta">DIVE NOTES © <span id="year"></span> · Prototype v1.3</div></footer>
+    <footer class="footer"><div class="footer-brand"><span class="brand-mark brand-mark-small"><svg viewBox="0 0 24 24"><use href="#i-waves"/></svg></span><span><strong>潛水員的日記</strong><small>Made for ocean lovers</small></span></div><div class="footer-middle">讓每一次下潛，都有一頁值得珍藏。</div><div class="footer-meta">DIVE NOTES © <span id="year"></span> · Prototype v1.4</div></footer>
   </div>
 
   <div class="modal-backdrop" id="editorModal" hidden>
@@ -127,9 +161,12 @@
   </div>
 
   <div class="modal-backdrop detail-backdrop" id="detailModal" hidden><section class="detail-panel" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div id="detailContent"></div></section></div>
+  <div id="atlasDetailModal" class="modal-backdrop atlas-detail-backdrop" hidden><section class="atlas-detail-panel" role="dialog" aria-modal="true" aria-labelledby="atlasDetailTitle"><div id="atlasDetailContent"></div></section></div>
   <div id="confirmModal" class="confirm-backdrop" hidden><section class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText"><div class="confirm-symbol"><svg><use href="#i-trash"/></svg></div><h2 id="confirmTitle">刪除這篇日記？</h2><p id="confirmText">刪除後將無法復原，建議先備份。</p><div><button type="button" class="btn btn-outline" id="confirmCancel">保留日記</button><button type="button" class="btn btn-danger" id="confirmDelete">確定刪除</button></div></section></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <nav class="mobile-bottom-nav" aria-label="手機導覽"><button type="button" data-view="home" class="is-active"><svg><use href="#i-waves"/></svg>首頁</button><button type="button" data-view="diary"><svg><use href="#i-book"/></svg>潛水日誌</button><button type="button" data-view="planner"><svg><use href="#i-compass"/></svg>規劃潛旅</button></nav>
-  <script src="app.js?v=1.3" defer></script>
+  <script src="destinations.js?v=1.4" defer></script>
+  <script src="planner.js?v=1.4" defer></script>
+  <script src="app.js?v=1.4" defer></script>
 </body>
 </html>

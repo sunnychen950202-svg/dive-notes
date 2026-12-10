@@ -110,6 +110,7 @@
   function navigate(target) {
     if(!['home','diary','planner'].includes(target)) target='home';
     view=target;
+    if(target==='planner' && window.DivePlanner) window.DivePlanner.render();
     $$('.view').forEach(el => el.hidden = el.id!==`view-${target}`);
     $$('[data-view]').forEach(el=>{el.classList.toggle('is-active',el.dataset.view===target);if(el.classList.contains('nav-link')||el.closest('.mobile-bottom-nav')){if(el.dataset.view===target)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');}});
     if(location.hash!==`#${target}`) history.replaceState(null,'',`#${target}`);
@@ -311,6 +312,7 @@
     [$('#editorModal'),$('#detailModal'),$('#confirmModal')].forEach(modal=>modal.addEventListener('click',e=>{if(e.target===modal){if(modal===$('#editorModal'))closeEditor();else if(modal===$('#detailModal'))closeDetail();else{hideModal(modal);deleteTarget=null;}}}));
     window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#confirmModal').hidden){hideModal($('#confirmModal'));deleteTarget=null;}else if(!$('#detailModal').hidden)closeDetail();else if(!$('#editorModal').hidden)closeEditor();}});
     window.addEventListener('hashchange',()=>navigate(location.hash.slice(1)));
+    if(window.DivePlanner) window.DivePlanner.init();
   }
   $('#year').textContent=new Date().getFullYear();bind();renderAll();navigate(location.hash.slice(1)||'home');
 })();

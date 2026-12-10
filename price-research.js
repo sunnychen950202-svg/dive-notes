@@ -1,0 +1,143 @@
+/* Dive Notes price research v1.8 — checked 2026-12-10.
+ * Quoted data is from publicly posted vendor menus; never claims availability or date-specific price.
+ * All quote values are in original currency. Remaining budget allocations are proposals, not prices.
+ */
+(()=>{'use strict';
+ const FX={TWD:1,PHP:0.515,IDR:0.001799}; // snapshot 2026-12-10; not live FX
+ const SOURCE={
+  green:'https://www.greenisland-dive.com/price',
+  greenPrivate:'https://daoyin.ego.tw/room.html',
+  liuqiuFerry:'https://www.tfship.com.tw/taifu/internet_ticket.aspx',
+  liuqiuStay:'https://www.baby-house.tw/package',
+  liuqiuDive:'https://www.erbase.com.tw/scuba-fundive.html',
+  kentingDive:'https://www.taiwan-dive.com/fun-dive',
+  kentingStay:'https://www.taiwan-dive.com/divedivesleep',
+  longdong:'https://www.longdongcape.com/diving/scubadiving/fundive-long?tab=detail',
+  moalboal:'https://www.neptunediving.com/price-list/',
+  baliDive:'https://evolutiondiver.com/en/fun-dives-amed',
+  baliRoom:'https://www.libertydiveresort.com/r1-r2-r3.html',
+  baliLuxury:'https://www.libertydiveresort.com/r26.html',
+  fxPHP:'https://www.xe.com/currencyconverter/convert/?Amount=1&From=TWD&To=PHP',
+  fxIDR:'https://exchangerates.me/idr/twd'
+ };
+ const PRESETS={
+  'tw-green':{
+   transport:{price:1120,ccy:'TWD',desc:'台東－綠島來回船票',source:SOURCE.green,sourceName:'台灣潛水綠島店'},
+   mobility:{price:400,ccy:'TWD',desc:'機車／24小時／台（需駕照）',source:SOURCE.green,perVehicle:true},
+   stays:{value:{price:800,ccy:'TWD',perPerson:true,desc:'潛店背包房／晚',source:SOURCE.green},balanced:{price:2000,ccy:'TWD',perRoom:true,desc:'潛店雙人雅房／晚',source:SOURCE.green},luxury:{price:3200,ccy:'TWD',perRoom:true,desc:'假日雙人套房參考價／晚',source:SOURCE.green}},
+   dives:{value:{price:900,ccy:'TWD',perDive:true,soloPrice:1200,desc:'有證照岸潛／支；2人以上NT$900、1人NT$1200',source:SOURCE.green},balanced:{price:3000,ccy:'TWD',perTwo:true,soloPrice:4000,desc:'有證照船潛／2支，2人以上每人NT$3000',source:SOURCE.green},luxury:{price:3000,ccy:'TWD',perTwo:true,soloPrice:4000,desc:'有證照船潛／2支（不含租裝備）',source:SOURCE.green}},
+   gear:{price:1200,ccy:'TWD',desc:'全套裝備租借／天',source:SOURCE.green},
+   noQuote:'出發城市至台東港的交通仍需按你的日期查票；船班、假日房價也需確認。'
+  },
+  'tw-liuqiu':{
+   transport:{price:450,ccy:'TWD',desc:'東港－小琉球來回船票',source:SOURCE.liuqiuFerry,sourceName:'泰富航運'},
+   mobility:{price:400,ccy:'TWD',perVehicle:true,desc:'機車／24小時／台（平日，需駕照）',source:SOURCE.liuqiuStay},
+   stays:{value:{price:600,ccy:'TWD',perPerson:true,desc:'寶貝民宿背包房／平日',source:SOURCE.liuqiuStay},balanced:{price:2000,ccy:'TWD',perRoom:true,desc:'寶貝民宿雙人房／平日',source:SOURCE.liuqiuStay},luxury:{price:3000,ccy:'TWD',perRoom:true,desc:'寶貝民宿雙人房／連續假日參考價',source:SOURCE.liuqiuStay}},
+   dives:{value:{price:900,ccy:'TWD',perDive:true,soloPrice:1300,desc:'ERBASE岸潛／支，2–6人NT$900、單人NT$1300',source:SOURCE.liuqiuDive},balanced:{price:2800,ccy:'TWD',perTwo:true,soloPrice:3800,desc:'ERBASE船潛／次含2瓶；2人以上NT$2800',source:SOURCE.liuqiuDive},luxury:{price:2800,ccy:'TWD',perTwo:true,soloPrice:3800,desc:'ERBASE船潛／次含2瓶；裝備另計',source:SOURCE.liuqiuDive}},
+   gear:{price:1300,ccy:'TWD',desc:'ERBASE全套裝備／天（不含電腦錶）',source:SOURCE.liuqiuDive},
+   noQuote:'到東港的鐵路、客運或接駁費尚未查得對應日期的票價。'
+  },
+  'tw-kenting':{
+   stays:{value:{price:400,ccy:'TWD',perPerson:true,desc:'台灣潛水「潛潛睡」背包床位／晚（限符合活動條件）',source:SOURCE.kentingStay}},
+   dives:{value:{price:1600,ccy:'TWD',perTwo:true,desc:'台灣潛水岸潛／2支',source:SOURCE.kentingDive},balanced:{price:2600,ccy:'TWD',perTwo:true,desc:'台灣潛水船潛／2支',source:SOURCE.kentingDive},luxury:{price:2600,ccy:'TWD',perTwo:true,desc:'台灣潛水船潛／2支',source:SOURCE.kentingDive}},
+   noQuote:'到恆春的交通、一般雙人房與高階房型尚未取得可核實價格；「潛潛睡」可能須搭配指定潛水活動。'
+  },
+  'tw-longdong':{
+   dives:{value:{price:2000,ccy:'TWD',perTwo:true,desc:'龍洞岬Fun Dive／2支氣瓶',source:SOURCE.longdong},balanced:{price:2000,ccy:'TWD',perTwo:true,desc:'龍洞岬Fun Dive／2支氣瓶',source:SOURCE.longdong},luxury:{price:2000,ccy:'TWD',perTwo:true,desc:'龍洞岬Fun Dive／2支氣瓶',source:SOURCE.longdong}},
+   noQuote:'接駁、住宿及裝備租借須按出發地、房型與潛店報價確認。'
+  },
+  moalboal:{
+   transport:{price:6000,ccy:'PHP',desc:'宿霧機場－墨寶雙程專車（PHP3000／單程／2人車）',perVehicle:true,source:SOURCE.moalboal},
+   stays:{value:{price:2250,ccy:'PHP',perRoom:true,desc:'Neptune Deluxe Room／房／晚',source:SOURCE.moalboal},balanced:{price:2250,ccy:'PHP',perRoom:true,desc:'Neptune Deluxe Room／房／晚',source:SOURCE.moalboal}},
+   dives:{value:{price:1600,ccy:'PHP',perDive:true,desc:'Neptune岸潛／支（價目表含裝備與海洋費）',source:SOURCE.moalboal},balanced:{price:1800,ccy:'PHP',perDive:true,desc:'Neptune船潛／支（價目表含裝備與海洋費）',source:SOURCE.moalboal},luxury:{price:1800,ccy:'PHP',perDive:true,desc:'Neptune船潛／支',source:SOURCE.moalboal}},
+   noQuote:'台灣－宿霧來回機票未報價；價目表有效期至2026/12/31，未來日期需向潛店重確認。'
+  },
+  tulamben:{
+   stays:{value:{price:825000,ccy:'IDR',perRoom:true,desc:'Liberty Dive Resort標準房／晚（1–2人，含早餐）',source:SOURCE.baliRoom},balanced:{price:825000,ccy:'IDR',perRoom:true,desc:'Liberty Dive Resort標準房／晚',source:SOURCE.baliRoom},luxury:{price:1485000,ccy:'IDR',perRoom:true,desc:'Liberty Dive Resort Luxury Garden Cottage／晚',source:SOURCE.baliLuxury}},
+   dives:{value:{price:995000,ccy:'IDR',perTwo:true,desc:'Evolution Diver圖蘭奔2支方案（高CP值），需確認裝備內容',source:SOURCE.baliDive},balanced:{price:995000,ccy:'IDR',perTwo:true,desc:'Evolution Diver圖蘭奔自由號＋珊瑚花園2支',source:SOURCE.baliDive},luxury:{price:995000,ccy:'IDR',perTwo:true,desc:'Evolution Diver 2支方案，需確認裝備是否另計',source:SOURCE.baliDive}},
+   noQuote:'台灣－峇里島來回機票、機場－圖蘭奔接送及裝備租借未核價；國際行程不能只以已查項目判斷足夠。'
+  }
+ };
+ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const nt=x=>'NT$ '+Math.round(x).toLocaleString('zh-TW');
+ const orig=q=>q.ccy==='TWD'?nt(q.price):(q.ccy+' '+Number(q.price).toLocaleString('en-US'));
+ const money=(q,units=1,people=1)=>{
+   if(!q)return 0;
+   let v=q.price*FX[q.ccy]*units;
+   if(q.perVehicle||q.perRoom){v*=Math.ceil(people/2)/people;}
+   return Math.round(v);
+ };
+ const pick=(obj,style)=>obj?(obj[style]||(style==='luxury'?null:obj.balanced||obj.value)||null):null;
+ function quoteLine(label,q,amount,extra=''){
+   if(!q)return null;
+   return {label,value:amount,type:'published',detail:q.desc||'',original:orig(q),source:q.source||'',extra};
+ }
+ function estimate(plan,d){
+   const id=d?.id||'',p=PRESETS[id]||null,style=['value','balanced','luxury'].includes(plan.style)?plan.style:'balanced';
+   const days=Math.max(1,Number(plan.days)||1),people=Math.max(1,Number(plan.people)||1),nights=Math.max(0,days-1);
+   const budget=Number(plan.budget)||0;
+   const reserve=Math.round(Math.max(500,budget*.10));
+   const allowanceMeal=Math.round((plan.scope==='taiwan'?(style==='value'?450:style==='luxury'?1100:700):(style==='value'?600:style==='luxury'?1600:950))*days);
+   const allowanceOther=Math.round(budget*(style==='value'?.035:style==='luxury'?.075:.05));
+   const missingTransportPct=plan.scope==='taiwan'?(style==='value'?.10:style==='luxury'?.20:.14):(style==='value'?.32:style==='luxury'?.45:.38);
+   const suggestedTravel=Math.round(budget*missingTransportPct);
+   const list=[];let known=0;
+   const add=(line)=>{if(line){list.push(line);if(line.type==='published')known+=line.value;}};
+   const ferry=p?.transport;
+   if(ferry)add(quoteLine('公開交通價目',ferry,money(ferry,1,people),`不含台灣本島出發地到碼頭／國際機票`));
+   if(p?.mobility)add(quoteLine('島上交通',p.mobility,money(p.mobility,Math.max(1,nights),people)));
+   const stay=pick(p?.stays,style);
+   const roomMissing=!stay;
+   if(stay)add(quoteLine('住宿 '+nights+' 晚',stay,money(stay,nights,people),`以${people}人分攤住房`));
+   let plannedDives=0;
+   const maxDiveDays=days<=2?0:days===3?1:Math.max(0,days-3);
+   const targetDives=plan.cert==='none'?Math.min(1,maxDiveDays):Math.min(maxDiveDays*2,style==='value'?4:style==='balanced'?6:8);
+   const dive=pick(p?.dives,style);
+   if(dive){
+     const full=(dive.soloPrice&&people===1?dive.soloPrice:dive.price)*FX[dive.ccy];
+     const packSize=dive.perSix?6:dive.perTwo?2:1;
+     const perDive=Math.ceil(full/packSize);
+     const gear=p?.gear;
+     const kitPrice=gear?money(gear,1,people):0;
+     const baseKnown=list.reduce((sum,r)=>sum+r.value,0);
+     const essential=baseKnown+allowanceMeal+allowanceOther+reserve+suggestedTravel;
+     let planned=Math.min(targetDives,maxDiveDays*2);
+     while(planned>0){
+       const packageAmount=Math.ceil(planned/packSize)*full;
+       const gearAmount=kitPrice*Math.ceil(planned/2);
+       if(essential+packageAmount+gearAmount<=budget)break;
+       planned--;
+     }
+     plannedDives=plan.cert==='none'?0:planned;
+     if(plannedDives>0){
+       add(quoteLine('Fun Dive '+plannedDives+' 支',dive,Math.round(Math.ceil(plannedDives/packSize)*full),`按公開方案整組計價（${packSize}支一組）；如部分未使用仍以整組計`));
+       if(gear){const rentalDays=Math.ceil(plannedDives/2);add(quoteLine('全套裝備租借 '+rentalDays+' 天',gear,kitPrice*rentalDays,'若自備裝備，可重新向潛店確認扣除'));}
+     }
+   }
+   if(plan.cert==='none'&&p){
+     // No uncertified Fun Dive. No fictitious Discover Scuba price.
+   }
+   add({label:'餐飲配置',value:allowanceMeal,type:'allowance',detail:'依旅行天數設定的建議花費額度，並非餐廳報價'});
+   add({label:'其他／門票預留',value:allowanceOther,type:'allowance',detail:'供保險、入園費及當地活動使用，尚未核價'});
+   add({label:'主要交通待查額度',value:suggestedTravel,type:'allowance',detail:p?p.noQuote:'尚無本地可靠價格；僅分配可用額度，非查得的票價'});
+   add({label:'安全與價格浮動預備金',value:reserve,type:'reserve',detail:'預留資金，未視為已消費'});
+   const total=list.reduce((sum,x)=>sum+x.value,0),gap=Math.max(0,total-budget);
+   const missing=[];
+   if(!p)missing.push('這個潛區尚未建立有來源的交通／住宿／潛店價目，無法確認總成本');
+   else {if(roomMissing)missing.push('尚缺具體房型／住宿可核實價目');if(!dive)missing.push('尚缺潛水活動可核實價目');missing.push(p.noQuote);}
+   if(plan.cert==='none')missing.push('未持證照，不安排 Fun Dive；體驗潛水需另找合法潛店及費用');
+   return {list,total,known,roomMissing,missing,plannedDives,style,sourceDate:'2026-12-10',remaining:budget-total,gap,hasQuotes:!!p,uncertain:missing.length>0,complete:false,nights,people,budget};
+ }
+ function markup(plan,d){
+   const x=estimate(plan,d),unknown= !x.hasQuotes;
+   const modeLabel={value:'高 CP 值',balanced:'均衡舒適',luxury:'舒適奢華'}[x.style];
+   const message=x.gap>0?`初步配置已超出單人預算 ${nt(x.gap)}。`:'已按每人總預算提出費用分配，但未完成即時訂位與所有報價驗證。';
+   const list=x.list.map(item=>`<div class="verified-budget-row"><span><strong>${esc(item.label)}</strong><small>${esc(item.detail)}</small>${item.source?`<a target="_blank" rel="noopener noreferrer" href="${esc(item.source)}">查看店家價目與條件</a>`:''}</span><span class="verified-budget-amount"><b>${nt(item.value)}</b><small>${item.type==='published'?'公開價目換算'+(item.original?' · '+esc(item.original):''):item.type==='reserve'?'尚未支出':'建議預留額度'}</small></span></div>`).join('');
+   return `<section class="verified-budget-box" aria-label="已查資料與每人旅費分配"><div class="verified-budget-top"><small>RESEARCH-BASED BUDGET · ${esc(modeLabel)}</small><h4>${esc(d?.name||plan.place||'指定潛區')} — 每人預算如何使用</h4><p>${esc(message)}</p></div>
+      <div class="verified-budget-figures"><span>每人預算 <strong>${nt(x.budget)}</strong></span><span>規劃分配合計 <strong>${nt(x.total)}</strong></span><span>${x.remaining>=0?'待保留餘額':'目前缺口'} <strong>${x.remaining>=0?nt(x.remaining):nt(-x.remaining)}</strong></span><span>其中查得的項目參考小計 <strong>${nt(x.known)}</strong></span></div>
+      <div class="verified-budget-lines">${list}</div><p class="verified-budget-note">${x.plannedDives} 支 Fun Dive 已列入規劃（如有證照）；住宿 ${x.nights} 晚。房間依人數分攤，部分潛店費用另須裝備、保險或交通。價格來源查核：${x.sourceDate}。${unknown?'此地尚無足夠的已查價目，以下各項非實際報價。':''}</p>
+      <div class="verified-budget-warnings"><strong>尚待確認，因此不能保證預算足夠</strong><ul>${x.missing.map(item=>`<li>${esc(item)}</li>`).join('')}</ul></div>
+      <p class="verified-budget-foot">匯率參考（2026-12-10）：PHP ×0.515、IDR ×0.001799 換算 TWD，非銀行實際換匯價。<a href="${SOURCE.fxPHP}" target="_blank" rel="noopener noreferrer">PHP 匯率</a> · <a href="${SOURCE.fxIDR}" target="_blank" rel="noopener noreferrer">IDR 匯率</a>。網站不能即時連接訂房或航空價格，出發日期、旺季與房型需逐一確認。</p></section>`;
+ }
+ window.DivePriceResearch=Object.freeze({estimate,markup,hasQuote:id=>Boolean(PRESETS[id]),styles:['value','balanced','luxury'],checked:'2026-12-10'});
+})();

@@ -7,7 +7,7 @@
   <meta name="description" content="潛水員的日記：收藏每一次下潛的感動，記錄深度、時間、海洋生物與心得。">
   <title>潛水員的日記｜Dive Notes</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=1.6">
+  <link rel="stylesheet" href="styles.css?v=1.7">
 </head>
 <body>
   <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
@@ -149,7 +149,7 @@
         </div>
         <div id="plannerTripFlow" class="planner-flow" hidden>
           <button type="button" class="planner-back" data-planner-back="home">← 回到旅行規劃首頁</button>
-          <div class="planner-choice-heading"><span class="kicker">CHAPTER 02 · YOUR NEXT DIVE TRIP</span><h2>規劃你的潛水旅行</h2><p>有特別想去的地方嗎？輸入目的地、日期與每人預算，再一起估算交通、住宿與潛水費用是否足夠。</p></div>
+          <div class="planner-choice-heading"><span class="kicker">CHAPTER 02 · YOUR NEXT DIVE TRIP</span><h2>規劃你的潛水旅行</h2><p>只要提供目的地、旅行日期和每人總預算，就由網站替你安排交通、住宿、潛水活動、餐飲及預備金的分配。</p></div>
           <form id="tripPlanForm" class="planner-trip-paper">
             <div class="planner-form-head"><span class="planner-step-num">01</span><div><h3>從哪裡開始？</h3><p>國內小旅行，或去國外追尋下一片海。</p></div></div>
             <fieldset class="planner-scope-choices"><legend>旅行區域</legend><label><input type="radio" name="tripScope" value="taiwan" checked><span>台灣</span></label><label><input type="radio" name="tripScope" value="abroad"><span>國外</span></label></fieldset>
@@ -165,21 +165,22 @@
               <label class="atlas-field">出發日期 <input id="tripStart" name="start" type="date" required></label>
               <label class="atlas-field">結束日期 <input id="tripEnd" name="end" type="date" required></label>
               <label class="atlas-field">旅遊人數 <input id="tripPeople" name="people" type="number" min="1" max="20" value="2" required></label>
-              <label class="atlas-field">每人預算上限（NT$／人，可留空） <input id="tripBudget" name="budget" type="number" min="0" max="1000000000" step="1" placeholder="例如：30000（單人）"></label>
+              <label class="atlas-field">每人總預算（NT$／人） <input id="tripBudget" name="budget" type="number" min="1" max="1000000000" step="1" placeholder="例如：30000（單人）" required></label>
               <label class="atlas-field">潛水證照 <select id="tripCert" name="cert"><option value="none">沒有證照／考慮體驗潛水</option><option value="ow" selected>OW · 開放水域</option><option value="aow">AOW 或同等進階資格</option></select></label>
               <label class="atlas-field">最想看的主題 <select id="tripInterest" name="interest"><option value="all">不特別限制</option><option value="reef">珊瑚礁</option><option value="big">大型海洋生物</option><option value="wreck">沉船</option><option value="topo">特殊地形</option><option value="wall">海牆／斷崖</option><option value="macro">微距生物</option><option value="drift">漂流潛水</option></select></label>
             </div>
-            <div class="planner-form-head"><span class="planner-step-num">04</span><div><h3>每人費用試算</h3><p>依照自己的查價結果，填寫整趟旅程<strong>每人需支付的費用</strong>。下方即時計算是否超出每人預算。</p></div></div>
-            <div class="planner-cost-grid">
-              <label class="atlas-field"><span>交通（NT$／人，全程）</span><small>機票、船票、火車、接駁等</small><input type="number" id="tripCostTransport" data-trip-cost="transport" min="0" max="1000000000" step="1" inputmode="numeric" placeholder="尚未估價"></label>
-              <label class="atlas-field"><span>住宿（NT$／人，全程）</span><small>整趟住宿分攤後的單人金額</small><input type="number" id="tripCostStay" data-trip-cost="stay" min="0" max="1000000000" step="1" inputmode="numeric" placeholder="尚未估價"></label>
-              <label class="atlas-field"><span>潛水活動（NT$／人，全程）</span><small>Fun Dive、裝備租借、船潛等</small><input type="number" id="tripCostDiving" data-trip-cost="diving" min="0" max="1000000000" step="1" inputmode="numeric" placeholder="尚未估價"></label>
-              <label class="atlas-field"><span>餐飲（NT$／人，全程）</span><small>旅行期間的餐飲估算</small><input type="number" id="tripCostMeals" data-trip-cost="meals" min="0" max="1000000000" step="1" inputmode="numeric" placeholder="尚未估價"></label>
-              <label class="atlas-field"><span>其他費用（NT$／人，全程）</span><small>旅遊保險、入園費、額外活動等</small><input type="number" id="tripCostOther" data-trip-cost="other" min="0" max="1000000000" step="1" inputmode="numeric" placeholder="尚未估價"></label>
-            </div>
-            <div id="tripCostLive" class="planner-budget-preview" aria-live="polite"></div>
-            <p class="planner-trip-help">每一欄都是<strong>單人整趟費用</strong>；留空代表還沒估價，填 0 才代表確定不需該項費用。未估齊所有項目時，不會誤判成預算足夠。所有金額均為使用者自行輸入，非即時報價；請向交通、住宿、潛店確認。</p>
-            <button type="submit" class="planner-submit">依照條件規劃旅程 <span aria-hidden="true">→</span></button>
+            <div class="planner-form-head"><span class="planner-step-num">04</span><div><h3>讓網站替你安排怎麼花</h3><p>不需要自己填交通、住宿或潛水價格；系統會依目的地、天數、證照及預算，自動產生每人費用分配。</p></div></div>
+<div class="planner-auto-note"><div class="planner-auto-note-icon" aria-hidden="true">✎</div><div><strong>你只需要提供每人總預算</strong><p>優先預留交通、住宿、餐飲及安全預備金，剩餘預算安排合適的潛水活動。系統會顯示各類要花多少，以及是否可能超支。</p></div></div>
+<div class="planner-legacy-costs" hidden aria-hidden="true">
+  <input id="tripCostTransport" data-trip-cost="transport" type="number" value="">
+  <input id="tripCostStay" data-trip-cost="stay" type="number" value="">
+  <input id="tripCostDiving" data-trip-cost="diving" type="number" value="">
+  <input id="tripCostMeals" data-trip-cost="meals" type="number" value="">
+  <input id="tripCostOther" data-trip-cost="other" type="number" value="">
+</div>
+<div id="tripCostLive" class="planner-budget-preview" aria-live="polite"></div>
+<p class="planner-trip-help">所有金額皆為<strong>每人／整趟旅程／新台幣</strong>，預設<strong>從台灣出發</strong>。第一版使用規劃假設值，非即時可訂報價；行程與實際價格需向供應商核實。</p>
+<button type="submit" class="planner-submit">依照條件規劃旅程 <span aria-hidden="true">→</span></button>
             <p id="tripPlanError" class="planner-form-error" role="alert" hidden></p>
           </form>
           <section id="tripPlanOutput" class="planner-trip-output" aria-live="polite" hidden></section>
@@ -187,7 +188,7 @@
       </section>
     </main>
 
-    <footer class="footer"><div class="footer-brand"><span class="brand-mark brand-mark-small"><svg viewBox="0 0 24 24"><use href="#i-waves"/></svg></span><span><strong>潛水員的日記</strong><small>Made for ocean lovers</small></span></div><div class="footer-middle">讓每一次下潛，都有一頁值得珍藏。</div><div class="footer-meta">DIVE NOTES © <span id="year"></span> · Prototype v1.6</div></footer>
+    <footer class="footer"><div class="footer-brand"><span class="brand-mark brand-mark-small"><svg viewBox="0 0 24 24"><use href="#i-waves"/></svg></span><span><strong>潛水員的日記</strong><small>Made for ocean lovers</small></span></div><div class="footer-middle">讓每一次下潛，都有一頁值得珍藏。</div><div class="footer-meta">DIVE NOTES © <span id="year"></span> · Prototype v1.7</div></footer>
   </div>
 
   <div class="modal-backdrop" id="editorModal" hidden>
@@ -216,7 +217,7 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <nav class="mobile-bottom-nav" aria-label="手機導覽"><button type="button" data-view="home" class="is-active"><svg><use href="#i-waves"/></svg>首頁</button><button type="button" data-view="diary"><svg><use href="#i-book"/></svg>潛水日誌</button><button type="button" data-view="planner"><svg><use href="#i-compass"/></svg>規劃潛旅</button></nav>
   <script src="destinations.js?v=1.5" defer></script>
-  <script src="planner.js?v=1.6" defer></script>
+  <script src="planner.js?v=1.7" defer></script>
   <script src="app.js?v=1.4" defer></script>
 </body>
 </html>

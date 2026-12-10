@@ -206,7 +206,7 @@
     const days=parseDays(start,end),budget=readAmount($('#tripBudget'));
     if(!days||budget===null||Number.isNaN(budget)||budget<=0)return null;
     return {start,end,days,budget,month:Number(start.slice(5,7)),
-      scope=document.querySelector('input[name="tripScope"]:checked')?.value||'taiwan',
+      scope:document.querySelector('input[name="tripScope"]:checked')?.value||'taiwan',
       place:document.querySelector('input[name="tripPlaceMode"]:checked')?.value==='specific'?$('#tripPlace').value.trim():'',
       cert:$('#tripCert').value,interest:$('#tripInterest').value,
       people:Number($('#tripPeople').value)||1};

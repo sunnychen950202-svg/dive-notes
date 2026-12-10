@@ -570,3 +570,12 @@ body::after{opacity:.53}
 .planner-unknown-place{background:#fff5dd;border:1px dashed #c8b78d;border-radius:17px 10px 17px 9px;padding:19px;margin-top:24px;color:#866d55;font:14px/1.7 var(--hand)}
 .planner-unknown-place p{margin:7px 0 0}
 @media(max-width:600px){.planner-place-choices{flex-direction:column;align-items:stretch}.planner-place-choices label,.planner-place-choices span{width:100%}.planner-cost-grid{grid-template-columns:1fr;gap:9px}.planner-budget-preview,.planner-budget-result{padding:13px}.budget-figures b{font-size:16px}.budget-headline strong{font-size:17px}}
+
+
+/* V1.7 — budget-first travel planning on watercolor paper */
+.planner-auto-note{display:flex;align-items:flex-start;gap:15px;margin:16px 0;border:1px solid rgba(100,153,170,.38);border-radius:18px;background:linear-gradient(130deg,rgba(254,252,242,.92),rgba(216,241,246,.88));padding:18px 20px;box-shadow:0 7px 22px rgba(42,99,120,.08)}
+.planner-auto-note-icon{font-family:serif;font-size:29px;color:#3a8797}
+.planner-auto-note strong{font-size:15px;color:#285f71}
+.planner-auto-note p{font-size:12px;line-height:1.9;color:#527c8d;margin:6px 0 0}
+.auto-budget-summary{margin:14px 0 0;padding:13px 16px;border-left:3px solid #75b5bc;border-radius:7px 13px 13px 7px;background:rgba(221,242,238,.68);font-size:12px;line-height:1.85;color:#27576a}
+@media(max-width:600px){.planner-auto-note{padding:15px;gap:10px}.planner-auto-note-icon{font-size:23px}.auto-budget-summary{padding:11px}}

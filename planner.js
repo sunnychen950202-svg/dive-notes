@@ -1,4 +1,4 @@
-/* Dive Notes V1.5 — Taiwan vs international exploration and guided trip planning. */
+/* Dive Notes V1.6 — Taiwan vs international exploration and guided trip planning. */
 (() => {
   'use strict';
   const data = Array.isArray(window.DIVE_DESTINATIONS) ? window.DIVE_DESTINATIONS : [];
@@ -157,6 +157,83 @@
 
   const readableDate=s => /^\d{4}-\d{2}-\d{2}$/.test(s) ? s.replaceAll('-','/') : '';
   const currency=n => Number(n).toLocaleString('zh-TW');
+  const COST_FIELDS = [
+    {key:'transport',label:'交通',id:'#tripCostTransport'},
+    {key:'stay',label:'住宿',id:'#tripCostStay'},
+    {key:'diving',label:'潛水活動',id:'#tripCostDiving'},
+    {key:'meals',label:'餐飲',id:'#tripCostMeals'},
+    {key:'other',label:'其他費用',id:'#tripCostOther'}
+  ];
+  const yuan = n => 'NT$ ' + currency(n);
+  function readAmount(input){
+    const s=input.value.trim();
+    if(s==='')return null;
+    const n=Number(s);
+    return Number.isFinite(n)&&n>=0&&n<=1000000000 ? n : NaN;
+  }
+  function costsFromForm(){
+    return Object.fromEntries(COST_FIELDS.map(x=>[x.key,readAmount($(x.id))]));
+  }
+  function budgetResult(budget,costs,people){
+    const values=COST_FIELDS.map(x=>costs[x.key]);
+    const missing=COST_FIELDS.filter(x=>costs[x.key]===null).map(x=>x.label);
+    const valid=values.filter(x=>Number.isFinite(x));
+    const total=valid.reduce((s,v)=>s+v,0);
+    const filled=valid.length;
+    const complete=filled===COST_FIELDS.length;
+    let mode='pending',heading='',details='';
+    if(filled===0){heading='還沒有費用資料';details='請先輸入交通、住宿、潛水等單人費用，才能試算。';}
+    else if(budget===null){heading=complete?'每人費用已估齊':'目前已填費用小計';details='尚未設定每人預算，不能判斷是否超支。';}
+    else if(total>budget){mode='over';heading=`每人已超出預算 ${yuan(total-budget)}`;details=complete?'依目前輸入的估算已超支，請調整行程或預算。':'光是目前已填項目就已超支；未填費用尚未計入。';}
+    else if(complete){mode='within';heading=`每人預計剩餘 ${yuan(budget-total)}`;details='五類費用已估齊，依目前輸入的估算在預算內；不代表實際報價保證。';}
+    else{mode='pending';heading=`目前已填費用距每人上限還有 ${yuan(budget-total)}`;details=`仍有 ${missing.join('、')} 尚未估價，因此暫時無法確認預算是否足夠。`;}
+    return {total,filled,complete,missing,mode,heading,details,groupCost:total*people,groupBudget:budget===null?null:budget*people};
+  }
+  function budgetMarkup(budget,costs,people){
+    const result=budgetResult(budget,costs,people);
+    return `<div class="budget-headline"><span class="budget-status budget-status-${result.mode}">${result.mode==='over'?'已超出預算':result.mode==='within'?'估算在預算內':'待確認預算'}</span><strong>${escapeHTML(result.heading)}</strong><p>${escapeHTML(result.details)}</p></div>
+      <div class="budget-figures"><div><small>每人預算上限</small><b>${budget===null?'未設定':yuan(budget)}</b></div><div><small>每人${result.complete?'預估總額':'已填費用小計'}</small><b>${result.filled?yuan(result.total):'尚未輸入'}</b></div><div><small>${people} 人合計${result.complete?'估算':'已填小計'}</small><b>${result.filled?yuan(result.groupCost):'尚未輸入'}</b></div><div><small>${people} 人預算上限</small><b>${result.groupBudget===null?'未設定':yuan(result.groupBudget)}</b></div></div>
+      <div class="budget-item-list">${COST_FIELDS.map(x=>`<div><span>${escapeHTML(x.label)}</span><strong class="${costs[x.key]===null?'budget-empty':''}">${costs[x.key]===null?'尚未估價':yuan(costs[x.key])}</strong></div>`).join('')}</div>
+      <p class="budget-footnote">以上全部以<strong>每人</strong>為單位，整團估算僅用每人成本 × 人數推算。金額非即時查價；如住宿有分房、兒童票或優惠差異，請以實際個別報價調整。</p>`;
+  }
+  function budgetPreview(){
+    const out=$('#tripCostLive');if(!out)return;
+    const people=Number($('#tripPeople').value);
+    const budget=readAmount($('#tripBudget'));
+    const costs=costsFromForm();
+    if(!Number.isInteger(people)||people<1||people>20||Number.isNaN(budget)||Object.values(costs).some(Number.isNaN)){
+      out.innerHTML='<p class="budget-input-error">請檢查人數與每人費用金額。</p>';return;
+    }
+    out.innerHTML=budgetMarkup(budget,costs,people);
+    // Changes to cost inputs also update an already-generated budget summary.
+    if(tripDraft && !$('#tripPlanOutput').hidden){
+      tripDraft.costs=costs;tripDraft.budget=budget;tripDraft.people=people;
+      const box=$('#tripBudgetOutput');
+      if(box){
+        const heading=box.querySelector('.planner-choice-heading')?.outerHTML||'';
+        box.innerHTML=heading+budgetMarkup(budget,costs,people)+'<button type="button" class="planner-open-dest planner-adjust-budget" id="tripAdjustBudget">返回修改費用 ↗</button>';
+      }
+      const caption=$('#tripSummaryBudget');
+      if(caption)caption.textContent=`每人預算上限：${budget===null?'尚未設定':yuan(budget)}；${people} 人合計上限：${budget===null?'尚未設定':yuan(budget*people)}。`;
+      const travel=$('#tripSummaryPeople');
+      if(travel)travel.textContent=`${readableDate(tripDraft.start)} – ${readableDate(tripDraft.end)} · ${tripDraft.days} 天 · ${people} 人 · ${tripDraft.cert==='none'?'未持證照':tripDraft.cert.toUpperCase()}`;
+    }
+  }
+  function normalizePlace(s){return String(s||'').toLocaleLowerCase().replace(/[\s·・（）()\-]/g,'');}
+  function desiredMatches(plan){
+    const eligible=data.filter(d=>(plan.scope==='taiwan'?d.country==='台灣':d.country!=='台灣')&&(plan.cert==='aow'||d.level===1));
+    if(!plan.place)return {list:eligible,match:false};
+    const q=normalizePlace(plan.place);
+    const specific=eligible.filter(d=>[d.name,d.en,d.country,d.region].some(s=>normalizePlace(s).includes(q)||q.includes(normalizePlace(s))));
+    return {list:specific,match:specific.length>0};
+  }
+  function tripPlaceControls(){
+    const checked=$('input[name="tripPlaceMode"]:checked')?.value;
+    const show=checked==='specific';
+    $('#tripPlaceWrap').hidden=!show;
+    $('#tripPlace').required=show;
+  }
+
   function parseDays(start,end){
     const check=s => /^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s+'T00:00:00Z'));
     if(!check(start)||!check(end))return null;
@@ -165,7 +242,7 @@
     const days=Math.round((e-s)/86400000)+1;
     return days>=1&&days<=31?days:null;
   }
-  const sortedForTrip=(plan) => data.filter(d=>(plan.scope==='taiwan'?d.country==='台灣':d.country!=='台灣') && (plan.cert==='aow'||d.level===1))
+  const sortedForTrip=(plan) => desiredMatches(plan).list
     .map(d=>{
        let sc=(d.peak.includes(plan.month)?40:d.open.includes(plan.month)?12:-20)
            +(plan.cert==='aow'?d.level===1?25:16:plan.cert==='ow'&&d.level===1?25:-36)
@@ -187,33 +264,54 @@
     }
     return rows.join('');
   }
+  function unknownTripDayRows(plan){
+    const rows=[];
+    for(let i=1;i<=plan.days;i++){
+      const date=new Date(Date.parse(plan.start+'T00:00:00Z')+(i-1)*86400000).toISOString().slice(0,10);
+      const last=i===plan.days,rest=i===plan.days-1&&plan.days>=4;
+      const title=i===1?'到達目的地、確認交通與住宿':last?'返程／離開潛區':rest?'休息、陸上活動與預留飛行間隔':plan.cert==='none'?'詢問合法體驗潛水／安排浮潛':'確認合適潛店和潛水安排';
+      const explain=i===1?'查看當地交通、住宿及潛店資訊，確認海況、證照與設備。':last||rest?'不排水肺潛水；若有搭機，先確認最後一次出水與飛行間隔，保守預留至少 24 小時。':plan.cert==='none'?'沒有證照不安排持證 Fun Dive；體驗潛水須當地合法業者評估。':'地點尚不在現有資料庫內，請自行向潛店確認證照、潛點安全及可預約的水肺行程。';
+      rows.push(`<li><span>DAY ${String(i).padStart(2,'0')}<small>${readableDate(date)}</small></span><div><strong>${escapeHTML(title)}</strong><p>${escapeHTML(explain)}</p></div></li>`);
+    }
+    return rows.join('');
+  }
   function renderTrip(){
     const out=$('#tripPlanOutput');if(!tripDraft){out.hidden=true;return;}
     out.hidden=false;
     const plan=tripDraft,candidates=sortedForTrip(plan).slice(0,4);
-    if(!chosenTripId||!candidates.some(x=>x.d.id===chosenTripId))chosenTripId=candidates[0]?.d.id;
+    if(!chosenTripId||!candidates.some(x=>x.d.id===chosenTripId))chosenTripId=candidates[0]?.d.id||null;
     const chosen=find(chosenTripId);
     state.month=plan.month;state.cert=plan.cert;state.days=plan.days;
-    const summaryBudget=plan.budget===null?'預算尚未設定，系統不會自行填寫金額。':`總預算上限 NT$ ${currency(plan.budget)}，${plan.people} 人約每人 NT$ ${currency(Math.floor(plan.budget/plan.people))}。這是你輸入的上限，不是估價。`;
-    out.innerHTML=`<div class="planner-trip-summary"><span class="kicker">YOUR TRAVEL NOTE · 行程草案</span><h2>${escapeHTML(plan.scope==='taiwan'?'台灣':'國外')}潛旅提案</h2><p>${readableDate(plan.start)} – ${readableDate(plan.end)} · ${plan.days} 天 · ${plan.people} 人 · ${escapeHTML(plan.cert==='none'?'未持證照':plan.cert.toUpperCase())}</p><p>${summaryBudget}</p><small>依目的地季節與興趣提供初步方向，不代表已查證住宿、機票、潛店價格或預約空位。</small></div>
-      <div class="planner-trip-matches"><div class="planner-choice-heading"><span class="kicker">WHERE TO GO · INITIAL MATCHES</span><h3>建議考慮的潛區</h3><p>點一個地點，下面會換成該地的行程草案。</p></div><div class="planner-trip-matches-grid">${candidates.map(({d})=>`<button type="button" class="planner-trip-pick ${d.id===chosenTripId?'is-selected':''}" data-trip-pick="${escapeHTML(d.id)}" aria-pressed="${d.id===chosenTripId}"><img src="${artRoot}${escapeHTML(d.cover)}" alt=""><span><strong>${escapeHTML(d.name)}</strong><small>${escapeHTML(d.peak.includes(plan.month)?'推薦月份':d.open.includes(plan.month)?'可考慮月份':'非主要航期')}</small><small>${escapeHTML(d.level===2?'部分進階潛點':'含 OW 參考潛點')}</small></span></button>`).join('')}</div></div>
-      ${chosen?`<div class="planner-trip-itinerary"><div class="planner-trip-itinerary-header"><div><span class="kicker">SAMPLE ITINERARY · FOR DISCUSSION</span><h3>${escapeHTML(chosen.name)} · ${plan.days} 天安排</h3></div><button type="button" class="planner-open-dest" data-atlas-open="${escapeHTML(chosen.id)}">查看潛點詳情 ↗</button></div><ol class="atlas-trip-list">${tripDayRows(chosen,plan)}</ol><p class="atlas-caution">${plan.days<=3?'短天數不一定有合適的安全潛水時段，需依航班時間與最後一次出水時間確認。':'行程僅為彈性草案，實際日期、船班與潛點需向業者核對。'} ${plan.cert==='none'?'沒有證照不能直接以持證 Fun Dive 方式安排。':''}</p><div class="planner-trip-bottom"><button type="button" class="planner-open-dest" id="tripExploreRegion">探索更多${escapeHTML(plan.scope==='taiwan'?'台灣':'國外')}潛點 →</button></div></div>`:''}`;
+    const placeDesc=plan.place?`指定地點：${escapeHTML(plan.place)}`:'依你提供的條件推薦目的地';
+    const placeKnown=(!plan.place)||candidates.length>0;
+    const q=normalizePlace(plan.place);
+    const knownButRestricted=!!plan.place&&data.some(d=>(plan.scope==='taiwan'?d.country==='台灣':d.country!=='台灣')&&[d.name,d.en,d.country,d.region].some(t=>normalizePlace(t).includes(q)||q.includes(normalizePlace(t))));
+    const placeMessage=placeKnown?'':knownButRestricted?'這個地點已收錄，但沒有符合目前證照／建議經驗條件的潛區，因此不會自動安排 Fun Dive。請查詢合資格的潛店路線、確認是否需要進階訓練。':'你指定的地點尚未收錄在目前的潛區資料庫中。系統不會擅自改成其他地點，先提供通用的行程框架，季節及潛點安全需另行查證。';
+    out.innerHTML=`<div class="planner-trip-summary"><span class="kicker">YOUR TRAVEL NOTE · 行程草案</span><h2>${escapeHTML(plan.scope==='taiwan'?'台灣':'國外')}潛旅提案</h2><p id="tripSummaryPeople">${readableDate(plan.start)} – ${readableDate(plan.end)} · ${plan.days} 天 · ${plan.people} 人 · ${escapeHTML(plan.cert==='none'?'未持證照':plan.cert.toUpperCase())}</p><p class="planner-chosen-place">${placeDesc}</p><p id="tripSummaryBudget">每人預算上限：${plan.budget===null?'尚未設定':yuan(plan.budget)}；${plan.people} 人合計上限：${plan.budget===null?'尚未設定':yuan(plan.budget*plan.people)}。</p><small>先依潛區季節與興趣安排初稿；費用由你填寫，不會把估計金額當成即時報價。</small></div>
+      <section class="planner-budget-result" id="tripBudgetOutput" aria-label="每人費用明細與預算評估"><div class="planner-choice-heading"><span class="kicker">PER PERSON · BUDGET CHECK</span><h3>每人費用與預算檢查</h3><p>依你輸入的交通、住宿、潛水等費用判斷；資料不完整時會提醒待估項目。</p></div>${budgetMarkup(plan.budget,plan.costs,plan.people)}<button type="button" class="planner-open-dest planner-adjust-budget" id="tripAdjustBudget">返回修改費用 ↗</button></section>
+      ${candidates.length?`<div class="planner-trip-matches"><div class="planner-choice-heading"><span class="kicker">WHERE TO GO · INITIAL MATCHES</span><h3>${plan.place?'與目的地相符的潛區':'建議考慮的潛區'}</h3><p>點一個地點，下方會換成該地的行程草案。</p></div><div class="planner-trip-matches-grid">${candidates.map(({d})=>`<button type="button" class="planner-trip-pick ${d.id===chosenTripId?'is-selected':''}" data-trip-pick="${escapeHTML(d.id)}" aria-pressed="${d.id===chosenTripId}"><img src="${artRoot}${escapeHTML(d.cover)}" alt=""><span><strong>${escapeHTML(d.name)}</strong><small>${escapeHTML(d.peak.includes(plan.month)?'推薦月份':d.open.includes(plan.month)?'可考慮月份':'非主要航期')}</small><small>${escapeHTML(d.level===2?'部分進階潛點':'含 OW 參考潛點')}</small></span></button>`).join('')}</div></div>`:`<div class="planner-unknown-place" role="note"><strong>目的地尚待查證：${escapeHTML(plan.place||'目前沒有合適的潛區')}</strong><p>${escapeHTML(placeMessage||'目前資料庫沒有符合條件的潛區，請調整月份、地區或證照限制。')}</p></div>`}
+      ${chosen?`<div class="planner-trip-itinerary"><div class="planner-trip-itinerary-header"><div><span class="kicker">SAMPLE ITINERARY · FOR DISCUSSION</span><h3>${escapeHTML(chosen.name)} · ${plan.days} 天安排</h3></div><button type="button" class="planner-open-dest" data-atlas-open="${escapeHTML(chosen.id)}">查看潛點詳情 ↗</button></div><ol class="atlas-trip-list">${tripDayRows(chosen,plan)}</ol><p class="atlas-caution">${plan.days<=3?'短天數不一定有合適的安全潛水時段，需依航班時間與最後一次出水時間確認。':'行程僅為彈性草案，實際日期、船班與潛點需向業者核對。'} ${plan.cert==='none'?'沒有證照不能直接以持證 Fun Dive 方式安排。':''}</p><div class="planner-trip-bottom"><button type="button" class="planner-open-dest" id="tripExploreRegion">探索更多${escapeHTML(plan.scope==='taiwan'?'台灣':'國外')}潛點 →</button></div></div>`:`<div class="planner-trip-itinerary"><div class="planner-trip-itinerary-header"><div><span class="kicker">UNVERIFIED PLACE · DRAFT</span><h3>${escapeHTML(plan.place||'待選目的地')} · ${plan.days} 天通用行程</h3></div></div><ol class="atlas-trip-list">${unknownTripDayRows(plan)}</ol><p class="atlas-caution">這份通用行程不代表該地可潛、可預約或符合證照要求。請先查證交通、潛店、海況及是否存在合適的潛點。</p></div>`}`;
     out.scrollIntoView({behavior:'smooth',block:'start'});
   }
   function generateTrip(ev){
     ev.preventDefault();const f=ev.currentTarget;
     const scope=f.elements.tripScope.value;
     const start=$('#tripStart').value,end=$('#tripEnd').value;
-    const days=parseDays(start,end), people=Number($('#tripPeople').value);
-    const budgetField=$('#tripBudget').value.trim(),budget=budgetField===''?null:Number(budgetField);
+    const days=parseDays(start,end),people=Number($('#tripPeople').value);
+    const budget=readAmount($('#tripBudget'));
+    const costs=costsFromForm();
+    const mode=f.elements.tripPlaceMode.value;
+    const place=mode==='specific'?$('#tripPlace').value.trim():'';
     const error=$('#tripPlanError');error.hidden=true;error.textContent='';
     let message='';
     if(!days)message='請確認出發與結束日期，並將旅行天數設定在 1～31 天內。';
     else if(!Number.isInteger(people)||people<1||people>20)message='旅行人數請填寫 1～20 人。';
-    else if(budget!==null&&(!Number.isFinite(budget)||budget<0))message='預算請填寫有效金額，或留空不設定。';
+    else if(Number.isNaN(budget))message='每人預算請填寫有效金額，或留空不設定。';
+    else if(Object.values(costs).some(Number.isNaN))message='請檢查每人費用，金額不可為負或超過單項上限。';
     else if(!['taiwan','abroad'].includes(scope))message='請選擇台灣或國外。';
+    else if(mode==='specific'&&!place)message='你選了指定地點，請填入想去的地方。';
     if(message){error.textContent=message;error.hidden=false;return;}
-    tripDraft={scope,start,end,month:Number(start.slice(5,7)),days,people,budget,cert:$('#tripCert').value,interest:$('#tripInterest').value};
+    tripDraft={scope,start,end,month:Number(start.slice(5,7)),days,people,budget,costs,place,cert:$('#tripCert').value,interest:$('#tripInterest').value};
     chosenTripId=null;renderTrip();
   }
 
@@ -230,9 +328,18 @@
     document.querySelectorAll('[data-planner-scope]').forEach(b=>b.addEventListener('click',()=>showScope(b.dataset.plannerScope)));
     document.querySelectorAll('[data-planner-back]').forEach(b=>b.addEventListener('click',()=>backStage(b.dataset.plannerBack)));
     $('#tripPlanForm').addEventListener('submit',generateTrip);
+    document.querySelectorAll('input[name="tripPlaceMode"]').forEach(input=>input.addEventListener('change',tripPlaceControls));
+    const populatePlaces=()=>{
+      const selected=$('input[name="tripScope"]:checked')?.value||'taiwan';
+      $('#tripPlaceList').innerHTML=data.filter(d=>selected==='taiwan'?d.country==='台灣':d.country!=='台灣').map(d=>`<option value="${escapeHTML(d.name)}"></option>`).join('');
+    };
+    document.querySelectorAll('input[name="tripScope"]').forEach(input=>input.addEventListener('change',populatePlaces));
+    ['#tripPeople','#tripBudget',...COST_FIELDS.map(x=>x.id)].forEach(id=>$(id).addEventListener('input',budgetPreview));
+    populatePlaces();tripPlaceControls();budgetPreview();
     $('#tripPlanOutput').addEventListener('click',event=>{
       const pick=event.target.closest('[data-trip-pick]');if(pick){chosenTripId=pick.dataset.tripPick;renderTrip();return;}
       const detail=event.target.closest('[data-atlas-open]');if(detail){showDetail(detail.dataset.atlasOpen);return;}
+      if(event.target.closest('#tripAdjustBudget')){$('#tripCostLive').scrollIntoView({behavior:'smooth',block:'center'});$('#tripBudget').focus({preventScroll:true});return;}
       if(event.target.closest('#tripExploreRegion')){showStage('explore');showScope(tripDraft?.scope||'taiwan');}
     });
     $('#atlasInterests').addEventListener('click',e=>{const btn=e.target.closest('[data-interest]');if(!btn)return;const v=btn.dataset.interest;if(state.interests.has(v))state.interests.delete(v);else state.interests.add(v);render();});

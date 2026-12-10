@@ -540,3 +540,33 @@ body::after{opacity:.53}
 @media(max-width:1150px){.planner-path-card{grid-template-columns:120px 1fr;gap:13px}.planner-path-illustration{width:114px;height:150px}.planner-zone-card{grid-template-columns:118px 1fr}.planner-zone-card>img{width:115px;height:140px}.planner-trip-matches-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:880px){.planner-path-grid,.planner-zone-grid{grid-template-columns:1fr}.planner-path-card,.planner-zone-card{min-height:210px;grid-template-columns:140px 1fr}.planner-path-illustration,.planner-zone-card>img{width:140px;height:155px}.planner-trip-paper{padding:22px}.planner-trip-output{padding:20px}}
 @media(max-width:600px){.planner-path-card,.planner-zone-card{grid-template-columns:108px 1fr;gap:12px;padding:12px;min-height:176px}.planner-path-illustration,.planner-zone-card>img{width:104px;height:120px}.planner-path-copy strong,.planner-zone-card strong{font-size:24px}.planner-path-copy>span,.planner-zone-card em{font-size:12px}.planner-path-copy em,.planner-zone-card b{font-size:13px}.planner-path-copy small,.planner-zone-card small{font-size:9px}.planner-welcome-hero .atlas-hero-copy{padding:23px 20px 37px}.planner-welcome-hero{min-height:268px}.planner-trip-grid{grid-template-columns:1fr;gap:10px}.planner-trip-paper{padding:17px 14px}.planner-trip-output{padding:16px 12px}.planner-trip-matches-grid{gap:8px}.planner-trip-pick img{aspect-ratio:5/4}.planner-trip-itinerary{padding:12px}.planner-trip-itinerary-header h3{font-size:19px}.planner-zone-card{min-height:150px}.planner-choice-heading h2{font-size:27px}.planner-browse-top{align-items:flex-start;flex-direction:column}.atlas-map-inner.atlas-taiwan-map .atlas-map-pin{width:18px;height:18px;border-width:2px}}
+
+/* v1.6 · hand-painted trip destinations & transparent per-person budget notes */
+.planner-destination-input{position:relative;z-index:1;display:flex;flex-direction:column;gap:9px;margin:7px 0 16px;color:#52787d;font:700 15px var(--hand)}
+.planner-destination-input[hidden]{display:none!important}
+.planner-destination-input input{background:#fffcf2;border:1.5px solid #d7c7a4;min-height:48px;border-radius:14px 10px 13px 9px;font:17px var(--hand);padding:10px 14px;color:#276978;width:100%}
+.planner-destination-input small{font:13px/1.7 var(--hand);color:#928270}
+.planner-place-choices span{min-width:215px}
+.planner-cost-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 17px;position:relative;z-index:1}
+.planner-cost-grid .atlas-field{display:flex;flex-direction:column;gap:5px;min-width:0;color:#507778;font:800 14px var(--hand)}
+.planner-cost-grid .atlas-field small{color:#8e8a78;font:12px/1.45 var(--hand);min-height:19px}
+.planner-cost-grid input{width:100%;min-height:46px;padding:10px 13px;border-radius:11px 15px 10px 15px;border:1.5px solid #ddcba9;background:rgba(255,254,248,.91);color:#285c66;font:16px var(--hand)}
+.planner-budget-preview,.planner-budget-result{margin-top:19px;border:1.5px dashed #b1c6b6;border-radius:17px 12px 19px 14px;padding:21px;background:linear-gradient(130deg,rgba(237,248,242,.84),rgba(254,250,233,.85));position:relative;z-index:1}
+.planner-budget-result{margin:24px 0 6px;border-style:solid;background:linear-gradient(145deg,rgba(252,248,228,.87),rgba(228,242,238,.91))}
+.planner-budget-result .planner-choice-heading{margin-bottom:18px}
+.budget-headline{display:grid;gap:6px}.budget-headline strong{font:800 20px/1.5 var(--hand);color:#315e67}
+.budget-headline p{font:14px/1.6 var(--hand);color:#7c7469;margin:0 0 10px}
+.budget-status{display:inline-block;width:fit-content;padding:5px 11px;border-radius:12px 8px 13px 9px;background:#efe4d4;color:#876b50;font:800 13px var(--hand)}
+.budget-status-within{background:#d7eee0;color:#356c54}.budget-status-over{background:#f6deda;color:#a34e4e}.budget-status-pending{background:#e8eee5;color:#656d58}
+.budget-figures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 15px}
+.budget-figures>div{background:rgba(255,255,248,.88);padding:12px;border:1px solid #e4d8c0;border-radius:12px 9px 15px 11px;min-width:0;display:flex;flex-direction:column;gap:5px}
+.budget-figures small{font:12px var(--hand);color:#8a806d}.budget-figures b{font:800 19px var(--hand);color:#27697a;word-break:break-word}
+.budget-item-list{border-top:1px dashed #cfbaa0;display:grid;gap:4px;padding-top:12px}
+.budget-item-list>div{display:flex;justify-content:space-between;gap:10px;padding:6px 3px;border-bottom:1px dashed #e4d5bb;color:#5e7371;font:14px var(--hand)}
+.budget-item-list strong{color:#27697a}.budget-item-list .budget-empty{font-weight:500;color:#a29480}
+.budget-footnote{margin:13px 0 0;font:12px/1.7 var(--hand);color:#947e69}.budget-input-error{color:#aa4e4e;font:800 14px var(--hand)}
+.planner-adjust-budget{margin-top:12px}
+.planner-chosen-place{background:#f3f0df;border-left:3px solid #89b9b7;padding:7px 11px;border-radius:5px 11px 5px 9px}
+.planner-unknown-place{background:#fff5dd;border:1px dashed #c8b78d;border-radius:17px 10px 17px 9px;padding:19px;margin-top:24px;color:#866d55;font:14px/1.7 var(--hand)}
+.planner-unknown-place p{margin:7px 0 0}
+@media(max-width:600px){.planner-place-choices{flex-direction:column;align-items:stretch}.planner-place-choices label,.planner-place-choices span{width:100%}.planner-cost-grid{grid-template-columns:1fr;gap:9px}.planner-budget-preview,.planner-budget-result{padding:13px}.budget-figures b{font-size:16px}.budget-headline strong{font-size:17px}}

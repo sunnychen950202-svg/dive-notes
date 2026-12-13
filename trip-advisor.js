@@ -203,6 +203,7 @@
     output.querySelector('.planner-trip-matches')?.remove();
     const stylebar=output.querySelector('.trip-style-tab-section');
     const itinerary=output.querySelector('.planner-trip-itinerary');
+    const unknownPlace=output.querySelector('.planner-unknown-place');
     const rationaleCard=output.querySelector('.trip-analysis-rationale');
     const routeCard=output.querySelector('.trip-route-paper');
     const expenseCard=output.querySelector('[aria-label="每人費用分配與總額核對"]');
@@ -219,6 +220,7 @@
     const dayPanel=nav.querySelector('[data-trip-detail-panel="days"]');
     const budgetPanel=nav.querySelector('[data-trip-detail-panel="budget"]');
     const transportPanel=nav.querySelector('[data-trip-detail-panel="transport"]');
+    if(unknownPlace)dayPanel.prepend(unknownPlace);
     if(itinerary)dayPanel.append(itinerary);
     if(expenseCard)budgetPanel.append(expenseCard);
     if(budget){

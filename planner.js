@@ -291,7 +291,7 @@
   }
   function formatTripTitle(plan,place){
     const label=place?.name||plan.place||(plan.scope==='taiwan'?'台灣潛旅':'國外潛旅');
-    return (label+' · '+String(plan.start||'').replaceAll('-','/')+' · '+(plan.style==='value'?'高 CP 值':plan.style==='luxury'?'舒適奢華':'均衡舒適')).slice(0,70);
+    return (label+' · '+String(plan.start||'').replaceAll('-','/')).slice(0,70);
   }
   function savedMessage(message){
     const status=$('#tripSavedMessage');
@@ -311,7 +311,7 @@
           '<button type="button" data-trip-rename="'+escapeHTML(item.id)+'">命名</button>'+
           '<button type="button" data-trip-remove="'+escapeHTML(item.id)+'">刪除</button></div></article>';
       }).join('')+'</div>':'<p class="trip-saved-empty">目前還沒有已保存的旅程。完成推薦後按「儲存這趟旅程」，下次就能繼續修改。</p>')+
-      '<div class="trip-saved-backups"><button type="button" data-trip-backup-export>下載全部旅程備份 JSON</button>'+
+      '<div class="trip-saved-backups"><button type="button" data-trip-new>開始新的旅程</button><button type="button" data-trip-backup-export>下載全部旅程備份 JSON</button>'+
       '<button type="button" data-trip-backup-import>匯入旅程備份</button>'+
       '<input type="file" accept=".json,application/json" id="tripBackupFile" hidden></div>'+
       '<p class="trip-saved-disclaimer">規劃儲存在目前裝置的瀏覽器，不會同步到其他裝置；換裝置請使用 JSON 匯出／匯入。報價與潛店空位仍需重新確認。</p>'+
@@ -375,6 +375,15 @@
         const result=savedTrips()?.remove(id);
         if(result?.ok&&id===currentSavedTripId)currentSavedTripId=null;
         renderSavedTripShelf();savedMessage(result?.ok?'已刪除儲存的旅程。':result?.error);return;
+      }
+      if(e.target.closest('[data-trip-new]')){
+        if(tripDraft&&!confirm('開始新的旅程？目前尚未儲存的變更將不保留。'))return;
+        currentSavedTripId=null;tripDraft=null;chosenTripId=null;
+        tripResultStage='recommendations';tripDetailSection='days';
+        $('#tripPlanOutput').hidden=true;
+        $('#tripPlanForm').reset();tripPlaceControls();budgetPreview();
+        $('#tripStart').scrollIntoView({behavior:'smooth',block:'center'});
+        savedMessage('已開始新的旅程，不會修改先前儲存的資料。');return;
       }
       if(e.target.closest('[data-trip-backup-export]')){savedTrips()?.backup();savedMessage('已下載全部旅程 JSON 備份。');return;}
       if(e.target.closest('[data-trip-backup-import]')){$('#tripBackupFile')?.click();return;}

@@ -188,7 +188,7 @@
    if(plan.returnFlight==='no'&&transport?.selected?.requiresFlight)missing.push('這份路線包含回程飛行，即使你選「不搭機」，仍已自動套用保守的潛水後搭機緩衝。');
    if(maxDiveDays===0&&plan.cert!=='none')missing.push(!effectiveFlight?'行程天數太短，無法同時保留抵達及返程日。':'因所選交通路線有搭機、或回程尚未確定，此行程不足以保守預留潛水後至少 24 小時安全間隔。');
    if(plan.cert==='none')missing.push('未持證照，不安排 Fun Dive；體驗潛水需另找合法潛店及費用');
-   return {list,total,known,roomMissing,missing,transport,plannedDives,provisionalDives,divingCost:list.filter(x=>x.type==='published'&&/Fun Dive/.test(x.label)).reduce((n,x)=>n+x.value,0),style,sourceDate:'2026-12-10',remaining:budget-total,gap,hasQuotes:!!p,uncertain:missing.length>0,complete:false,nights,people,budget};
+   return {list,total,known,roomMissing,missing,transport,plannedDives,provisionalDives,divingCost:list.filter(x=>x.type==='published'&&/Fun Dive/.test(x.label)).reduce((n,x)=>n+x.value,0),style,sourceDate:'2026-12-13',remaining:budget-total,gap,hasQuotes:!!p,uncertain:missing.length>0,complete:false,nights,people,budget};
  }
  function markup(plan,d){
    const x=estimate(plan,d),unknown= !x.hasQuotes;

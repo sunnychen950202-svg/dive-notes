@@ -99,28 +99,31 @@
    suggestedTravel=Math.max(plan.scope==='taiwan'?1200:12000,Math.min(suggestedTravel,plan.scope==='taiwan'?8000:55000));
    const list=[];let known=0;
    const add=(line)=>{if(line){list.push(line);if(line.type==='published')known+=line.value;}};
-   const ferry=p?.transport;
-   if(ferry)add(quoteLine('公開交通價目',ferry,money(ferry,1,people),`不含台灣本島出發地到碼頭／國際機票`));
-   if(p?.mobility)add(quoteLine('島上交通',p.mobility,money(p.mobility,Math.max(1,nights),people)));
-   // Published general-fare rail references (not date-specific booking quotes).
-   if(plan.origin==='taipei' && plan.scope==='taiwan'){
-     let rail=null;
-     if(['tw-green','tw-lanyu'].includes(id))
-       rail={price:1872,source:SOURCE.traTaipeiTaitung,desc:'台北－台東臺鐵自強號一般全票參考：936×2；另需台東港接駁'};
-     else if(id==='tw-liuqiu')
-       rail={price:2980,source:SOURCE.hsrTaipeiZuoying,desc:'台北－左營高鐵標準車廂一般全票參考：1490×2；另需東港接駁'};
-     if(rail){
-       add({label:'台灣本島鐵路往返（票價參考）',value:rail.price,type:'published',source:rail.source,detail:rail.desc,original:'一般全票×2'});
-       suggestedTravel=Math.max(900,suggestedTravel-rail.price);
+   // Choose real, possible transport segments per origin and preference.
+   const transport=window.DiveTransportRoutes?.build(plan,d)||null;
+   if(transport?.selected){
+     for(const item of transport.selected.segments){
+       add({label:'交通｜'+item.label,value:item.value,type:item.type,
+         detail:item.detail||'',source:item.source||'',original:item.type==='published'?'公開一般票價／來源':''});
      }
+     suggestedTravel=0; // Do not double-count the previous budget-proportional travel placeholder.
+   }else{
+     // Fallback for old environments without the transport module.
+     const ferry=p?.transport;
+     if(ferry)add(quoteLine('公開交通價目',ferry,money(ferry,1,people),'不含本島往返碼頭及未報價接駁'));
+     add({label:'主要交通待查額度',value:suggestedTravel,type:'allowance',
+       detail:'來源不足的預留金額，不是已取得機票／火車／船票報價'});
+     suggestedTravel=0;
    }
+   if(p?.mobility)add(quoteLine('島上交通',p.mobility,money(p.mobility,Math.max(1,nights),people)));
    const stay=pick(p?.stays,style);
    const roomMissing=!stay;
    if(stay)add(quoteLine('住宿 '+nights+' 晚',stay,money(stay,nights,people),`以${people}人分攤住房`));
    // A dive trip should not quietly drop every dive just to match a budget.
    // Keep one quoted dive outing if safe days exist, and show any cost shortfall.
    let plannedDives=0,provisionalDives=0;
-   const maxDiveDays=Math.max(0,days-(plan.returnFlight==='no'?2:3));
+   const effectiveFlight=plan.returnFlight!=='no'||Boolean(transport?.selected?.requiresFlight);
+   const maxDiveDays=Math.max(0,days-(effectiveFlight?3:2));
    // If the return mode is not confirmed, keep the conservative preflight rest day.
    const pace=Math.max(1,Math.min(3,Number(plan.pace)||2));
    const inOperatingSeason=!d?.open||!Number(plan.month)||d.open.includes(Number(plan.month));
@@ -165,7 +168,7 @@
    }
    add({label:'餐飲配置',value:allowanceMeal,type:'allowance',detail:'依旅行天數設定的建議花費額度，並非餐廳報價'});
    add({label:'其他／門票預留',value:allowanceOther,type:'allowance',detail:'供保險、入園費及當地活動使用，尚未核價'});
-   add({label:'主要交通待查額度',value:suggestedTravel,type:'allowance',detail:p?p.noQuote:'尚無本地可靠價格；僅分配可用額度，非查得的票價'});
+   // Transport has already been itemized above; never count it a second time.
    add({label:'安全與價格浮動預備金',value:reserve,type:'reserve',detail:'預留資金，未視為已消費'});
    const total=list.reduce((sum,x)=>sum+x.value,0),gap=Math.max(0,total-budget);
    const missing=[];
@@ -179,16 +182,19 @@
    if(targetDives>0 && dive && plan.equipment!=='own' && !p?.gear && !/含裝備/.test(dive.desc||''))
      missing.push('裝備租借尚缺完整的公開價目；不能視為免費。');
    if(pace===3 && targetDives>0)missing.push('三支／日為密集安排上限，需由導潛依潛水電腦、氮累積、休息和海況重新評估。');
-   if(plan.origin==='unknown'||!plan.origin)missing.push('未指定出發城市，主要交通僅能預留參考額度，仍需核價。');
-   if(maxDiveDays===0&&plan.cert!=='none')missing.push(plan.returnFlight==='no'?'行程天數太短，無法同時保留抵達及返程日。':'若需要搭機或尚未確認交通方式，此行程不足以保守預留潛水後至少 24 小時安全間隔。');
+   if(plan.origin==='unknown'||!plan.origin)missing.push('出發城市尚未選定：票價依城市不同，請先選城市才能精準比較；有部分路段待查價。');
+   if(transport?.warning)missing.push(transport.warning);
+   if(transport?.selected?.needsQuote)missing.push('所選路線部分接駁／班機／船票仍未取得有效報價，已列預留額度或待查價；不保證符合預算。');
+   if(plan.returnFlight==='no'&&transport?.selected?.requiresFlight)missing.push('這份路線包含回程飛行，即使你選「不搭機」，仍已自動套用保守的潛水後搭機緩衝。');
+   if(maxDiveDays===0&&plan.cert!=='none')missing.push(!effectiveFlight?'行程天數太短，無法同時保留抵達及返程日。':'因所選交通路線有搭機、或回程尚未確定，此行程不足以保守預留潛水後至少 24 小時安全間隔。');
    if(plan.cert==='none')missing.push('未持證照，不安排 Fun Dive；體驗潛水需另找合法潛店及費用');
-   return {list,total,known,roomMissing,missing,plannedDives,provisionalDives,divingCost:list.filter(x=>x.type==='published'&&/Fun Dive/.test(x.label)).reduce((n,x)=>n+x.value,0),style,sourceDate:'2026-12-10',remaining:budget-total,gap,hasQuotes:!!p,uncertain:missing.length>0,complete:false,nights,people,budget};
+   return {list,total,known,roomMissing,missing,transport,plannedDives,provisionalDives,divingCost:list.filter(x=>x.type==='published'&&/Fun Dive/.test(x.label)).reduce((n,x)=>n+x.value,0),style,sourceDate:'2026-12-10',remaining:budget-total,gap,hasQuotes:!!p,uncertain:missing.length>0,complete:false,nights,people,budget};
  }
  function markup(plan,d){
    const x=estimate(plan,d),unknown= !x.hasQuotes;
    const modeLabel={value:'高 CP 值',balanced:'均衡舒適',luxury:'舒適奢華'}[x.style];
    const message=x.gap>0?`保留潛水活動後，初步配置每人超出預算 ${nt(x.gap)}，不可當作已可負擔。`:x.provisionalDives>0?'已暫排潛水日，但潛店費用未報價，無法確認預算足夠。':'已按每人總預算提出費用分配，但未完成即時訂位與所有報價驗證。';
-   const list=x.list.map(item=>`<div class="verified-budget-row"><span><strong>${esc(item.label)}</strong><small>${esc(item.detail)}${item.extra?' · '+esc(item.extra):''}</small>${item.source?`<a target="_blank" rel="noopener noreferrer" href="${esc(item.source)}">查看店家價目與條件</a>`:''}</span><span class="verified-budget-amount"><b>${item.type==='unquoted'?'待查價':item.type==='none'?'未安排':nt(item.value)}</b><small>${item.type==='published'?'公開價目換算'+(item.original?' · '+esc(item.original):''):item.type==='unquoted'?'未取得潛店報價，未計入合計':item.type==='none'?'未安排（詳見原因）':item.type==='reserve'?'尚未支出':'建議預留額度'}</small></span></div>`).join('');
+   const list=x.list.map(item=>`<div class="verified-budget-row"><span><strong>${esc(item.label)}</strong><small>${esc(item.detail)}${item.extra?' · '+esc(item.extra):''}</small>${item.source?`<a target="_blank" rel="noopener noreferrer" href="${esc(item.source)}">查看店家價目與條件</a>`:''}</span><span class="verified-budget-amount"><b>${item.type==='unquoted'?'待查價':item.type==='none'?'未安排':nt(item.value)}</b><small>${item.type==='published'?'公開價目換算'+(item.original?' · '+esc(item.original):''):item.type==='unquoted'?'此項尚未核價，不計入合計':item.type==='none'?'未安排（詳見原因）':item.type==='reserve'?'尚未支出':'建議預留額度'}</small></span></div>`).join('');
    return `<section class="verified-budget-box" aria-label="已查資料與每人旅費分配"><div class="verified-budget-top"><small>RESEARCH-BASED BUDGET · ${esc(modeLabel)}</small><h4>${esc(d?.name||plan.place||'指定潛區')} — 每人預算如何使用</h4><p>${esc(message)}</p></div>
       <div class="verified-budget-figures"><span>每人預算 <strong>${nt(x.budget)}</strong></span><span>規劃分配合計 <strong>${nt(x.total)}</strong></span><span>${x.remaining>=0?'待保留餘額':'目前缺口'} <strong>${x.remaining>=0?nt(x.remaining):nt(-x.remaining)}</strong></span><span>潛水活動參考費 <strong>${x.divingCost>0?nt(x.divingCost):x.provisionalDives>0?'待查價':'未安排'}</strong></span><span>其中查得的項目參考小計 <strong>${nt(x.known)}</strong></span></div>
       <div class="verified-budget-lines">${list}</div><p class="verified-budget-note">${x.plannedDives>0?x.plannedDives+' 支 Fun Dive 已列入預算':x.provisionalDives>0?x.provisionalDives+' 支 Fun Dive 暫定、費用待查':'未安排 Fun Dive'}；住宿 ${x.nights} 晚。房間依人數分攤，部分潛店費用另須裝備、保險或交通。價格來源查核：${x.sourceDate}。${unknown?'此地尚無足夠的已查價目，以下各項非實際報價。':''}</p>

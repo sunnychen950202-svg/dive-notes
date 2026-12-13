@@ -197,7 +197,7 @@
       scope:document.querySelector('input[name="tripScope"]:checked')?.value||'taiwan',
       place:document.querySelector('input[name="tripPlaceMode"]:checked')?.value==='specific'?$('#tripPlace').value.trim():'',
       cert:$('#tripCert').value,interest:$('#tripInterest').value,style:$('#tripStyle').value,
-      origin:$('#tripOrigin').value,equipment:$('#tripEquipment').value,pace:Number($('#tripPace').value),returnFlight:$('#tripReturnFlight').value,
+      origin:$('#tripOrigin').value,equipment:$('#tripEquipment').value,pace:Number($('#tripPace').value),returnFlight:$('#tripReturnFlight').value,transportPref:$('#tripTransportPref').value,
       people:Number($('#tripPeople').value)||1};
   }
   function costsFromForm(destination=null,plan=null){
@@ -332,7 +332,7 @@
     else if(mode==='specific'&&!place)message='你選了指定地點，請填入想去的地方。';
     if(message){error.textContent=message;error.hidden=false;return;}
     tripDraft={scope,start,end,month:Number(start.slice(5,7)),days,people,budget,costs,place,cert:$('#tripCert').value,interest:$('#tripInterest').value,style:$('#tripStyle').value,
-      origin:$('#tripOrigin').value,equipment:$('#tripEquipment').value,pace:Number($('#tripPace').value),returnFlight:$('#tripReturnFlight').value};
+      origin:$('#tripOrigin').value,equipment:$('#tripEquipment').value,pace:Number($('#tripPace').value),returnFlight:$('#tripReturnFlight').value,transportPref:$('#tripTransportPref').value,routeId:null};
     chosenTripId=null;renderTrip();
   }
 
@@ -355,7 +355,7 @@
       $('#tripPlaceList').innerHTML=data.filter(d=>selected==='taiwan'?d.country==='台灣':d.country!=='台灣').map(d=>`<option value="${escapeHTML(d.name)}"></option>`).join('');
     };
     document.querySelectorAll('input[name="tripScope"]').forEach(input=>input.addEventListener('change',populatePlaces));
-    ['#tripPeople','#tripBudget','#tripStart','#tripEnd','#tripPlace','#tripCert','#tripStyle','#tripOrigin','#tripEquipment','#tripPace','#tripReturnFlight'].forEach(id=>$(id).addEventListener('input',budgetPreview));
+    ['#tripPeople','#tripBudget','#tripStart','#tripEnd','#tripPlace','#tripCert','#tripStyle','#tripOrigin','#tripEquipment','#tripPace','#tripReturnFlight','#tripTransportPref'].forEach(id=>$(id).addEventListener('input',budgetPreview));
     populatePlaces();tripPlaceControls();budgetPreview();
     $('#tripPlanOutput').addEventListener('click',event=>{
       const styleChoice=event.target.closest('[data-trip-choose-style]');
@@ -364,10 +364,20 @@
         if(!['value','balanced','luxury'].includes(style))return;
         $('#tripStyle').value=style;
         tripDraft.style=style;
+        tripDraft.routeId=null; // New style chooses its own appropriate default transport.
         renderTrip();
         return;
       }
-      const pick=event.target.closest('[data-trip-pick]');if(pick){chosenTripId=pick.dataset.tripPick;renderTrip();return;}
+      const routeBtn=event.target.closest('[data-trip-route]');
+      if(routeBtn){
+        const dest=find(chosenTripId);
+        const possible=window.DiveTransportRoutes?.build({...tripDraft,routeId:null},dest)?.routes||[];
+        if(!possible.some(r=>r.id===routeBtn.dataset.tripRoute))return;
+        tripDraft.routeId=routeBtn.dataset.tripRoute;
+        renderTrip();
+        return;
+      }
+      const pick=event.target.closest('[data-trip-pick]');if(pick){chosenTripId=pick.dataset.tripPick;tripDraft.routeId=null;renderTrip();return;}
       const detail=event.target.closest('[data-atlas-open]');if(detail){showDetail(detail.dataset.atlasOpen);return;}
       if(event.target.closest('#tripAdjustBudget')){$('#tripBudget').scrollIntoView({behavior:'smooth',block:'center'});$('#tripBudget').focus({preventScroll:true});return;}
       if(event.target.closest('#tripExploreRegion')){showStage('explore');showScope(tripDraft?.scope||'taiwan');}

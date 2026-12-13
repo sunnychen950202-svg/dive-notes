@@ -142,7 +142,14 @@
      if(pref==='budget'||pref==='avoid-air')selected=routes.find(r=>r.kind==='economy'&&!r.requiresFlight);
      else if(pref==='comfort'||pref==='avoid-boat')selected=routes.find(r=>r.kind==='comfort'&&(pref!=='avoid-boat'||!r.segments.some(x=>/客輪|渡輪/.test(x.label))));
      else if(pref==='air')selected=routes.find(r=>r.requiresFlight);
-     if(!selected)selected=plan.style==='value'?routes.find(r=>r.kind==='economy'):routes.find(r=>r.kind==='comfort');
+     if(!selected){
+       if(plan.style==='value')selected=routes.find(r=>r.kind==='economy');
+       else if(plan.style==='luxury' && ['tw-green','tw-lanyu'].includes(id)){
+         if(origin==='taipei'||origin==='taoyuan')selected=routes.find(r=>r.id==='air-air');
+         else if(['taichung','hsinchu','tainan'].includes(origin))selected=routes.find(r=>r.id==='hsr-train-air');
+       }
+       if(!selected)selected=routes.find(r=>r.kind==='comfort');
+     }
    }
    selected=selected||routes[0];
    let warning='';

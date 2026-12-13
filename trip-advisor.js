@@ -45,7 +45,7 @@
     reasons.push(qualified?'證照級別符合初步參考條件，實際潛點仍需潛店評估。':'目前證照可能不符合該地進階潛點的建議經驗要求。');
     if(quote.plannedDives>0)reasons.push(`依公開潛店價目，暫排 ${quote.plannedDives} 支 Fun Dive，活動費 ${money(quote.divingCost)}／人${plan.equipment==='rent'?'（租裝備另計）':''}。`);
     else if(quote.provisionalDives>0)reasons.push(`可先暫列 ${quote.provisionalDives} 支 Fun Dive，但尚無適用價目，不能確認成本。`);
-    else reasons.push(plan.cert==='none'?'未持證照，不能直接安排 Fun Dive；可另詢體驗潛水。':'目前天數或證照條件無法安排付費 Fun Dive。');
+    else reasons.push(plan.cert==='none'?'未持證照，不能直接安排 Fun Dive；可另詢體驗潛水。':!isOpen?'目前月份不在常見營運期，因此先不安排 Fun Dive。':!qualified?'進階潛點尚不符合目前證照條件，先不安排 Fun Dive。':'目前旅行天數不足，無法安全安排付費 Fun Dive。');
     const cautions=[];
     if(quote.gap>0)cautions.push(`保留這份方案會超出每人預算 ${money(quote.gap)}。`);
     if(quote.missing.length)cautions.push('還有交通、住宿、入園費等部分待核價，尚不能保證預算足夠。');
@@ -77,7 +77,7 @@
     const warnings=x.cautions.slice(0,5).map(t=>`<li>${h(t)}</li>`).join('');
     const reviewDate='2026/12';
     const intro=`${h(styleLabels[plan.style]||'均衡舒適')} · ${h(originLabels[plan.origin]||'未指定出發城市')}出發 · 每天${divesPerDay(plan)}支上限 · ${plan.equipment==='own'?'自備裝備':'需估算租裝備'}`;
-    return `<section class="trip-analysis-paper trip-analysis-rationale" aria-label="推薦原因與注意事項"><div class="trip-analysis-heading"><span class="kicker">BEFORE YOU BOOK · 先理解這份提案</span><h3>${d?h(d.name)+'：為什麼推薦給你？':'指定目的地待確認'}</h3><p>${intro}</p></div><div class="trip-analysis-columns"><div><strong>符合條件的理由</strong><ul>${li}</ul></div><div><strong>尚須確認的風險</strong><ul>${warnings||'<li>請先向業者確認海象、價格和空位。</li>'}</ul></div></div><p class="trip-analysis-fineprint">潛區月份與景觀參考本站各潛點資料；公開價目會連回供應商網站，研究資料更新於 ${reviewDate}。這不是即時訂位、海象或醫療安全評估。</p></section>`;
+    return `<section class="trip-analysis-paper trip-analysis-rationale" aria-label="推薦原因與注意事項"><div class="trip-analysis-heading"><span class="kicker">BEFORE YOU BOOK · 先理解這份提案</span><h3>${d?h(d.name)+'：為什麼推薦給你？':'指定目的地待確認'}</h3><p>${intro}</p></div><div class="trip-analysis-columns"><div><strong>符合條件的理由</strong><ul>${li}</ul></div><div><strong>尚須確認的風險</strong><ul>${warnings||'<li>請先向業者確認海象、價格和空位。</li>'}</ul></div></div><p class="trip-analysis-fineprint">潛區月份與景觀參考本站各潛點資料；公開價目會連回供應商網站，研究資料更新於 ${reviewDate}。這不是即時訂位、海象或醫療安全評估。<a href="https://dan.org/health-medicine/health-resource/health-safety-guidelines/guidelines-for-flying-after-diving/" target="_blank" rel="noopener noreferrer">潛水後搭機參考：DAN</a>。</p></section>`;
   }
   function expenses(plan,d){
     const q=window.DivePriceResearch.estimate(plan,d);

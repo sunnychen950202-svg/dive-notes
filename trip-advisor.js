@@ -67,7 +67,8 @@
       const dollars=x.quote.known>0?`已找到來源之費用 ${money(x.quote.known)}／人`:'尚未找到可核實價目';
       const budget=x.quote.gap>0?`依目前方案超支 ${money(x.quote.gap)}`:'尚有未查價費用，不能保證符合預算';
       const planned=`全程規劃與預留合計 ${money(x.quote.total)}／人（非報價）`;
-      return `<button type="button" class="trip-analysis-choice${isSelected?' is-selected':''}" data-trip-pick="${h(x.d.id)}" aria-pressed="${isSelected}"><span class="trip-analysis-topline">${i===0?'綜合條件優先考慮':'其他參考選項'} <span>${h(x.season)}</span></span><strong>${h(x.d.name)}</strong><span class="trip-analysis-sub">${h(x.d.subtitle||x.d.topo||'')}</span><span class="trip-analysis-detail">${h(line)}</span><span class="trip-analysis-detail">${h(dollars)}</span><span class="trip-analysis-detail">${h(planned)}</span><span class="trip-analysis-warning">${h(budget)}</span><span class="trip-analysis-link">${isSelected?'目前查看這個潛區':'選擇這裡，查看每日行程與費用'} →</span></button>`;
+      const flightNote=plan.scope==='abroad'&&x.quote.airfare>0?`含國際來回機票預留 ${money(x.quote.airfare)}／人（非即時票價）`:'';
+      return `<button type="button" class="trip-analysis-choice${isSelected?' is-selected':''}" data-trip-pick="${h(x.d.id)}" aria-pressed="${isSelected}"><span class="trip-analysis-topline">${i===0?'綜合條件優先考慮':'其他參考選項'} <span>${h(x.season)}</span></span><strong>${h(x.d.name)}</strong><span class="trip-analysis-sub">${h(x.d.subtitle||x.d.topo||'')}</span><span class="trip-analysis-detail">${h(line)}</span><span class="trip-analysis-detail">${h(dollars)}</span><span class="trip-analysis-detail">${h(planned)}</span>${flightNote?`<span class="trip-analysis-detail">${h(flightNote)}</span>`:''}<span class="trip-analysis-warning">${h(budget)}</span><span class="trip-analysis-link">${isSelected?'目前查看這個潛區':'選擇這裡，查看每日行程與費用'} →</span></button>`;
     }).join('');
     return `<section class="trip-analysis-paper" aria-label="符合條件的潛區比較"><div class="trip-analysis-heading"><span class="kicker">WHY THESE PLACES · 推薦依據</span><h3>這幾個潛區，哪個比較適合你？</h3><p>依出發月份、證照、想看的景觀、公開價目完整度與每人預算排序。排名不是保證能訂到的價格或潛店空位；選擇一個適合的潛區後，再進入每日行程與費用規劃。</p></div><div class="trip-analysis-choices">${cards}</div></section>`;
   }
@@ -92,12 +93,14 @@
       categories[key]+=x.value;
     });
     const budget=Math.max(0,Number(plan.budget)||0);
+    const flightFare=plan.scope==='abroad'?q.airfare||0:0;
+    const landTransport=Math.max(0,categories.transport-flightFare);
     const gaps=q.missing.length;
     const warning=q.gap>0?`目前提案每人超支 ${money(q.gap)}；應減少可選支出或提高預算，不建議直接預約。`:
       gaps?`有 ${gaps} 項尚未完成核價，現在的未分配餘額不代表一定付得起。`:'已列出規劃費用，但仍需確認日期、空位與最新價格。';
-    const rows=[['交通與接駁',categories.transport],['住宿',categories.stay],['Fun Dive 與租裝備',categories.diving],['餐飲',categories.food],['活動、保險與雜支',categories.other],['緊急預備金（尚未花費）',categories.reserve]].map(([k,v])=>`<div class="trip-expense-row"><span>${h(k)}</span><strong>${money(v)}</strong></div>`).join('');
+    const rows=[...(flightFare>0?[['國際來回機票（預留）',flightFare]]:[]),['其他交通與接駁',landTransport],['住宿',categories.stay],['Fun Dive 與租裝備',categories.diving],['餐飲',categories.food],['活動、保險與雜支',categories.other],['緊急預備金（尚未花費）',categories.reserve]].map(([k,v])=>`<div class="trip-expense-row"><span>${h(k)}</span><strong>${money(v)}</strong></div>`).join('');
     const status=q.gap>0?'over':'pending';
-    return `<section class="trip-analysis-paper" aria-label="每人費用分配與總額核對"><div class="trip-analysis-heading"><span class="kicker">BUDGET BREAKDOWN · 費用核對</span><h3>每人 ${money(budget)}，錢分配到哪些項目？</h3><p>「店家公開價目」與「預留額度」分開核對，未取得報價的項目不能當成免費。</p></div><div class="trip-expense-grid"><div class="trip-expense-rows">${rows}<div class="trip-expense-row total"><span>整趟規劃與預留合計</span><strong>${money(q.total)}</strong></div><div class="trip-expense-row"><span>${q.gap>0?'超出預算':'尚未分配餘額'}</span><strong>${money(q.gap>0?q.gap:q.remaining)}</strong></div></div><div class="trip-expense-explain"><strong>金額可靠程度</strong><p>有公開來源的費用：<b>${money(types.published)}</b></p><p>尚未查價的預留額：<b>${money(types.allowance)}</b></p><p>緊急備用、未支出：<b>${money(types.reserve)}</b></p><p>潛水活動報價：<b>${q.divingCost?money(q.divingCost):q.provisionalDives?'待查價':'未安排'}</b></p><p>裝備：<b>${plan.equipment==='own'?'自備（未含額外行李費）':'如需租借，依潛店價目／待查價'}</b></p></div></div><div class="trip-expense-alert trip-expense-alert-${status}">${h(warning)}</div><p class="trip-analysis-fineprint">${h(originLabels[plan.origin]||'未指定')}出發。費用以每人新台幣呈現；已查價項目仍需依旅行日期核對，房型與船潛人數／促銷條件可能改變價格。</p></section>`;
+    return `<section class="trip-analysis-paper" aria-label="每人費用分配與總額核對"><div class="trip-analysis-heading"><span class="kicker">BUDGET BREAKDOWN · 費用核對</span><h3>每人 ${money(budget)}，錢分配到哪些項目？</h3><p>「店家公開價目」與「預留額度」分開核對，未取得報價的項目不能當成免費。</p></div><div class="trip-expense-grid"><div class="trip-expense-rows">${rows}<div class="trip-expense-row total"><span>整趟規劃與預留合計</span><strong>${money(q.total)}</strong></div><div class="trip-expense-row"><span>${q.gap>0?'超出預算':'尚未分配餘額'}</span><strong>${money(q.gap>0?q.gap:q.remaining)}</strong></div></div><div class="trip-expense-explain"><strong>金額可靠程度</strong><p>有公開來源的費用：<b>${money(types.published)}</b></p>${flightFare>0?`<p>國際來回機票已計入規劃：<b>${money(flightFare)}</b>（非指定日期實際票價）</p>`:''}<p>尚未查價的預留額：<b>${money(types.allowance)}</b></p><p>緊急備用、未支出：<b>${money(types.reserve)}</b></p><p>潛水活動報價：<b>${q.divingCost?money(q.divingCost):q.provisionalDives?'待查價':'未安排'}</b></p><p>裝備：<b>${plan.equipment==='own'?'自備（未含額外行李費）':'如需租借，依潛店價目／待查價'}</b></p></div></div><div class="trip-expense-alert trip-expense-alert-${status}">${h(warning)}</div><p class="trip-analysis-fineprint">${h(originLabels[plan.origin]||'未指定')}出發。費用以每人新台幣呈現；已查價項目仍需依旅行日期核對，房型與船潛人數／促銷條件可能改變價格。</p></section>`;
   }
   function compareStyles(plan,d){
     if(!d)return '';
@@ -189,7 +192,7 @@
       '<div class="trip-route-selected"><h4>目前路線：'+h(t.selected.label)+'</h4>'+
       '<p>'+h(t.selected.brief)+'</p><div class="trip-route-segments">'+segments+'</div>'+
       (caution?'<ul class="trip-route-cautions">'+caution+'</ul>':'')+'</div>'+
-      '<p class="trip-analysis-fineprint">票價來源已逐項附上；尚未查價的接駁／機票不能視為 0 元。高鐵不直達臺東；若選高鐵＋小飛機，仍須經其他鐵路或機場轉乘。</p></section>';
+      '<p class="trip-analysis-fineprint">票價來源與預留額度已逐項標示；國外來回機票會依目的地與旅行風格計入規劃總額，但不是指定日期的即時報價。國內高鐵不直達臺東，轉乘須核對班次。</p></section>';
   }
   function decorate(output,plan,candidates,selected,activeSection='days'){
     if(!output)return;

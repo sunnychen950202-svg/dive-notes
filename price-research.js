@@ -5,6 +5,8 @@
 (()=>{'use strict';
  const FX={TWD:1,PHP:0.515,IDR:0.001799}; // snapshot 2026-12-10; not live FX
  const SOURCE={
+  traTaipeiTaitung:'https://bijia.tw/transit/taipei-taitung',
+  hsrTaipeiZuoying:'https://www.thsrc.com.tw/ArticleContent/743c51ac-124d-4b1a-a57b-1fd820848032',
   green:'https://www.greenisland-dive.com/price',
   greenPrivate:'https://daoyin.ego.tw/room.html',
   liuqiuFerry:'https://www.tfship.com.tw/taifu/internet_ticket.aspx',
@@ -92,35 +94,51 @@
    const allowanceMeal=Math.round((plan.scope==='taiwan'?(style==='value'?450:style==='luxury'?1100:700):(style==='value'?600:style==='luxury'?1600:950))*days);
    const allowanceOther=Math.round(budget*(style==='value'?.035:style==='luxury'?.075:.05));
    const missingTransportPct=plan.scope==='taiwan'?(style==='value'?.10:style==='luxury'?.20:.14):(style==='value'?.32:style==='luxury'?.45:.38);
-   const suggestedTravel=Math.round(budget*missingTransportPct);
+   let suggestedTravel=Math.round(budget*missingTransportPct);
+   // An allowance is not a fare; do not pretend a fraction of a very small budget covers transport.
+   suggestedTravel=Math.max(plan.scope==='taiwan'?1200:12000,Math.min(suggestedTravel,plan.scope==='taiwan'?8000:55000));
    const list=[];let known=0;
    const add=(line)=>{if(line){list.push(line);if(line.type==='published')known+=line.value;}};
    const ferry=p?.transport;
    if(ferry)add(quoteLine('公開交通價目',ferry,money(ferry,1,people),`不含台灣本島出發地到碼頭／國際機票`));
    if(p?.mobility)add(quoteLine('島上交通',p.mobility,money(p.mobility,Math.max(1,nights),people)));
+   // Published general-fare rail references (not date-specific booking quotes).
+   if(plan.origin==='taipei' && plan.scope==='taiwan'){
+     let rail=null;
+     if(['tw-green','tw-lanyu'].includes(id))
+       rail={price:1872,source:SOURCE.traTaipeiTaitung,desc:'台北－台東臺鐵自強號一般全票參考：936×2；另需台東港接駁'};
+     else if(id==='tw-liuqiu')
+       rail={price:2980,source:SOURCE.hsrTaipeiZuoying,desc:'台北－左營高鐵標準車廂一般全票參考：1490×2；另需東港接駁'};
+     if(rail){
+       add({label:'台灣本島鐵路往返（票價參考）',value:rail.price,type:'published',source:rail.source,detail:rail.desc,original:'一般全票×2'});
+       suggestedTravel=Math.max(900,suggestedTravel-rail.price);
+     }
+   }
    const stay=pick(p?.stays,style);
    const roomMissing=!stay;
    if(stay)add(quoteLine('住宿 '+nights+' 晚',stay,money(stay,nights,people),`以${people}人分攤住房`));
    // A dive trip should not quietly drop every dive just to match a budget.
    // Keep one quoted dive outing if safe days exist, and show any cost shortfall.
    let plannedDives=0,provisionalDives=0;
-   const maxDiveDays=days<=2?0:days===3?1:Math.max(0,days-3);
-   const targetDives=plan.cert==='none'?0:Math.min(maxDiveDays*2,style==='value'?4:style==='balanced'?6:8);
+   const maxDiveDays=Math.max(0,days-(plan.returnFlight==='no'?2:3));
+   // If the return mode is not confirmed, keep the conservative preflight rest day.
+   const pace=Math.max(1,Math.min(3,Number(plan.pace)||2));
+   const targetDives=plan.cert==='none'?0:Math.min(maxDiveDays*pace,style==='value'?4:style==='balanced'?6:8);
    const dive=pick(p?.dives,style);
    const luxuryDiveFallback=style==='luxury'&&!p?.dives?.luxury&&!!dive;
    const luxuryStayFallback=style==='luxury'&&!p?.stays?.luxury&&!!stay;
    if(targetDives>0&&dive){
      const full=(dive.soloPrice&&people===1?dive.soloPrice:dive.price)*FX[dive.ccy];
      const packSize=dive.perSix?6:dive.perTwo?2:1;
-     const gear=p?.gear;
+     const gear=plan.equipment==='own'?null:p?.gear;
      const kitPrice=gear?money(gear,1,people):0;
      const baseKnown=list.reduce((sum,r)=>sum+r.value,0);
      const essential=baseKnown+allowanceMeal+allowanceOther+reserve+suggestedTravel;
-     const minimum=Math.min(targetDives,2);
+     const minimum=Math.min(targetDives,pace);
      let planned=targetDives;
      while(planned>minimum){
        const packages=Math.ceil(planned/packSize)*full;
-       const kit=kitPrice*Math.ceil(planned/2);
+       const kit=kitPrice*Math.ceil(planned/pace);
        if(essential+packages+kit<=budget)break;
        planned--;
      }
@@ -128,7 +146,7 @@
      add(quoteLine('Fun Dive '+plannedDives+' 支',dive,Math.round(Math.ceil(plannedDives/packSize)*full),
        '按公開方案整組計價（'+packSize+'支一組）；實際空位與報價須再確認'));
      if(gear){
-       const rentalDays=Math.ceil(plannedDives/2);
+       const rentalDays=Math.ceil(plannedDives/pace);
        add(quoteLine('全套裝備租借 '+rentalDays+' 天',gear,kitPrice*rentalDays,'自備裝備可向潛店核對是否有折扣'));
      }
    }else if(targetDives>0){
@@ -150,7 +168,11 @@
    if(luxuryDiveFallback)missing.push('奢華潛水方案尚無獨立價格，暫採已公開的一般方案；升級費用待查。');
    if(luxuryStayFallback)missing.push('奢華住宿房型尚無價格，暫採已公開房型；升級差價待查。');
    if(targetDives>0&&!dive)missing.push('有暫定潛水行程，但未取得潛店報價，總費用可能更高。');
-   if(maxDiveDays===0&&plan.cert!=='none')missing.push('天數不足安排水肺潛水及搭機前至少 24 小時保守間隔。');
+   if(targetDives>0 && dive && plan.equipment!=='own' && !p?.gear && !/含裝備/.test(dive.desc||''))
+     missing.push('裝備租借尚缺完整的公開價目；不能視為免費。');
+   if(pace===3 && targetDives>0)missing.push('三支／日為密集安排上限，需由導潛依潛水電腦、氮累積、休息和海況重新評估。');
+   if(plan.origin==='unknown'||!plan.origin)missing.push('未指定出發城市，主要交通僅能預留參考額度，仍需核價。');
+   if(maxDiveDays===0&&plan.cert!=='none')missing.push(plan.returnFlight==='no'?'行程天數太短，無法同時保留抵達及返程日。':'若需要搭機或尚未確認交通方式，此行程不足以保守預留潛水後至少 24 小時安全間隔。');
    if(plan.cert==='none')missing.push('未持證照，不安排 Fun Dive；體驗潛水需另找合法潛店及費用');
    return {list,total,known,roomMissing,missing,plannedDives,provisionalDives,divingCost:list.filter(x=>x.type==='published'&&/Fun Dive/.test(x.label)).reduce((n,x)=>n+x.value,0),style,sourceDate:'2026-12-10',remaining:budget-total,gap,hasQuotes:!!p,uncertain:missing.length>0,complete:false,nights,people,budget};
  }

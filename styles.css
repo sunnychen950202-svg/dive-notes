@@ -849,3 +849,49 @@ body::after{opacity:.53}
   .trip-day-accordion>summary strong{font-size:14px}
   .trip-day-accordion .trip-day-points{font-size:12px}
 }
+
+
+/* Dive Notes V2.5: saved trips & concise recommendations; original watercolor intact. */
+.trip-saved-shelf{margin:14px 0 22px;min-width:0}
+.trip-saved-drawer{border:1px solid rgba(137,184,181,.40);border-radius:17px;background:linear-gradient(110deg,rgba(248,252,245,.96),rgba(229,245,244,.75));box-shadow:0 5px 16px rgba(65,107,109,.06);overflow:hidden}
+.trip-saved-drawer>summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:15px 19px;cursor:pointer;font:700 16px/1.5 var(--hand);color:#286d7b;list-style:none}
+.trip-saved-drawer>summary::-webkit-details-marker{display:none}
+.trip-saved-drawer>summary strong{background:#d9efed;padding:2px 8px;border-radius:15px;font-size:12px}
+.trip-saved-drawer>summary span{font-weight:400;color:#738b8b;font-size:12px}
+.trip-saved-content{border-top:1px solid rgba(135,185,183,.35);padding:12px 18px 15px}
+.trip-saved-empty,.trip-saved-disclaimer{font:12px/1.8 var(--hand);color:#64838a;margin:7px 0}
+.trip-saved-disclaimer{margin-top:13px}
+.trip-saved-list{display:grid;gap:8px}
+.trip-saved-item{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border:1px solid rgba(145,183,179,.3);background:rgba(255,253,249,.8);border-radius:11px;padding:10px 14px}
+.trip-saved-item strong{display:block;font:700 14px/1.65 var(--hand);color:#316674}
+.trip-saved-item small{display:block;font:12px/1.5 var(--hand);color:#758b8a}
+.trip-saved-actions,.trip-saved-backups,.trip-save-row{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.trip-saved-actions button,.trip-saved-backups button,.trip-save-row button{border:1px solid #abd4d1;border-radius:9px;color:#2b7481;background:#f9fefc;padding:9px 12px;font:700 12px var(--hand);cursor:pointer}
+.trip-saved-actions button:hover,.trip-saved-backups button:hover{background:#dff1ed}
+.trip-saved-backups{margin-top:13px}
+.trip-saved-actions [data-trip-remove]{color:#a36557;border-color:#e7ceca;background:#fffdfc}
+.trip-save-row{margin:9px 0 14px;padding:8px 2px;gap:12px}
+.trip-save-row button{border:0;background:#367e88;color:#fff;padding:12px 19px;font-size:13px}
+.trip-save-row button:hover{background:#246777}
+.trip-save-row span{font:12px/1.6 var(--hand);color:#407684}
+#tripSavedMessage{margin:7px 0;font:12px/1.6 var(--hand);color:#327a83;min-height:0}
+.trip-compact-compare{margin-top:12px}
+.trip-compact-compare .trip-analysis-heading h3{margin-top:7px}
+.trip-compact-compare .trip-analysis-heading p{font-size:13px;line-height:1.75}
+.trip-compact-compare .trip-analysis-choices{gap:12px}
+.trip-compact-choice{padding:15px!important;gap:7px!important;min-width:0}
+.trip-compact-choice .trip-analysis-detail{font-size:12px;line-height:1.6}
+.trip-compact-price{display:block;font:700 18px/1.45 var(--hand);color:#226d7b}
+.trip-compact-note{font:11px/1.65 var(--hand);color:#6b8485}
+.trip-preflight-checklist{margin:17px 0;border:1px solid rgba(154,195,188,.5);border-radius:12px;padding:0 13px;background:rgba(240,250,245,.54)}
+.trip-preflight-checklist summary{padding:14px 3px;cursor:pointer;color:#2e7280;font:700 14px/1.6 var(--hand)}
+.trip-preflight-checklist ul{padding-left:23px;color:#5e7b7e;font:13px/1.85 var(--hand)}
+@media(max-width:680px){
+.trip-saved-drawer>summary{font-size:14px;padding:13px}
+.trip-saved-drawer>summary span{font-size:11px}
+.trip-saved-content{padding:11px}
+.trip-saved-item{padding:11px}
+.trip-saved-actions button,.trip-saved-backups button{padding:9px 11px;min-height:40px}
+.trip-compact-price{font-size:16px}
+.trip-save-row button{width:100%;min-height:45px}
+}

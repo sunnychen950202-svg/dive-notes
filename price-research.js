@@ -123,7 +123,10 @@
    const maxDiveDays=Math.max(0,days-(plan.returnFlight==='no'?2:3));
    // If the return mode is not confirmed, keep the conservative preflight rest day.
    const pace=Math.max(1,Math.min(3,Number(plan.pace)||2));
-   const targetDives=plan.cert==='none'?0:Math.min(maxDiveDays*pace,style==='value'?8:style==='balanced'?6:8);
+   const inOperatingSeason=!d?.open||!Number(plan.month)||d.open.includes(Number(plan.month));
+   const certPermitted=!d?.level||d.level===1||plan.cert==='aow';
+   const targetDives=(plan.cert==='none'||!inOperatingSeason||!certPermitted)?0:
+     Math.min(maxDiveDays*pace,style==='value'?8:style==='balanced'?6:8);
    const dive=pick(p?.dives,style);
    const luxuryDiveFallback=style==='luxury'&&!p?.dives?.luxury&&!!dive;
    const luxuryStayFallback=style==='luxury'&&!p?.stays?.luxury&&!!stay;
@@ -155,7 +158,10 @@
        detail:'此地目前沒有合適的已查潛店報價；只是初步安排，費用尚未計入總額。'});
    }else{
      add({label:'潛水活動',value:0,type:'none',
-       detail:plan.cert==='none'?'尚未持有水肺證照，未安排持證 Fun Dive。':'天數不足以同時安排水肺潛水及返程安全緩衝。'});
+       detail:plan.cert==='none'?'尚未持有水肺證照，未安排持證 Fun Dive。':
+        !inOperatingSeason?'所選月份不在此潛區主要開放期，無法自動安排水肺活動。':
+        !certPermitted?'目前證照未達該潛區建議經驗門檻，不能直接自動排潛水。':
+        '天數不足以同時安排水肺潛水及返程安全緩衝。'});
    }
    add({label:'餐飲配置',value:allowanceMeal,type:'allowance',detail:'依旅行天數設定的建議花費額度，並非餐廳報價'});
    add({label:'其他／門票預留',value:allowanceOther,type:'allowance',detail:'供保險、入園費及當地活動使用，尚未核價'});
@@ -168,6 +174,8 @@
    if(luxuryDiveFallback)missing.push('奢華潛水方案尚無獨立價格，暫採已公開的一般方案；升級費用待查。');
    if(luxuryStayFallback)missing.push('奢華住宿房型尚無價格，暫採已公開房型；升級差價待查。');
    if(targetDives>0&&!dive)missing.push('有暫定潛水行程，但未取得潛店報價，總費用可能更高。');
+   if(!inOperatingSeason)missing.push('所選月份不在此潛區的常見營運期，請調整月份或向實際船宿業者確認航期；暫不排 Fun Dive。');
+   if(!certPermitted && plan.cert!=='none')missing.push('證照／經驗不足以直接安排部分進階潛點，請先確認合適路線及必要訓練。');
    if(targetDives>0 && dive && plan.equipment!=='own' && !p?.gear && !/含裝備/.test(dive.desc||''))
      missing.push('裝備租借尚缺完整的公開價目；不能視為免費。');
    if(pace===3 && targetDives>0)missing.push('三支／日為密集安排上限，需由導潛依潛水電腦、氮累積、休息和海況重新評估。');

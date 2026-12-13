@@ -1,0 +1,154 @@
+/* Dive Notes v1.9 — richer, transparent dive-trip recommendations and day plans.
+ * No browser network/API calls. All price claims are delegated to sourced
+ * price-research.js; provisional allowances are never treated as vendor quotes.
+ */
+(() => {
+  'use strict';
+  const h = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const money = value => 'NT$ ' + Math.round(Number(value) || 0).toLocaleString('zh-TW');
+  const formatDay = str => /^\d{4}-\d\d-\d\d$/.test(str || '') ? str.replaceAll('-', '/') : '';
+  const topics = Object.freeze({reef:'珊瑚礁',big:'大型海洋生物',wreck:'沉船',topo:'海底特殊地形',wall:'海牆與斷崖',macro:'微距生物',drift:'漂流潛水'});
+  const styleLabels = Object.freeze({value:'高 CP 值',balanced:'均衡舒適',luxury:'舒適奢華'});
+  const originLabels = Object.freeze({unknown:'未指定',taipei:'台北',taoyuan:'桃園',hsinchu:'新竹',taichung:'台中',tainan:'台南',kaohsiung:'高雄',hualien:'花蓮',taitung:'台東',other:'其他地區'});
+  const dateAt = (start,offset) => new Date(Date.parse(start+'T00:00:00Z')+offset*86400000).toISOString().slice(0,10);
+  const flightMode = plan => plan.returnFlight === 'no' ? 'no' : 'yes'; // unknown follows 24-hour conservative rule
+  const divesPerDay = plan => Math.max(1, Math.min(3, Number(plan.pace) || 2));
+  const diveDaysAvailable = plan => Math.max(0,Number(plan.days) - (flightMode(plan)==='no'?2:3));
+
+  function examine(plan,d){
+    const quote=window.DivePriceResearch.estimate(plan,d);
+    if(!d)return {d,quote,rank:-999,reasons:['指定地點未被收錄，尚無對應潛點、季節或潛店資料。'],cautions:['請先確認目的地及合法潛店。'],season:'未查證',match:'待查證',coverage:'無資料',quoted:false,afford:'unknown',diveCount:0};
+    const isPeak=d.peak?.includes(plan.month);
+    const isOpen=d.open?.includes(plan.month);
+    const season=isPeak?'推薦季節':isOpen?'可考慮月份':'非主要推薦月份';
+    const matches=plan.interest==='all'||d.types?.includes(plan.interest);
+    const qualified=plan.cert==='aow'||d.level===1;
+    const quoted=quote.known>0;
+    const diveCount=quote.plannedDives||quote.provisionalDives||0;
+    const aff=quote.gap>0?'over':quoted&&quote.missing.length===0?'ok':'unknown';
+    const costWithin=quote.total<=plan.budget;
+    const recommendedDives=plan.cert==='none'?0:diveCount;
+    let rank=0;
+    rank+=isPeak?30:isOpen?11:-30;
+    rank+=matches?(plan.interest==='all'?5:24):-10;
+    rank+=qualified?20:-75;
+    rank+=quoted?24:-15;
+    rank+=quote.plannedDives>0?15:quote.provisionalDives>0?3:plan.cert==='none'?0:-15;
+    rank+=quote.gap>0?-42:costWithin?8:0;
+    if(d.days && plan.days<d.days)rank-=8;
+    if(quote.roomMissing)rank-=6;
+    if(plan.scope==='abroad'&&!quoted)rank-=15;
+    const coverage=quoted ? (quote.roomMissing?'部分潛店公開價目':'具公開價目參考') : '大部分費用待查';
+    const reasons=[];
+    reasons.push(isPeak?'出發月份符合這個潛區的主要推薦季節。':isOpen?'這個月份通常仍有活動選項，但不屬主要推薦季節。':'目前月份不在主要推薦季節，海象與營運安排尤其需要確認。');
+    if(plan.interest!=='all')reasons.push(matches?`符合你想看的「${topics[plan.interest]||plan.interest}」。`:`此地不是以「${topics[plan.interest]||plan.interest}」為主要特色。`);
+    reasons.push(qualified?'證照級別符合初步參考條件，實際潛點仍需潛店評估。':'目前證照可能不符合該地進階潛點的建議經驗要求。');
+    if(quote.plannedDives>0)reasons.push(`依公開潛店價目，暫排 ${quote.plannedDives} 支 Fun Dive，活動費 ${money(quote.divingCost)}／人${plan.equipment==='rent'?'（租裝備另計）':''}。`);
+    else if(quote.provisionalDives>0)reasons.push(`可先暫列 ${quote.provisionalDives} 支 Fun Dive，但尚無適用價目，不能確認成本。`);
+    else reasons.push(plan.cert==='none'?'未持證照，不能直接安排 Fun Dive；可另詢體驗潛水。':'目前天數或證照條件無法安排付費 Fun Dive。');
+    const cautions=[];
+    if(quote.gap>0)cautions.push(`保留這份方案會超出每人預算 ${money(quote.gap)}。`);
+    if(quote.missing.length)cautions.push('還有交通、住宿、入園費等部分待核價，尚不能保證預算足夠。');
+    if(plan.cert==='none')cautions.push('體驗潛水需合格潛店確認健康與安全資格。');
+    if(!qualified)cautions.push('請先確認進階訓練／實際潛數，不能只看 AOW 名稱。');
+    if(!isOpen)cautions.push('不在一般主要潛季，可能受季風、海象或船班限制。');
+    if(divesPerDay(plan)===3)cautions.push('每日三支屬較密集安排，需依潛水電腦、氮負荷與現場導潛評估，不能保證成行。');
+    if(plan.returnFlight!=='no')cautions.push('已為回程搭機保守保留至少一天不安排潛水；仍須核對最後出水到起飛是否達 24 小時。');
+    return {d,quote,rank,reasons,cautions,season,coverage,quoted,afford:aff,diveCount:recommendedDives,qualified,matched:matches};
+  }
+  function order(plan,list){return list.map(x=>examine(plan,x.d||x)).sort((a,b)=>b.rank-a.rank||String(a.d.name).localeCompare(String(b.d.name),'zh-Hant'));}
+  function comparison(plan,candidates,selected){
+    const items=order(plan,candidates).slice(0,4);
+    if(!items.length)return '<section class="trip-analysis-paper"><h3>目前沒有可比較的潛區</h3><p>請重新選擇範圍、證照或目的地。指定但未收錄的地點不會套用其他潛區價格。</p></section>';
+    const cards=items.map((x,i)=>{
+      const isSelected=x.d.id===selected?.id;
+      const line=x.quote.plannedDives?`${x.quote.plannedDives} 支 Fun Dive · 活動費 ${money(x.quote.divingCost)}`:x.quote.provisionalDives?`${x.quote.provisionalDives} 支 Fun Dive（待查價）`:'目前無付費潛水安排';
+      const dollars=x.quote.known>0?`已找到來源之費用 ${money(x.quote.known)}／人`:'尚未找到可核實價目';
+      const budget=x.quote.gap>0?`依目前方案超支 ${money(x.quote.gap)}`:'尚有未查價費用，不能保證符合預算';
+      return `<button type="button" class="trip-analysis-choice${isSelected?' is-selected':''}" data-trip-pick="${h(x.d.id)}" aria-pressed="${isSelected}"><span class="trip-analysis-topline">${i===0?'綜合條件優先考慮':'其他參考選項'} <span>${h(x.season)}</span></span><strong>${h(x.d.name)}</strong><span class="trip-analysis-sub">${h(x.d.subtitle||x.d.topo||'')}</span><span class="trip-analysis-detail">${h(line)}</span><span class="trip-analysis-detail">${h(dollars)}</span><span class="trip-analysis-warning">${h(budget)}</span><span class="trip-analysis-link">${isSelected?'目前查看這個潛區':'選用並查看完整行程'} →</span></button>`;
+    }).join('');
+    return `<section class="trip-analysis-paper" aria-label="符合條件的潛區比較"><div class="trip-analysis-heading"><span class="kicker">WHY THESE PLACES · 推薦依據</span><h3>這幾個潛區，哪個比較適合你？</h3><p>依出發月份、證照、想看的景觀、公開價目完整度與每人預算排序。排名不是保證能訂到的價格或潛店空位；點擊即可切換規劃。</p></div><div class="trip-analysis-choices">${cards}</div></section>`;
+  }
+  function rationale(plan,d){
+    const x=examine(plan,d);
+    const li=x.reasons.map(t=>`<li>${h(t)}</li>`).join('');
+    const warnings=x.cautions.slice(0,5).map(t=>`<li>${h(t)}</li>`).join('');
+    const reviewDate='2026/12';
+    const intro=`${h(styleLabels[plan.style]||'均衡舒適')} · ${h(originLabels[plan.origin]||'未指定出發城市')}出發 · 每天${divesPerDay(plan)}支上限 · ${plan.equipment==='own'?'自備裝備':'需估算租裝備'}`;
+    return `<section class="trip-analysis-paper trip-analysis-rationale" aria-label="推薦原因與注意事項"><div class="trip-analysis-heading"><span class="kicker">BEFORE YOU BOOK · 先理解這份提案</span><h3>${d?h(d.name)+'：為什麼推薦給你？':'指定目的地待確認'}</h3><p>${intro}</p></div><div class="trip-analysis-columns"><div><strong>符合條件的理由</strong><ul>${li}</ul></div><div><strong>尚須確認的風險</strong><ul>${warnings||'<li>請先向業者確認海象、價格和空位。</li>'}</ul></div></div><p class="trip-analysis-fineprint">潛區月份與景觀參考本站各潛點資料；公開價目會連回供應商網站，研究資料更新於 ${reviewDate}。這不是即時訂位、海象或醫療安全評估。</p></section>`;
+  }
+  function expenses(plan,d){
+    const q=window.DivePriceResearch.estimate(plan,d);
+    const labels={published:'店家公開價目／換算',allowance:'待查價預留額',reserve:'緊急備用額',unquoted:'尚未取得報價',none:'不適用'};
+    const types={published:0,allowance:0,reserve:0,unquoted:0};
+    const categories={transport:0,stay:0,diving:0,food:0,other:0,reserve:0};
+    q.list.forEach(x=>{
+      if(types[x.type]!==undefined)types[x.type]+=x.value;
+      const text=x.label;
+      const key=x.type==='reserve'?'reserve':/交通|船票|接駁|機車|鐵路/.test(text)?'transport':/住宿/.test(text)?'stay':/潛水|Fun Dive|裝備/.test(text)?'diving':/餐飲/.test(text)?'food':'other';
+      categories[key]+=x.value;
+    });
+    const budget=Math.max(0,Number(plan.budget)||0);
+    const gaps=q.missing.length;
+    const warning=q.gap>0?`目前提案每人超支 ${money(q.gap)}；應減少可選支出或提高預算，不建議直接預約。`:
+      gaps?`有 ${gaps} 項尚未完成核價，現在的未分配餘額不代表一定付得起。`:'已列出規劃費用，但仍需確認日期、空位與最新價格。';
+    const rows=[['交通與接駁',categories.transport],['住宿',categories.stay],['Fun Dive 與租裝備',categories.diving],['餐飲',categories.food],['活動、保險與雜支',categories.other],['緊急預備金（尚未花費）',categories.reserve]].map(([k,v])=>`<div class="trip-expense-row"><span>${h(k)}</span><strong>${money(v)}</strong></div>`).join('');
+    const status=q.gap>0?'over':'pending';
+    return `<section class="trip-analysis-paper" aria-label="每人費用分配與總額核對"><div class="trip-analysis-heading"><span class="kicker">BUDGET BREAKDOWN · 費用核對</span><h3>每人 ${money(budget)}，錢分配到哪些項目？</h3><p>「店家公開價目」與「預留額度」分開核對，未取得報價的項目不能當成免費。</p></div><div class="trip-expense-grid"><div class="trip-expense-rows">${rows}<div class="trip-expense-row total"><span>整趟規劃與預留合計</span><strong>${money(q.total)}</strong></div><div class="trip-expense-row"><span>${q.gap>0?'超出預算':'尚未分配餘額'}</span><strong>${money(q.gap>0?q.gap:q.remaining)}</strong></div></div><div class="trip-expense-explain"><strong>金額可靠程度</strong><p>有公開來源的費用：<b>${money(types.published)}</b></p><p>尚未查價的預留額：<b>${money(types.allowance)}</b></p><p>緊急備用、未支出：<b>${money(types.reserve)}</b></p><p>潛水活動報價：<b>${q.divingCost?money(q.divingCost):q.provisionalDives?'待查價':'未安排'}</b></p><p>裝備：<b>${plan.equipment==='own'?'自備（未含額外行李費）':'如需租借，依潛店價目／待查價'}</b></p></div></div><div class="trip-expense-alert trip-expense-alert-${status}">${h(warning)}</div><p class="trip-analysis-fineprint">${h(originLabels[plan.origin]||'未指定')}出發。費用以每人新台幣呈現；已查價項目仍需依旅行日期核對，房型與船潛人數／促銷條件可能改變價格。</p></section>`;
+  }
+  function dayRows(plan,d){
+    if(!d)return '';
+    const q=window.DivePriceResearch.estimate(plan,d);
+    const certified=plan.cert!=='none';
+    const count=certified?(q.plannedDives||q.provisionalDives||0):0;
+    const confirmed=q.plannedDives>0;
+    const pace=divesPerDay(plan);
+    const maxDays=diveDaysAvailable(plan);
+    let remainder=count;
+    const capDay=Math.min(Math.max(0,plan.days-1),1+maxDays);
+    const rows=[];
+    const details=(a)=>'<ul class="trip-day-points">'+a.map(v=>`<li>${h(v)}</li>`).join('')+'</ul>';
+    for(let i=1;i<=plan.days;i++){
+      const date=dateAt(plan.start,i-1);
+      let title,arr=[];
+      if(i===1){
+        title='抵達目的地、入住房間';
+        arr=[`交通：${d.access||'先確認交通方式、船班與接駁。'}`,'報到與確認：住宿位置、裝備、證照、潛店集合地點。','預留交通延誤、船班異動與補充體力的時間；不排水肺潛水。'];
+      }else if(i===plan.days){
+        title='退房、交通與返程';
+        arr=['預留搭船／機場交通、辦理退房與行李整理時間。','不安排水肺潛水。','如要搭機，實際最後一次出水至起飛的間隔需至少 24 小時（保守規劃），並以潛水電腦及現場專業指示為準。'];
+      }else if(i>capDay && flightMode(plan)==='yes'){
+        title='飛行前休息日、海岸與文化探索';
+        arr=['今天不安排水肺潛水，避免重複潛水後直接搭機。','可選海岸觀景、紀念品、文化景點、休息或不增加減壓負擔的活動。','需核對真正的最後出水時間與航班時間，保守維持至少 24 小時間隔。'];
+      }else if(!certified){
+        title='浮潛／洽詢體驗潛水（未持證照）';
+        arr=['目前沒有安排持證 Fun Dive，也未將未查得的體驗潛水費視為 0。','可以向合格潛店諮詢 Discover Scuba、浮潛或海岸活動。','須經健康、安全與環境條件評估，並取得實際活動報價。'];
+      }else if(remainder>0){
+        const n=Math.min(pace,remainder);remainder-=n;
+        const type=(plan.style==='value'?'以較具性價比的岸潛為主':plan.style==='luxury'?'以符合資格的優質船潛／精緻導潛為主':'視海況安排合適的岸潛或船潛');
+        title=`潛水日 · ${n} 支 Fun Dive${confirmed?'':'（費用待查）'}`;
+        arr=[`主要安排：${type}；可探索 ${d.topo||'此地適合的海底景觀'}。`,`預期看點：${d.see||'當地地形與生態'}（野生動物及能見度不保證）。`,confirmed?`已依公開潛店價目把 ${q.plannedDives} 支 Fun Dive 的全程費用列入預算；若需要租裝備請另外查看費用明細。`:'目前只有暫定支數，尚無可核對的潛水價格，不能直接視為符合預算。','每支深度、間隔、海流與裝備須由潛店依證照、經驗和潛水電腦確認；不安排未受訓的洞穴／沉船穿透。'];
+        if(pace===3)arr.push('一天三支為密集上限，需評估氮累積、休息、潛水電腦與當日海況；不保證三支都能執行。');
+      }else{
+        title='陸上活動、自由時間與休息';
+        arr=[`可安排 ${d.subtitle||'當地景點'} 周邊適合的陸上行程。`,'此日不另增收費 Fun Dive；可保留彈性因應海況與交通改期。'];
+        if(plan.returnFlight==='no' && i===plan.days-1)arr.push('如返程陸路會經過高海拔山區，潛水後仍應注意高度暴露的風險。');
+      }
+      rows.push(`<li class="trip-day-item"><span>DAY ${String(i).padStart(2,'0')}<small>${formatDay(date)}</small></span><div><strong>${h(title)}</strong>${details(arr)}</div></li>`);
+    }
+    return rows.join('');
+  }
+  function decorate(output,plan,candidates,selected){
+    if(!output)return;
+    const comparisonCard=comparison(plan,candidates,selected);
+    const summary=output.querySelector('.planner-trip-summary');
+    if(summary)summary.insertAdjacentHTML('afterend',comparisonCard);
+    const chosenRationale=rationale(plan,selected);
+    const budget=output.querySelector('#tripBudgetOutput');
+    if(budget){
+      budget.insertAdjacentHTML('beforebegin',chosenRationale);
+      budget.insertAdjacentHTML('afterend',expenses(plan,selected));
+    }else if(summary){summary.insertAdjacentHTML('afterend',chosenRationale);}
+  }
+  window.DiveTripAdvisor=Object.freeze({examine,order,comparison,rationale,expenses,dayRows,decorate,divesPerDay,diveDaysAvailable});
+})();

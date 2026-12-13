@@ -243,7 +243,7 @@
     const transportPanel=nav.querySelector('[data-trip-detail-panel="transport"]');
     if(unknownPlace)dayPanel.prepend(unknownPlace);
     if(itinerary)dayPanel.append(itinerary);
-    if(d){
+    if(selected){
       const safety=document.createElement('details');
       safety.className='trip-preflight-checklist';
       safety.innerHTML='<summary>行前檢查清單 · 打包、資格、交通與潛水安全</summary>'+

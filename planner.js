@@ -283,7 +283,7 @@
       const last=i===plan.days,rest=i===plan.days-1&&plan.days>=4;
       const title=i===1?'到達目的地、確認交通與住宿':last?'返程／離開潛區':rest?'休息、陸上活動與預留飛行間隔':plan.cert==='none'?'詢問合法體驗潛水／安排浮潛':'確認合適潛店和潛水安排';
       const explain=i===1?'查看當地交通、住宿及潛店資訊，確認海況、證照與設備。':last||rest?'不排水肺潛水；若有搭機，先確認最後一次出水與飛行間隔，保守預留至少 24 小時。':plan.cert==='none'?'沒有證照不安排持證 Fun Dive；體驗潛水須當地合法業者評估。':'地點尚不在現有資料庫內，請自行向潛店確認證照、潛點安全及可預約的水肺行程。';
-      rows.push(`<li><span>DAY ${String(i).padStart(2,'0')}<small>${readableDate(date)}</small></span><div><strong>${escapeHTML(title)}</strong><p>${escapeHTML(explain)}</p></div></li>`);
+      rows.push(`<li class="trip-day-item"><span>DAY ${String(i).padStart(2,'0')}<small>${readableDate(date)}</small></span><details class="trip-day-accordion"${i===1?' open':''}><summary><strong>${escapeHTML(title)}</strong><span class="trip-day-chevron" aria-hidden="true">⌄</span></summary><p>${escapeHTML(explain)}</p></details></li>`);
     }
     return rows.join('');
   }

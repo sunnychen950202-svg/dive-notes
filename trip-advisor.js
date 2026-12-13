@@ -103,8 +103,8 @@
     if(!d)return '';
     const styles=['value','balanced','luxury'];
     const tabs=styles.map((style,index)=>{
-      const q=window.DivePriceResearch.estimate({...plan,style,routeId:null},d);
       const chosen=style===plan.style;
+      const q=window.DivePriceResearch.estimate({...plan,style,routeId:chosen?(plan.routeId||null):null},d);
       const label=styleLabels[style];
       return `<button type="button" id="trip-style-tab-${style}" class="trip-style-tab${chosen?' is-selected':''}" data-trip-choose-style="${style}" role="tab" aria-controls="trip-style-panel" aria-selected="${chosen}" tabindex="${chosen?0:-1}"><span class="trip-style-tab-name">${h(label)}</span><span class="trip-style-tab-price">${money(q.total)}<small>／人</small></span></button>`;
     }).join('');

@@ -152,9 +152,9 @@
       }else if(i===1){
         title='出發、轉乘與入住';
         const route=window.DiveTransportRoutes?.build(plan,d)?.selected;
-        const clean=x=>x.replace(/來回|往返/g,'').replace(/預留/g,'').trim();
-        const outbound=(route?.segments||[]).map((segment,k)=>`第${k+1}段：${clean(segment.label)}${segment.type==='published'?'（有公開一般票價）':segment.type==='allowance'?'（車資待核對）':'（班次及費用待查）'}`);
-        arr=[`建議路線：${route?.label||d.access||'依出發城市及目的地確認交通'}`,...(outbound.length?outbound:['尚未有可核對的逐段交通資料，請先確認轉乘位置。']),`當地最後一段交通與港口／機場：${d.access||'請與潛店確認'}`,`抵達${d.name}，辦理住宿、潛店報到及裝備確認。`,'轉乘順序僅供規劃，尚未取得出發日期的確切車班／船班／航班，當天不安排水肺潛水。'];
+        const clean=x=>x.replace(/來回|往返/g,'').replace(/↔/g,'→').replace(/預留/g,'').trim();
+        const outbound=(route?.segments||[]).filter(segment=>segment.type!=='unquoted').map((segment,k)=>`第${k+1}段：${clean(segment.label)}${segment.type==='published'?'（有公開一般票價）':segment.type==='allowance'?'（預留額度，非即時票價）':'（班次及費用待查）'}`);
+        arr=[`建議路線：${route?.label||d.access||'依出發城市及目的地確認交通'}`,...(outbound.length?outbound:['尚未有可核對的逐段交通資料，請先確認轉乘位置。']),`當地最後一段交通與港口／機場：${d.access||'請與潛店確認'}`,`抵達${d.name}，辦理住宿、潛店報到及裝備確認。`,'以上列出去程順序；機票若標示來回，金額已包含往返。出發日期的確切車班／船班／航班仍待確認，抵達當天不安排水肺潛水。'];
       }else if(i===plan.days){
         title='退房、交通與返程';
         arr=[`退房前核對交通：${d.access||'依實際路線返程'}`, '預留搭船、陸路與機場轉乘的延誤緩衝；確認行李與裝備托運。','不安排水肺潛水。','如要搭機，實際最後一次出水至起飛的間隔需至少 24 小時（保守規劃），並以潛水電腦及現場專業指示為準。'];

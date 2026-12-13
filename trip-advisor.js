@@ -163,7 +163,7 @@
     if(!t?.selected)return '';
     const cards=t.routes.map(rt=>{
       const active=rt.id===t.selected.id;
-      const quoted='已查一般交通票價 '+money(rt.quotedTotal)+'／人';
+      const quoted=rt.segments.some(x=>x.type==='published')?'已查一般交通票價 '+money(rt.quotedTotal)+'／人':'尚無可核實的交通票價';
       const hold=rt.allocatedTotal-rt.quotedTotal;
       const unknown=rt.segments.some(x=>x.type==='unquoted');
       const status=(hold>0?'另預留 '+money(hold)+' · ':'')+(unknown?'部分票價待查':'仍需依出發日期確認');

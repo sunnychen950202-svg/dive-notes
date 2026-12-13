@@ -10,6 +10,8 @@
   const escapeHTML = s => String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const state = {month:new Date().getMonth()+1,cert:'ow',days:5,region:'all',scope:'abroad',interests:new Set(),query:'',qualified:false,onlySaved:false,selected:null};
   let currentMode='landing', tripDraft=null, chosenTripId=null;
+  let currentSavedTripId=null;
+  const savedTrips=()=>window.DiveSavedTrips;
   let tripResultStage='recommendations', tripDetailSection='days';
   let favorites = new Set();
   let initiated=false;
@@ -287,6 +289,106 @@
     }
     return rows.join('');
   }
+  function formatTripTitle(plan,place){
+    const label=place?.name||plan.place||(plan.scope==='taiwan'?'台灣潛旅':'國外潛旅');
+    return (label+' · '+String(plan.start||'').replaceAll('-','/')+' · '+(plan.style==='value'?'高 CP 值':plan.style==='luxury'?'舒適奢華':'均衡舒適')).slice(0,70);
+  }
+  function savedMessage(message){
+    const status=$('#tripSavedMessage');
+    if(status)status.textContent=message||'';
+  }
+  function renderSavedTripShelf(){
+    const root=$('#tripSavedShelf');
+    if(!root)return;
+    const list=savedTrips()?.load()||[];
+    root.innerHTML='<details class="trip-saved-drawer"'+(list.length?' open':'')+'><summary id="savedTripHeading">我的已儲存旅程 <strong>'+list.length+' 份</strong><span>｜ 可繼續修改、備份與匯入</span></summary>'+
+      '<div class="trip-saved-content">'+
+      (list.length?'<div class="trip-saved-list">'+list.map(item=>{
+        const stamp=String(item.updatedAt).slice(0,10);
+        return '<article class="trip-saved-item"><div><strong>'+escapeHTML(item.title)+'</strong>'+
+          '<small>'+escapeHTML(item.plan.start)+' 至 '+escapeHTML(item.plan.end)+' · 每人 '+yuan(item.plan.budget)+' · 更新 '+stamp+'</small></div>'+
+          '<div class="trip-saved-actions"><button type="button" data-trip-resume="'+escapeHTML(item.id)+'">繼續規劃</button>'+
+          '<button type="button" data-trip-rename="'+escapeHTML(item.id)+'">命名</button>'+
+          '<button type="button" data-trip-remove="'+escapeHTML(item.id)+'">刪除</button></div></article>';
+      }).join('')+'</div>':'<p class="trip-saved-empty">目前還沒有已保存的旅程。完成推薦後按「儲存這趟旅程」，下次就能繼續修改。</p>')+
+      '<div class="trip-saved-backups"><button type="button" data-trip-backup-export>下載全部旅程備份 JSON</button>'+
+      '<button type="button" data-trip-backup-import>匯入旅程備份</button>'+
+      '<input type="file" accept=".json,application/json" id="tripBackupFile" hidden></div>'+
+      '<p class="trip-saved-disclaimer">規劃儲存在目前裝置的瀏覽器，不會同步到其他裝置；換裝置請使用 JSON 匯出／匯入。報價與潛店空位仍需重新確認。</p>'+
+      '<p id="tripSavedMessage" role="status" aria-live="polite"></p></div></details>';
+  }
+  function saveCurrentTrip(){
+    if(!tripDraft){savedMessage('請先完成一次旅行規劃。');return;}
+    const prev=currentSavedTripId?(savedTrips()?.load()||[]).find(x=>x.id===currentSavedTripId):null;
+    const item={id:prev?.id,title:prev?.title||formatTripTitle(tripDraft,find(chosenTripId)),
+      plan:tripDraft,selectedId:chosenTripId,section:tripDetailSection};
+    const saved=savedTrips()?.save(item);
+    if(saved?.ok){
+      currentSavedTripId=saved.item.id;
+      renderSavedTripShelf();
+      const status=$('#tripSaveStatus');
+      if(status)status.textContent='已儲存！下次可從「我的已儲存旅程」繼續修改。';
+      savedMessage('已將這趟行程儲存到目前瀏覽器。');
+    }else{
+      const m=saved?.error||'儲存失敗，請檢查瀏覽器設定。';
+      savedMessage(m);
+      const status=$('#tripSaveStatus');if(status)status.textContent=m;
+    }
+  }
+  function restoreTrip(item){
+    const p=item.plan;
+    currentSavedTripId=item.id;
+    const scope=$('input[name="tripScope"][value="'+p.scope+'"]');if(scope){scope.checked=true;scope.dispatchEvent(new Event('change',{bubbles:true}));}
+    const placeMode=$('input[name="tripPlaceMode"][value="'+(p.place?'specific':'suggest')+'"]');
+    if(placeMode)placeMode.checked=true;
+    $('#tripStart').value=p.start;$('#tripEnd').value=p.end;
+    for(const [id,value] of [['#tripPeople',p.people],['#tripBudget',p.budget],['#tripOrigin',p.origin],['#tripCert',p.cert],
+      ['#tripStyle',p.style],['#tripInterest',p.interest],['#tripEquipment',p.equipment],['#tripPace',p.pace],
+      ['#tripReturnFlight',p.returnFlight],['#tripTransportPref',p.transportPref]])$(id).value=value;
+    $('#tripPlace').value=p.place||'';tripPlaceControls();
+    tripDraft={...p};
+    chosenTripId=item.selectedId&&find(item.selectedId)?item.selectedId:null;
+    tripResultStage=chosenTripId?'details':'recommendations';
+    tripDetailSection=item.section||'days';
+    showStage('trip');budgetPreview();renderTrip(chosenTripId?'details':'result');
+    savedMessage('已載入儲存的旅程。修改條件後可重新產生推薦，再按「儲存這趟旅程」更新。');
+  }
+  function setupSavedTripActions(){
+    const shelf=$('#tripSavedShelf');
+    if(!shelf)return;
+    shelf.addEventListener('click',async e=>{
+      const resume=e.target.closest('[data-trip-resume]');
+      if(resume){const item=(savedTrips()?.load()||[]).find(x=>x.id===resume.dataset.tripResume);if(item)restoreTrip(item);return;}
+      const name=e.target.closest('[data-trip-rename]');
+      if(name){
+        const item=(savedTrips()?.load()||[]).find(x=>x.id===name.dataset.tripRename);
+        if(!item)return;
+        const label=prompt('請為這份旅程命名（最多 70 字）',item.title);
+        if(label===null||!label.trim())return;
+        const saved=savedTrips()?.save({...item,title:label.trim().slice(0,70)});
+        renderSavedTripShelf();savedMessage(saved?.ok?'已更新旅程名稱。':saved?.error);return;
+      }
+      const del=e.target.closest('[data-trip-remove]');
+      if(del){
+        const id=del.dataset.tripRemove;
+        if(!confirm('確定刪除這份已儲存的旅行規劃？刪除後無法從網站還原。'))return;
+        const result=savedTrips()?.remove(id);
+        if(result?.ok&&id===currentSavedTripId)currentSavedTripId=null;
+        renderSavedTripShelf();savedMessage(result?.ok?'已刪除儲存的旅程。':result?.error);return;
+      }
+      if(e.target.closest('[data-trip-backup-export]')){savedTrips()?.backup();savedMessage('已下載全部旅程 JSON 備份。');return;}
+      if(e.target.closest('[data-trip-backup-import]')){$('#tripBackupFile')?.click();return;}
+    });
+    shelf.addEventListener('change',async e=>{
+      if(e.target.id!=='tripBackupFile')return;
+      const f=e.target.files?.[0];e.target.value='';
+      if(!f)return;
+      const result=await savedTrips()?.importFile(f);
+      renderSavedTripShelf();
+      savedMessage(result?.ok?'已匯入旅程。按「繼續規劃」即可開啟。':result?.error||'匯入失敗。');
+    });
+  }
+
   function renderTrip(scrollTarget='result'){
     const out=$('#tripPlanOutput');if(!tripDraft){out.hidden=true;return;}
     out.hidden=false;
@@ -298,7 +400,8 @@
         '<p>'+readableDate(plan.start)+' – '+readableDate(plan.end)+' · '+plan.days+' 天 · 每人上限 '+yuan(plan.budget)+
         '。先比較季節、特色與預算，點選想去的潛區，再看逐日行程與費用。</p></div>'+
         window.DiveTripAdvisor.comparison(plan,candidates.map(x=>x.d),null)+
-        (candidates.length?'':'<div class="trip-drill-unverified">目前沒有可直接推薦的潛區。你仍可查看通用行程，但地點、潛水與費用均待查證。<button type="button" data-trip-open-unknown>查看待確認的通用安排</button></div>');
+        (candidates.length?'':'<div class="trip-drill-unverified">目前沒有可直接推薦的潛區。你仍可查看通用行程，但地點、潛水與費用均待查證。<button type="button" data-trip-open-unknown>查看待確認的通用安排</button></div>')+
+        '<div class="trip-save-row"><button type="button" data-trip-save>儲存目前推薦條件</button><span id="tripSaveStatus" role="status" aria-live="polite"></span></div>';
       out.scrollIntoView({behavior:'smooth',block:'start'});
       return;
     }
@@ -322,6 +425,7 @@
       ${candidates.length?`<div class="planner-trip-matches"><div class="planner-choice-heading"><span class="kicker">WHERE TO GO · INITIAL MATCHES</span><h3>${plan.place?'與目的地相符的潛區':'建議考慮的潛區'}</h3><p>點一個地點，下方會換成該地的行程草案。</p></div><div class="planner-trip-matches-grid">${candidates.map(({d})=>`<button type="button" class="planner-trip-pick ${d.id===chosenTripId?'is-selected':''}" data-trip-pick="${escapeHTML(d.id)}" aria-pressed="${d.id===chosenTripId}"><img src="${artRoot}${escapeHTML(d.cover)}" alt=""><span><strong>${escapeHTML(d.name)}</strong><small>${escapeHTML(d.peak.includes(plan.month)?'推薦月份':d.open.includes(plan.month)?'可考慮月份':'非主要航期')}</small><small>${escapeHTML(d.level===2?'部分進階潛點':'含 OW 參考潛點')}</small><small>${window.DivePriceResearch.hasQuote(d.id)?'附公開價目資料':'尚待蒐集價目'}</small></span></button>`).join('')}</div></div>`:`<div class="planner-unknown-place" role="note"><strong>目的地尚待查證：${escapeHTML(plan.place||'目前沒有合適的潛區')}</strong><p>${escapeHTML(placeMessage||'目前資料庫沒有符合條件的潛區，請調整月份、地區或證照限制。')}</p></div>`}
       ${chosen?`<div class="planner-trip-itinerary"><div class="planner-trip-itinerary-header"><div><span class="kicker">SAMPLE ITINERARY · FOR DISCUSSION</span><h3>${escapeHTML(chosen.name)} · ${plan.days} 天安排</h3></div><button type="button" class="planner-open-dest" data-atlas-open="${escapeHTML(chosen.id)}">查看潛點詳情 ↗</button></div><ol class="atlas-trip-list">${tripDayRows(chosen,plan)}</ol><p class="atlas-caution">${plan.days<=3?'短天數不一定有合適的安全潛水時段，需依航班時間與最後一次出水時間確認。':'行程僅為彈性草案，實際日期、船班與潛點需向業者核對。'} ${plan.cert==='none'?'沒有證照不能直接以持證 Fun Dive 方式安排。':''}</p><div class="planner-trip-bottom"><button type="button" class="planner-open-dest" id="tripExploreRegion">探索更多${escapeHTML(plan.scope==='taiwan'?'台灣':'國外')}潛點 →</button></div></div>`:`<div class="planner-trip-itinerary"><div class="planner-trip-itinerary-header"><div><span class="kicker">UNVERIFIED PLACE · DRAFT</span><h3>${escapeHTML(plan.place||'待選目的地')} · ${plan.days} 天通用行程</h3></div></div><ol class="atlas-trip-list">${unknownTripDayRows(plan)}</ol><p class="atlas-caution">這份通用行程不代表該地可潛、可預約或符合證照要求。請先查證交通、潛店、海況及是否存在合適的潛點。</p></div>`}`;
     out.insertAdjacentHTML('afterbegin','<div class="trip-drill-backbar"><button type="button" data-trip-back-results>← 返回推薦潛區</button><span>STEP 02 / 02 · '+(chosen?escapeHTML(chosen.name):'通用行程')+'</span></div>');
+    out.insertAdjacentHTML('afterbegin','<div class="trip-save-row"><button type="button" data-trip-save>儲存這趟旅程</button><span id="tripSaveStatus" role="status" aria-live="polite"></span></div>');
     if(chosen){const notice=document.createElement('p');notice.className='auto-budget-summary';notice.textContent=plan.cert==='none'?`未持有水肺證照，因此沒有安排持證 Fun Dive；請另向潛店詢問體驗潛水費與資格。`:plan.estimate.dives>0?`已安排 ${plan.estimate.dives} 支 Fun Dive，活動公開報價共 ${yuan(plan.estimate.divingCost)}（若需租裝備，另於明細列出）；${plan.estimate.nights} 晚住宿。超支時請查看預算缺口，並向潛店確認實際報價與出海資格。`:plan.estimate.provisionalDives>0?`暫列 ${plan.estimate.provisionalDives} 支 Fun Dive，但目前沒有可核實的潛店費用，價格尚未計入預算；出發前必須另行詢價。`:`因旅行天數與搭機前安全間隔，目前沒有安排水肺潛水。`;$('#tripBudgetOutput')?.append(notice);}
     window.DiveTripAdvisor.decorate(out,plan,candidates,chosen,tripDetailSection);
     if(scrollTarget==='tabs'){
@@ -398,6 +502,7 @@
     document.querySelectorAll('input[name="tripScope"]').forEach(input=>input.addEventListener('change',populatePlaces));
     ['#tripPeople','#tripBudget','#tripStart','#tripEnd','#tripPlace','#tripCert','#tripStyle','#tripOrigin','#tripEquipment','#tripPace','#tripReturnFlight','#tripTransportPref'].forEach(id=>$(id).addEventListener('input',budgetPreview));
     populatePlaces();tripPlaceControls();budgetPreview();
+    renderSavedTripShelf();setupSavedTripActions();
     $('#tripPlanOutput').addEventListener('keydown',event=>{
       const detailTab=event.target.closest('[data-trip-detail-tab]');
       if(detailTab){
@@ -426,6 +531,7 @@
       option?.click();
     });
     $('#tripPlanOutput').addEventListener('click',event=>{
+      if(event.target.closest('[data-trip-save]')){saveCurrentTrip();return;}
       const tab=event.target.closest('[data-trip-detail-tab]');
       if(tab){selectTripDetailSection(tab.dataset.tripDetailTab);return;}
       if(event.target.closest('[data-trip-back-results]')){

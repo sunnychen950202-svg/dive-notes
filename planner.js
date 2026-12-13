@@ -286,7 +286,7 @@
     }
     return rows.join('');
   }
-  function renderTrip(){
+  function renderTrip(scrollTarget='result'){
     const out=$('#tripPlanOutput');if(!tripDraft){out.hidden=true;return;}
     out.hidden=false;
     const plan=tripDraft,ranked=sortedForTrip(plan),candidates=ranked.slice(0,4);
@@ -311,7 +311,13 @@
       ${chosen?`<div class="planner-trip-itinerary"><div class="planner-trip-itinerary-header"><div><span class="kicker">SAMPLE ITINERARY · FOR DISCUSSION</span><h3>${escapeHTML(chosen.name)} · ${plan.days} 天安排</h3></div><button type="button" class="planner-open-dest" data-atlas-open="${escapeHTML(chosen.id)}">查看潛點詳情 ↗</button></div><ol class="atlas-trip-list">${tripDayRows(chosen,plan)}</ol><p class="atlas-caution">${plan.days<=3?'短天數不一定有合適的安全潛水時段，需依航班時間與最後一次出水時間確認。':'行程僅為彈性草案，實際日期、船班與潛點需向業者核對。'} ${plan.cert==='none'?'沒有證照不能直接以持證 Fun Dive 方式安排。':''}</p><div class="planner-trip-bottom"><button type="button" class="planner-open-dest" id="tripExploreRegion">探索更多${escapeHTML(plan.scope==='taiwan'?'台灣':'國外')}潛點 →</button></div></div>`:`<div class="planner-trip-itinerary"><div class="planner-trip-itinerary-header"><div><span class="kicker">UNVERIFIED PLACE · DRAFT</span><h3>${escapeHTML(plan.place||'待選目的地')} · ${plan.days} 天通用行程</h3></div></div><ol class="atlas-trip-list">${unknownTripDayRows(plan)}</ol><p class="atlas-caution">這份通用行程不代表該地可潛、可預約或符合證照要求。請先查證交通、潛店、海況及是否存在合適的潛點。</p></div>`}`;
     if(chosen){const notice=document.createElement('p');notice.className='auto-budget-summary';notice.textContent=plan.cert==='none'?`未持有水肺證照，因此沒有安排持證 Fun Dive；請另向潛店詢問體驗潛水費與資格。`:plan.estimate.dives>0?`已安排 ${plan.estimate.dives} 支 Fun Dive，活動公開報價共 ${yuan(plan.estimate.divingCost)}（若需租裝備，另於明細列出）；${plan.estimate.nights} 晚住宿。超支時請查看預算缺口，並向潛店確認實際報價與出海資格。`:plan.estimate.provisionalDives>0?`暫列 ${plan.estimate.provisionalDives} 支 Fun Dive，但目前沒有可核實的潛店費用，價格尚未計入預算；出發前必須另行詢價。`:`因旅行天數與搭機前安全間隔，目前沒有安排水肺潛水。`;$('#tripBudgetOutput')?.append(notice);}
     window.DiveTripAdvisor.decorate(out,plan,candidates,chosen);
-    out.scrollIntoView({behavior:'smooth',block:'start'});
+    if(scrollTarget==='tabs'){
+      const active=out.querySelector('[data-trip-choose-style="'+plan.style+'"]');
+      active?.focus({preventScroll:true});
+      out.querySelector('.trip-style-tab-section')?.scrollIntoView({behavior:'smooth',block:'start'});
+    }else{
+      out.scrollIntoView({behavior:'smooth',block:'start'});
+    }
   }
   function generateTrip(ev){
     ev.preventDefault();const f=ev.currentTarget;
@@ -357,6 +363,21 @@
     document.querySelectorAll('input[name="tripScope"]').forEach(input=>input.addEventListener('change',populatePlaces));
     ['#tripPeople','#tripBudget','#tripStart','#tripEnd','#tripPlace','#tripCert','#tripStyle','#tripOrigin','#tripEquipment','#tripPace','#tripReturnFlight','#tripTransportPref'].forEach(id=>$(id).addEventListener('input',budgetPreview));
     populatePlaces();tripPlaceControls();budgetPreview();
+    $('#tripPlanOutput').addEventListener('keydown',event=>{
+      const tab=event.target.closest('[data-trip-choose-style]');
+      if(!tab)return;
+      const styles=['value','balanced','luxury'];
+      const index=styles.indexOf(tab.dataset.tripChooseStyle);
+      let next=-1;
+      if(event.key==='ArrowRight')next=(index+1)%styles.length;
+      else if(event.key==='ArrowLeft')next=(index+styles.length-1)%styles.length;
+      else if(event.key==='Home')next=0;
+      else if(event.key==='End')next=styles.length-1;
+      if(next<0)return;
+      event.preventDefault();
+      const option=$('#tripPlanOutput').querySelector('[data-trip-choose-style="'+styles[next]+'"]');
+      option?.click();
+    });
     $('#tripPlanOutput').addEventListener('click',event=>{
       const styleChoice=event.target.closest('[data-trip-choose-style]');
       if(styleChoice){
@@ -365,7 +386,7 @@
         $('#tripStyle').value=style;
         tripDraft.style=style;
         tripDraft.routeId=null; // New style chooses its own appropriate default transport.
-        renderTrip();
+        renderTrip('tabs');
         return;
       }
       const routeBtn=event.target.closest('[data-trip-route]');

@@ -298,8 +298,7 @@
         '<p>'+readableDate(plan.start)+' – '+readableDate(plan.end)+' · '+plan.days+' 天 · 每人上限 '+yuan(plan.budget)+
         '。先比較季節、特色與預算，點選想去的潛區，再看逐日行程與費用。</p></div>'+
         window.DiveTripAdvisor.comparison(plan,candidates.map(x=>x.d),null)+
-        (candidates.length?'':'<div class="trip-drill-unverified">目前沒有可直接推薦的潛區。你仍可查看通用行程，但地點、潛水與費用均待查證。<button type="button" data-trip-open-unknown>查看待確認的通用安排</button></div>')+
-        '<button type="button" class="trip-drill-edit" data-trip-edit>← 返回修改旅行條件</button>';
+        (candidates.length?'':'<div class="trip-drill-unverified">目前沒有可直接推薦的潛區。你仍可查看通用行程，但地點、潛水與費用均待查證。<button type="button" data-trip-open-unknown>查看待確認的通用安排</button></div>');
       out.scrollIntoView({behavior:'smooth',block:'start'});
       return;
     }
@@ -427,11 +426,6 @@
       if(tab){selectTripDetailSection(tab.dataset.tripDetailTab);return;}
       if(event.target.closest('[data-trip-back-results]')){
         tripResultStage='recommendations';chosenTripId=null;tripDetailSection='days';renderTrip();
-        return;
-      }
-      if(event.target.closest('[data-trip-edit]')){
-        $('#tripStart').scrollIntoView({behavior:'smooth',block:'center'});
-        $('#tripStart').focus({preventScroll:true});
         return;
       }
       if(event.target.closest('[data-trip-open-unknown]')){

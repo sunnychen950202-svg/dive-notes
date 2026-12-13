@@ -685,3 +685,106 @@ body::after{opacity:.53}
 .trip-route-cautions{margin:12px 0 0;padding-left:21px;color:#85664a;font:12px/1.85 var(--hand)}
 .planner-extra-preferences>summary{cursor:pointer}
 @media(max-width:680px){.trip-route-choices{grid-template-columns:1fr;gap:9px}.trip-route-card{padding:13px 14px}.trip-route-card.is-selected{padding:12px 13px}.trip-route-selected{padding:13px}.trip-route-segment{gap:4px 10px}.trip-route-segment b{font-size:12px}.trip-route-segment small{font-size:11px}}
+
+/* V2.1 concise travel budget tabs: changes only Step 04 and the three style choices. */
+/* This is explanatory text, not an input: remove the misleading dashed box. */
+#tripCostLive.planner-budget-preview {
+  margin: 10px 0 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  min-height: 0;
+}
+#tripCostLive .planner-budget-live-intro,
+#tripCostLive .budget-input-error {
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1.8;
+  color: #64818a;
+}
+#tripCostLive .planner-budget-live-intro strong {
+  color: #356e79;
+  font-weight: 700;
+}
+.trip-style-tab-section {
+  margin: 23px 0 10px;
+  scroll-margin-top: 18px;
+}
+.trip-style-tab-label {
+  margin-bottom: 9px;
+  font: 700 15px/1.55 var(--hand);
+  color: #416f79;
+}
+.trip-style-tablist {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  border-bottom: 1px solid rgba(75, 130, 143, .33);
+}
+.trip-style-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  width: 100%;
+  min-height: 64px;
+  padding: 11px 9px 9px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  border-radius: 9px 9px 0 0;
+  background: transparent;
+  color: #65828c;
+  text-align: center;
+  cursor: pointer;
+  font: inherit;
+  transition: color .16s, background .16s, border-color .16s;
+}
+.trip-style-tab:hover {
+  background: rgba(226, 243, 240, .54);
+  color: #2b7280;
+}
+.trip-style-tab:focus-visible {
+  outline: 2px solid #398f9d;
+  outline-offset: -3px;
+}
+.trip-style-tab[aria-selected="true"] {
+  border-bottom-color: #4c99a4;
+  background: rgba(214, 238, 235, .64);
+  color: #245f70;
+}
+.trip-style-tab-name {
+  font: 700 14px/1.45 var(--hand);
+}
+.trip-style-tab-price {
+  margin-top: 3px;
+  font: 700 14px/1.45 var(--hand);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.trip-style-tab-price small {
+  margin-left: 2px;
+  font-size: 10px;
+  font-weight: 400;
+}
+.trip-style-tab-note {
+  margin: 8px 0 0;
+  font: 11px/1.75 var(--hand);
+  color: #7d8b85;
+}
+.trip-style-tab-panel {
+  min-width: 0;
+  margin-top: 8px;
+}
+@media (max-width: 600px) {
+  .trip-style-tab-section {margin-top: 19px;}
+  .trip-style-tab-label {font-size: 14px;}
+  .trip-style-tab {padding: 10px 3px 8px; min-height: 65px;}
+  .trip-style-tab-name {font-size: 12px;}
+  .trip-style-tab-price {font-size: 12px;}
+  .trip-style-tab-price small {font-size: 9px;}
+  .trip-style-tab-note {font-size: 10px;}
+}

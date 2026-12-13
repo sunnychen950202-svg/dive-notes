@@ -895,3 +895,5 @@ body::after{opacity:.53}
 .trip-compact-price{font-size:16px}
 .trip-save-row button{width:100%;min-height:45px}
 }
+
+.trip-next-step-hint{margin:20px 0 10px;padding:11px 13px;border-left:3px solid #85bdbc;background:rgba(229,244,239,.45);color:#456f78;font:13px/1.7 var(--hand);border-radius:4px 9px 9px 4px}

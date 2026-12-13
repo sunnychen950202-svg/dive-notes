@@ -7,7 +7,7 @@
   <meta name="description" content="潛水員的日記：收藏每一次下潛的感動，記錄深度、時間、海洋生物與心得。">
   <title>潛水員的日記｜Dive Notes</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=2.5">
+  <link rel="stylesheet" href="styles.css?v=2.6">
 </head>
 <body>
   <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
@@ -76,21 +76,28 @@
             <div id="homeLogs" class="recent-list"></div>
           </section>
           <aside class="home-side">
-            <div class="journal-note">
-              <img class="journal-fish" src="assets/fish-sketch.svg" alt="" aria-hidden="true">
-              <span class="kicker">MY DIVE JOURNAL</span>
-              <h3>我的潛水日記</h3>
-              <div class="journal-paper-lines" aria-hidden="true"><span>寫下這次潛水的經歷、看到的生物、</span><span>水下的感受，或任何想記錄的故事……</span></div>
-              <button type="button" class="note-link" data-action="new"><span aria-hidden="true">✎</span> 寫日記／語音記錄 <svg><use href="#i-arrow"/></svg></button>
-              <div class="sea-lines" aria-hidden="true">〜〜〜</div>
-            </div>
+            <section class="home-saved-trips" aria-labelledby="homeSavedTripTitle">
+              <div class="home-saved-heading"><span class="kicker">SAVED BLUE JOURNEYS</span><h3 id="homeSavedTripTitle">已儲存的旅行規劃</h3><p>出發前的計畫，回來也能繼續修改。</p></div>
+              <div id="homeSavedTrips" class="home-saved-list" aria-live="polite"></div>
+            </section>
             <div class="planner-teaser"><div class="teaser-icon"><svg><use href="#i-compass"/></svg></div><div><span>下一站，想去哪片海？</span><p>探索全球 42 處潛區 · 開始規劃</p></div><button type="button" class="circle-arrow" data-view="planner" aria-label="預覽潛水旅行規劃"><svg><use href="#i-arrow"/></svg></button></div>
           </aside>
         </div>
       </section>
 
       <section class="view view-diary" id="view-diary" hidden aria-labelledby="diaryTitle">
-        <div class="page-heading"><div><span class="kicker">DIVE LOG / YOUR COLLECTION</span><h1 id="diaryTitle">我的潛水日誌 <span class="decor-waves">〜</span></h1><p>每一次相遇，都值得好好記錄。搜尋、回顧，或繼續寫下一篇。</p></div><button type="button" class="btn btn-primary" data-action="new"><svg><use href="#i-plus"/></svg> 新增一篇日誌</button></div>
+        <div class="diary-header-layout">
+          <div class="page-heading"><div><span class="kicker">DIVE LOG / YOUR COLLECTION</span><h1 id="diaryTitle">我的潛水日誌 <span class="decor-waves">〜</span></h1><p>每一次相遇，都值得好好記錄。搜尋、回顧，或繼續寫下一篇。</p></div></div>
+            <div class="journal-note diary-journal-entry">
+              <img class="journal-fish" src="assets/fish-sketch.svg" alt="" aria-hidden="true">
+              <span class="kicker">MY DIVE JOURNAL</span>
+              <h3>寫下一篇水下故事</h3>
+              <div class="journal-paper-lines" aria-hidden="true"><span>寫下這次潛水的經歷、看到的生物、</span><span>水下的感受，或任何想記錄的故事……</span></div>
+              <button type="button" class="note-link" data-action="new"><span aria-hidden="true">✎</span> 寫日記／語音記錄 <svg><use href="#i-arrow"/></svg></button>
+              <div class="sea-lines" aria-hidden="true">〜〜〜</div>
+            </div>
+
+        </div>
         <div class="toolbar"><label class="search-wrap"><svg><use href="#i-search"/></svg><input type="search" id="searchInput" placeholder="搜尋潛點、地區、海洋生物或心得..." aria-label="搜尋潛水日誌"></label><label class="select-wrap"><svg><use href="#i-filter"/></svg><select id="sortSelect" aria-label="排序"><option value="newest">日期：最新優先</option><option value="oldest">日期：最舊優先</option><option value="deep">最深紀錄優先</option></select></label><div class="tools-group"><button type="button" class="tool-btn" id="exportBtn" title="匯出 JSON 備份"><svg><use href="#i-download"/></svg><span>匯出備份</span></button><button type="button" class="tool-btn" id="csvBtn" title="匯出 CSV"><svg><use href="#i-download"/></svg><span>CSV</span></button><button type="button" class="tool-btn" id="importBtn" title="匯入 JSON 備份"><svg><use href="#i-upload"/></svg><span>匯入備份</span></button><input type="file" accept="application/json,.json" id="importFile" hidden></div></div>
         <div class="log-count"><div class="count-left"><span id="countText">所有紀錄</span></div><span class="data-tip"><svg><use href="#i-shield"/></svg> 本機儲存，建議定期匯出備份</span></div>
         <div class="log-grid" id="logGrid"></div>
@@ -253,7 +260,7 @@
   <script src="price-research.js?v=2.3" defer></script>
   <script src="trip-advisor.js?v=2.5" defer></script>
   <script src="trip-saved.js?v=2.5" defer></script>
-  <script src="planner.js?v=2.5" defer></script>
-  <script src="app.js?v=2.4" defer></script>
+  <script src="planner.js?v=2.6" defer></script>
+  <script src="app.js?v=2.6" defer></script>
 </body>
 </html>

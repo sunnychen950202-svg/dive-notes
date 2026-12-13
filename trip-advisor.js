@@ -154,10 +154,10 @@
         const route=window.DiveTransportRoutes?.build(plan,d)?.selected;
         const clean=x=>x.replace(/來回|往返/g,'').replace(/預留/g,'').trim();
         const outbound=(route?.segments||[]).map((segment,k)=>`第${k+1}段：${clean(segment.label)}${segment.type==='published'?'（有公開一般票價）':segment.type==='allowance'?'（車資待核對）':'（班次及費用待查）'}`);
-        arr=[`建議路線：${route?.label||d.access||'依出發城市及目的地確認交通'}`,...(outbound.length?outbound:['尚未有可核對的逐段交通資料，請先確認轉乘位置。']),`抵達${d.name}，辦理住宿、潛店報到及裝備確認。`,'轉乘順序僅供規劃，尚未取得出發日期的確切車班／船班／航班，當天不安排水肺潛水。'];
+        arr=[`建議路線：${route?.label||d.access||'依出發城市及目的地確認交通'}`,...(outbound.length?outbound:['尚未有可核對的逐段交通資料，請先確認轉乘位置。']),`當地最後一段交通與港口／機場：${d.access||'請與潛店確認'}`,`抵達${d.name}，辦理住宿、潛店報到及裝備確認。`,'轉乘順序僅供規劃，尚未取得出發日期的確切車班／船班／航班，當天不安排水肺潛水。'];
       }else if(i===plan.days){
         title='退房、交通與返程';
-        arr=['預留搭船／機場交通、辦理退房與行李整理時間。','不安排水肺潛水。','如要搭機，實際最後一次出水至起飛的間隔需至少 24 小時（保守規劃），並以潛水電腦及現場專業指示為準。'];
+        arr=[`退房前核對交通：${d.access||'依實際路線返程'}`, '預留搭船、陸路與機場轉乘的延誤緩衝；確認行李與裝備托運。','不安排水肺潛水。','如要搭機，實際最後一次出水至起飛的間隔需至少 24 小時（保守規劃），並以潛水電腦及現場專業指示為準。'];
       }else if(i>capDay && flightMode(plan,d)==='yes'){
         title='飛行前休息日、海岸與文化探索';
         arr=['今天不安排水肺潛水，避免重複潛水後直接搭機。','可選海岸觀景、紀念品、文化景點、休息或不增加減壓負擔的活動。','需核對真正的最後出水時間與航班時間，保守維持至少 24 小時間隔。'];
@@ -243,6 +243,17 @@
     const transportPanel=nav.querySelector('[data-trip-detail-panel="transport"]');
     if(unknownPlace)dayPanel.prepend(unknownPlace);
     if(itinerary)dayPanel.append(itinerary);
+    if(d){
+      const safety=document.createElement('details');
+      safety.className='trip-preflight-checklist';
+      safety.innerHTML='<summary>行前檢查清單 · 打包、資格、交通與潛水安全</summary>'+
+        '<ul><li>向當地潛店確認潛點深度、流況、天氣、現有證照與專項訓練要求。</li>'+
+        '<li>逐段核實機票／船班／接駁時間、行李規則、取消條款及住宿空房。</li>'+
+        '<li>確認潛水保險、裝備保養、氣瓶與潛水電腦設定；海洋生物目擊不保證。</li>'+
+        '<li>最後出水後按潛水電腦及保守搭機緩衝安排，避免臨時加潛。</li>'+
+        '<li>本頁費用含預留額度及未報價項目，正式訂購前務必逐項查價。</li></ul>';
+      dayPanel.append(safety);
+    }
     if(expenseCard)budgetPanel.append(expenseCard);
     if(budget){
       const itemized=document.createElement('details');

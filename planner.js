@@ -586,5 +586,21 @@
     render();
     showStage('landing');
   }
-  window.DivePlanner={init,render,getDestinations:()=>data.map(d=>({...d})),getState:()=>({...state,interests:[...state.interests]})};
+  function openSavedTrip(id){
+    if(!initiated)init();
+    const item=(savedTrips()?.load()||[]).find(x=>x.id===id);
+    if(!item)return false;
+    restoreTrip(item);
+    return true;
+  }
+  function openSavedTrips(){
+    if(!initiated)init();
+    showStage('trip');
+    renderSavedTripShelf();
+    const drawer=$('#tripSavedShelf .trip-saved-drawer');
+    if(drawer)drawer.open=true;
+    $('#tripSavedShelf')?.scrollIntoView({behavior:'smooth',block:'start'});
+    return true;
+  }
+  window.DivePlanner={init,render,openSavedTrip,openSavedTrips,getDestinations:()=>data.map(d=>({...d})),getState:()=>({...state,interests:[...state.interests]})};
 })();

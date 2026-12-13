@@ -102,15 +102,13 @@
   function compareStyles(plan,d){
     if(!d)return '';
     const styles=['value','balanced','luxury'];
-    const cards=styles.map(style=>{
-      const q=window.DivePriceResearch.estimate({...plan,style},d);
+    const tabs=styles.map((style,index)=>{
+      const q=window.DivePriceResearch.estimate({...plan,style,routeId:null},d);
       const chosen=style===plan.style;
-      const dive=q.plannedDives?`${q.plannedDives} 支 Fun Dive／潛水費 ${money(q.divingCost)}`:
-        q.provisionalDives?`${q.provisionalDives} 支（潛水費尚未查到）`:'未安排付費潛水';
-      const status=q.gap>0?`目前超出每人預算 ${money(q.gap)}`:'仍有項目待查價，不保證一定足夠';
-      return `<button type="button" class="trip-style-choice${chosen?' is-selected':''}" data-trip-choose-style="${style}" aria-pressed="${chosen}"><span>${h(styleLabels[style])}</span><strong>${money(q.total)} <small>／人規劃</small></strong><em>${h(dive)}</em><small>${h(status)}</small><b>${chosen?'目前使用':'改用這種風格'} →</b></button>`;
+      const label=styleLabels[style];
+      return `<button type="button" id="trip-style-tab-${style}" class="trip-style-tab${chosen?' is-selected':''}" data-trip-choose-style="${style}" role="tab" aria-controls="trip-style-panel" aria-selected="${chosen}" tabindex="${chosen?0:-1}"><span class="trip-style-tab-name">${h(label)}</span><span class="trip-style-tab-price">${money(q.total)}<small>／人</small></span></button>`;
     }).join('');
-    return `<section class="trip-analysis-paper" aria-label="同一潛區不同旅行風格的費用比較"><div class="trip-analysis-heading"><span class="kicker">CHOOSE YOUR STYLE · 同地不同預算運用</span><h3>同一個潛區，三種方式怎麼花？</h3><p>比較同一個目的地在不同旅行風格下的公開價目、潛水支數與暫定分配。點選後會同步更新行程和費用明細。</p></div><div class="trip-style-choices">${cards}</div><p class="trip-analysis-fineprint">各方案仍含待核價交通、餐飲或保險等預留額度，不能直接將總額視為已查得可訂報價。</p></section>`;
+    return `<nav class="trip-style-tab-section" aria-label="旅行預算方案"><div class="trip-style-tab-label">選擇預算方案，查看對應行程與費用</div><div class="trip-style-tablist" role="tablist" aria-label="三種旅行風格">${tabs}</div><p class="trip-style-tab-note">上方金額為每人規劃額度，可能包含待查價項目與預備金，並非可直接訂購的報價。</p></nav>`;
   }
   function dayRows(plan,d){
     if(!d)return '';
@@ -194,13 +192,26 @@
     if(!output)return;
     const comparisonCard=comparison(plan,candidates,selected);
     const summary=output.querySelector('.planner-trip-summary');
-    if(summary)summary.insertAdjacentHTML('afterend',comparisonCard);
+    if(summary)summary.insertAdjacentHTML('afterend',compareStyles(plan,selected)+comparisonCard);
     const chosenRationale=rationale(plan,selected);
     const budget=output.querySelector('#tripBudgetOutput');
     if(budget){
-      budget.insertAdjacentHTML('beforebegin',chosenRationale+compareStyles(plan,selected)+routeComparison(plan,selected));
+      budget.insertAdjacentHTML('beforebegin',chosenRationale+routeComparison(plan,selected));
       budget.insertAdjacentHTML('afterend',expenses(plan,selected));
     }else if(summary){summary.insertAdjacentHTML('afterend',chosenRationale);}
+    // The selected style owns one complete details panel. Switching tabs re-renders
+    // this panel with the corresponding route, budget and daily itinerary.
+    const tablist=output.querySelector('.trip-style-tab-section');
+    if(tablist){
+      const panel=document.createElement('div');
+      panel.className='trip-style-tab-panel';
+      panel.id='trip-style-panel';
+      panel.setAttribute('role','tabpanel');
+      panel.setAttribute('aria-labelledby','trip-style-tab-'+plan.style);
+      panel.tabIndex=0;
+      while(tablist.nextSibling)panel.appendChild(tablist.nextSibling);
+      tablist.after(panel);
+    }
   }
   window.DiveTripAdvisor=Object.freeze({examine,order,comparison,rationale,expenses,compareStyles,routeComparison,dayRows,decorate,divesPerDay,diveDaysAvailable});
 })();

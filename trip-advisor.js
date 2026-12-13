@@ -11,9 +11,9 @@
   const styleLabels = Object.freeze({value:'高 CP 值',balanced:'均衡舒適',luxury:'舒適奢華'});
   const originLabels = Object.freeze({unknown:'未指定',taipei:'台北',taoyuan:'桃園',hsinchu:'新竹',taichung:'台中',tainan:'台南',kaohsiung:'高雄',hualien:'花蓮',taitung:'台東',other:'其他地區'});
   const dateAt = (start,offset) => new Date(Date.parse(start+'T00:00:00Z')+offset*86400000).toISOString().slice(0,10);
-  const flightMode = plan => plan.returnFlight === 'no' ? 'no' : 'yes'; // unknown follows 24-hour conservative rule
+  const flightMode = (plan,d) => (plan.returnFlight==='no'&&!window.DiveTransportRoutes?.build(plan,d)?.selected?.requiresFlight)?'no':'yes'; // Actual route flight overrides stated 'no flight'.
   const divesPerDay = plan => Math.max(1, Math.min(3, Number(plan.pace) || 2));
-  const diveDaysAvailable = plan => Math.max(0,Number(plan.days) - (flightMode(plan)==='no'?2:3));
+  const diveDaysAvailable = (plan,d) => Math.max(0,Number(plan.days) - (flightMode(plan,d)==='no'?2:3));
 
   function examine(plan,d){
     const quote=window.DivePriceResearch.estimate(plan,d);
@@ -54,7 +54,7 @@
     if(d.warning)cautions.push('潛區提醒：'+d.warning);
     if(!isOpen)cautions.push('不在一般主要潛季，可能受季風、海象或船班限制。');
     if(divesPerDay(plan)===3)cautions.push('每日三支屬較密集安排，需依潛水電腦、氮負荷與現場導潛評估，不能保證成行。');
-    if(plan.returnFlight!=='no')cautions.push('已為回程搭機保守保留至少一天不安排潛水；仍須核對最後出水到起飛是否達 24 小時。');
+    if(flightMode(plan,d)!=='no')cautions.push('所選交通包含搭機，或返程方式尚不確定：已保留潛水後至少一天不安排潛水；仍須核對最後出水到起飛是否達 24 小時。');
     return {d,quote,rank,reasons,cautions,season,coverage,quoted,afford:aff,diveCount:recommendedDives,qualified,matched:matches};
   }
   function order(plan,list){return list.map(x=>examine(plan,x.d||x)).sort((a,b)=>b.rank-a.rank||String(a.d.name).localeCompare(String(b.d.name),'zh-Hant'));}
@@ -76,7 +76,8 @@
     const li=x.reasons.map(t=>`<li>${h(t)}</li>`).join('');
     const warnings=x.cautions.slice(0,5).map(t=>`<li>${h(t)}</li>`).join('');
     const reviewDate='2026/12';
-    const intro=`${h(styleLabels[plan.style]||'均衡舒適')} · ${h(originLabels[plan.origin]||'未指定出發城市')}出發 · 每天${divesPerDay(plan)}支上限 · ${plan.equipment==='own'?'自備裝備':'需估算租裝備'}`;
+    const selectedTransport=window.DiveTransportRoutes?.build(plan,d)?.selected;
+    const intro=`${h(styleLabels[plan.style]||'均衡舒適')} · ${h(originLabels[plan.origin]||'未指定出發城市')}出發 · ${h(selectedTransport?.label||'交通待查')} · 每天${divesPerDay(plan)}支上限 · ${plan.equipment==='own'?'自備裝備':'需估算租裝備'}`;
     return `<section class="trip-analysis-paper trip-analysis-rationale" aria-label="推薦原因與注意事項"><div class="trip-analysis-heading"><span class="kicker">BEFORE YOU BOOK · 先理解這份提案</span><h3>${d?h(d.name)+'：為什麼推薦給你？':'指定目的地待確認'}</h3><p>${intro}</p></div><div class="trip-analysis-columns"><div><strong>符合條件的理由</strong><ul>${li}</ul></div><div><strong>尚須確認的風險</strong><ul>${warnings||'<li>請先向業者確認海象、價格和空位。</li>'}</ul></div></div><p class="trip-analysis-fineprint">潛區月份與景觀參考本站各潛點資料；公開價目會連回供應商網站，研究資料更新於 ${reviewDate}。這不是即時訂位、海象或醫療安全評估。<a href="https://dan.org/health-medicine/health-resource/health-safety-guidelines/guidelines-for-flying-after-diving/" target="_blank" rel="noopener noreferrer">潛水後搭機參考：DAN</a>。</p></section>`;
   }
   function expenses(plan,d){
@@ -118,7 +119,7 @@
     const count=certified?(q.plannedDives||q.provisionalDives||0):0;
     const confirmed=q.plannedDives>0;
     const pace=divesPerDay(plan);
-    const maxDays=diveDaysAvailable(plan);
+    const maxDays=diveDaysAvailable(plan,d);
     let remainder=count;
     const capDay=Math.min(Math.max(0,plan.days-1),1+maxDays);
     const rows=[];
@@ -131,11 +132,11 @@
         arr=['只有一天，不安排水肺潛水，以交通、入離境與簡單海岸觀景為主。','若需要潛水，請增加停留時間並確認潛店、交通及飛行前安全間隔。'];
       }else if(i===1){
         title='抵達目的地、入住房間';
-        arr=[`交通：${d.access||'先確認交通方式、船班與接駁。'}`,'報到與確認：住宿位置、裝備、證照、潛店集合地點。','預留交通延誤、船班異動與補充體力的時間；不排水肺潛水。'];
+        arr=[`去程交通：${window.DiveTransportRoutes?.build(plan,d)?.selected?.label||d.access||'先確認交通方式、船班與接駁。'}`,`轉乘順序：${(window.DiveTransportRoutes?.build(plan,d)?.selected?.segments||[]).map(x=>x.label).join(' → ')||'依實際班次確認'}`,'報到與確認：住宿位置、裝備、證照、潛店集合地點。','預留交通延誤、船班異動與補充體力的時間；不排水肺潛水。'];
       }else if(i===plan.days){
         title='退房、交通與返程';
         arr=['預留搭船／機場交通、辦理退房與行李整理時間。','不安排水肺潛水。','如要搭機，實際最後一次出水至起飛的間隔需至少 24 小時（保守規劃），並以潛水電腦及現場專業指示為準。'];
-      }else if(i>capDay && flightMode(plan)==='yes'){
+      }else if(i>capDay && flightMode(plan,d)==='yes'){
         title='飛行前休息日、海岸與文化探索';
         arr=['今天不安排水肺潛水，避免重複潛水後直接搭機。','可選海岸觀景、紀念品、文化景點、休息或不增加減壓負擔的活動。','需核對真正的最後出水時間與航班時間，保守維持至少 24 小時間隔。'];
       }else if(!certified){
@@ -156,6 +157,39 @@
     }
     return rows.join('');
   }
+  function routeComparison(plan,d){
+    if(!d)return '';
+    const t=window.DiveTransportRoutes?.build(plan,d);
+    if(!t?.selected)return '';
+    const cards=t.routes.map(rt=>{
+      const active=rt.id===t.selected.id;
+      const quoted='已查一般交通票價 '+money(rt.quotedTotal)+'／人';
+      const hold=rt.allocatedTotal-rt.quotedTotal;
+      const unknown=rt.segments.some(x=>x.type==='unquoted');
+      const status=(hold>0?'另預留 '+money(hold)+' · ':'')+(unknown?'部分票價待查':'仍需依出發日期確認');
+      return '<button type="button" class="trip-route-card'+(active?' is-selected':'')+'" data-trip-route="'+h(rt.id)+'" aria-pressed="'+active+'">'+
+        '<span class="trip-route-meta">'+(rt.kind==='economy'?'較省錢':'偏舒適')+' · '+(rt.requiresFlight?'含飛機':'未含飛機')+'</span>'+
+        '<strong>'+h(rt.label)+'</strong><small>'+h(rt.brief)+'</small><b>'+h(quoted)+'</b>'+
+        '<small>'+h(status)+'</small><span class="trip-route-action">'+(active?'目前使用此路線':'改用這條路線')+' →</span></button>';
+    }).join('');
+    const segments=t.selected.segments.map(x=>{
+      const price=x.type==='unquoted'?'待查價':money(x.value);
+      const info=x.type==='published'?'公開一般票價':x.type==='allowance'?'建議預留／非報價':'尚未取得票價';
+      return '<div class="trip-route-segment"><span><b>'+h(x.label)+'</b><small>'+h(x.detail||'')+'</small>'+
+        (x.source?'<a href="'+h(x.source)+'" target="_blank" rel="noopener noreferrer">交通來源及票價查詢</a>':'')+
+        '</span><strong>'+h(price)+'</strong><em>'+info+'</em></div>';
+    }).join('');
+    const caution=[...(t.selected.limitations||[]),...(t.warning?[t.warning]:[])].slice(0,4).map(x=>'<li>'+h(x)+'</li>').join('');
+    return '<section class="trip-analysis-paper trip-route-paper" aria-label="交通方式比較與分段費用">'+
+      '<div class="trip-analysis-heading"><span class="kicker">CHOOSE YOUR ROUTE · 分段交通規劃</span>'+
+      '<h3>從'+h(t.originName||'你的城市')+'出發，怎麼去比較適合？</h3>'+
+      '<p>依出發地、目的地與旅行風格選擇可行路線。切換後會同時更新交通預算、潛水支數與逐日行程；一般票價不代表你選的日期有空位。</p></div>'+
+      '<div class="trip-route-choices">'+cards+'</div>'+
+      '<div class="trip-route-selected"><h4>目前路線：'+h(t.selected.label)+'</h4>'+
+      '<p>'+h(t.selected.brief)+'</p><div class="trip-route-segments">'+segments+'</div>'+
+      (caution?'<ul class="trip-route-cautions">'+caution+'</ul>':'')+'</div>'+
+      '<p class="trip-analysis-fineprint">票價來源已逐項附上；尚未查價的接駁／機票不能視為 0 元。高鐵不直達臺東；若選高鐵＋小飛機，仍須經其他鐵路或機場轉乘。</p></section>';
+  }
   function decorate(output,plan,candidates,selected){
     if(!output)return;
     const comparisonCard=comparison(plan,candidates,selected);
@@ -164,9 +198,9 @@
     const chosenRationale=rationale(plan,selected);
     const budget=output.querySelector('#tripBudgetOutput');
     if(budget){
-      budget.insertAdjacentHTML('beforebegin',chosenRationale+compareStyles(plan,selected));
+      budget.insertAdjacentHTML('beforebegin',chosenRationale+compareStyles(plan,selected)+routeComparison(plan,selected));
       budget.insertAdjacentHTML('afterend',expenses(plan,selected));
     }else if(summary){summary.insertAdjacentHTML('afterend',chosenRationale);}
   }
-  window.DiveTripAdvisor=Object.freeze({examine,order,comparison,rationale,expenses,compareStyles,dayRows,decorate,divesPerDay,diveDaysAvailable});
+  window.DiveTripAdvisor=Object.freeze({examine,order,comparison,rationale,expenses,compareStyles,routeComparison,dayRows,decorate,divesPerDay,diveDaysAvailable});
 })();

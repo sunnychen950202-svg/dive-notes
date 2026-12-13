@@ -67,9 +67,9 @@
       const dollars=x.quote.known>0?`已找到來源之費用 ${money(x.quote.known)}／人`:'尚未找到可核實價目';
       const budget=x.quote.gap>0?`依目前方案超支 ${money(x.quote.gap)}`:'尚有未查價費用，不能保證符合預算';
       const planned=`全程規劃與預留合計 ${money(x.quote.total)}／人（非報價）`;
-      return `<button type="button" class="trip-analysis-choice${isSelected?' is-selected':''}" data-trip-pick="${h(x.d.id)}" aria-pressed="${isSelected}"><span class="trip-analysis-topline">${i===0?'綜合條件優先考慮':'其他參考選項'} <span>${h(x.season)}</span></span><strong>${h(x.d.name)}</strong><span class="trip-analysis-sub">${h(x.d.subtitle||x.d.topo||'')}</span><span class="trip-analysis-detail">${h(line)}</span><span class="trip-analysis-detail">${h(dollars)}</span><span class="trip-analysis-detail">${h(planned)}</span><span class="trip-analysis-warning">${h(budget)}</span><span class="trip-analysis-link">${isSelected?'目前查看這個潛區':'選用並查看完整行程'} →</span></button>`;
+      return `<button type="button" class="trip-analysis-choice${isSelected?' is-selected':''}" data-trip-pick="${h(x.d.id)}" aria-pressed="${isSelected}"><span class="trip-analysis-topline">${i===0?'綜合條件優先考慮':'其他參考選項'} <span>${h(x.season)}</span></span><strong>${h(x.d.name)}</strong><span class="trip-analysis-sub">${h(x.d.subtitle||x.d.topo||'')}</span><span class="trip-analysis-detail">${h(line)}</span><span class="trip-analysis-detail">${h(dollars)}</span><span class="trip-analysis-detail">${h(planned)}</span><span class="trip-analysis-warning">${h(budget)}</span><span class="trip-analysis-link">${isSelected?'目前查看這個潛區':'選擇這裡，查看每日行程與費用'} →</span></button>`;
     }).join('');
-    return `<section class="trip-analysis-paper" aria-label="符合條件的潛區比較"><div class="trip-analysis-heading"><span class="kicker">WHY THESE PLACES · 推薦依據</span><h3>這幾個潛區，哪個比較適合你？</h3><p>依出發月份、證照、想看的景觀、公開價目完整度與每人預算排序。排名不是保證能訂到的價格或潛店空位；點擊即可切換規劃。</p></div><div class="trip-analysis-choices">${cards}</div></section>`;
+    return `<section class="trip-analysis-paper" aria-label="符合條件的潛區比較"><div class="trip-analysis-heading"><span class="kicker">WHY THESE PLACES · 推薦依據</span><h3>這幾個潛區，哪個比較適合你？</h3><p>依出發月份、證照、想看的景觀、公開價目完整度與每人預算排序。排名不是保證能訂到的價格或潛店空位；選擇一個適合的潛區後，再進入每日行程與費用規劃。</p></div><div class="trip-analysis-choices">${cards}</div></section>`;
   }
   function rationale(plan,d){
     const x=examine(plan,d);
@@ -129,8 +129,11 @@
         title='當日往返、行程確認';
         arr=['只有一天，不安排水肺潛水，以交通、入離境與簡單海岸觀景為主。','若需要潛水，請增加停留時間並確認潛店、交通及飛行前安全間隔。'];
       }else if(i===1){
-        title='抵達目的地、入住房間';
-        arr=[`去程交通：${window.DiveTransportRoutes?.build(plan,d)?.selected?.label||d.access||'先確認交通方式、船班與接駁。'}`,`轉乘順序：${(window.DiveTransportRoutes?.build(plan,d)?.selected?.segments||[]).map(x=>x.label).join(' → ')||'依實際班次確認'}`,'報到與確認：住宿位置、裝備、證照、潛店集合地點。','預留交通延誤、船班異動與補充體力的時間；不排水肺潛水。'];
+        title='出發、轉乘與入住';
+        const route=window.DiveTransportRoutes?.build(plan,d)?.selected;
+        const clean=x=>x.replace(/來回|往返/g,'').replace(/預留/g,'').trim();
+        const outbound=(route?.segments||[]).map((segment,k)=>`第${k+1}段：${clean(segment.label)}${segment.type==='published'?'（有公開一般票價）':segment.type==='allowance'?'（車資待核對）':'（班次及費用待查）'}`);
+        arr=[`建議路線：${route?.label||d.access||'依出發城市及目的地確認交通'}`,...(outbound.length?outbound:['尚未有可核對的逐段交通資料，請先確認轉乘位置。']),`抵達${d.name}，辦理住宿、潛店報到及裝備確認。`,'轉乘順序僅供規劃，尚未取得出發日期的確切車班／船班／航班，當天不安排水肺潛水。'];
       }else if(i===plan.days){
         title='退房、交通與返程';
         arr=['預留搭船／機場交通、辦理退房與行李整理時間。','不安排水肺潛水。','如要搭機，實際最後一次出水至起飛的間隔需至少 24 小時（保守規劃），並以潛水電腦及現場專業指示為準。'];
@@ -151,7 +154,7 @@
         arr=[`可安排 ${d.subtitle||'當地景點'} 周邊適合的陸上行程。`,'此日不另增收費 Fun Dive；可保留彈性因應海況與交通改期。'];
         if(plan.returnFlight==='no' && i===plan.days-1)arr.push('如返程陸路會經過高海拔山區，潛水後仍應注意高度暴露的風險。');
       }
-      rows.push(`<li class="trip-day-item"><span>DAY ${String(i).padStart(2,'0')}<small>${formatDay(date)}</small></span><div><strong>${h(title)}</strong>${details(arr)}</div></li>`);
+      rows.push(`<li class="trip-day-item"><span>DAY ${String(i).padStart(2,'0')}<small>${formatDay(date)}</small></span><details class="trip-day-accordion"${i===1?' open':''}><summary><strong>${h(title)}</strong><span class="trip-day-chevron" aria-hidden="true">⌄</span></summary>${details(arr)}</details></li>`);
     }
     return rows.join('');
   }
@@ -188,29 +191,50 @@
       (caution?'<ul class="trip-route-cautions">'+caution+'</ul>':'')+'</div>'+
       '<p class="trip-analysis-fineprint">票價來源已逐項附上；尚未查價的接駁／機票不能視為 0 元。高鐵不直達臺東；若選高鐵＋小飛機，仍須經其他鐵路或機場轉乘。</p></section>';
   }
-  function decorate(output,plan,candidates,selected){
+  function decorate(output,plan,candidates,selected,activeSection='days'){
     if(!output)return;
-    const comparisonCard=comparison(plan,candidates,selected);
     const summary=output.querySelector('.planner-trip-summary');
-    if(summary)summary.insertAdjacentHTML('afterend',compareStyles(plan,selected)+comparisonCard);
-    const chosenRationale=rationale(plan,selected);
+    if(summary)summary.insertAdjacentHTML('afterend',compareStyles(plan,selected));
     const budget=output.querySelector('#tripBudgetOutput');
     if(budget){
-      budget.insertAdjacentHTML('beforebegin',chosenRationale+routeComparison(plan,selected));
+      budget.insertAdjacentHTML('beforebegin',rationale(plan,selected)+routeComparison(plan,selected));
       budget.insertAdjacentHTML('afterend',expenses(plan,selected));
-    }else if(summary){summary.insertAdjacentHTML('afterend',chosenRationale);}
-    // The selected style owns one complete details panel. Switching tabs re-renders
-    // this panel with the corresponding route, budget and daily itinerary.
-    const tablist=output.querySelector('.trip-style-tab-section');
-    if(tablist){
-      const panel=document.createElement('div');
-      panel.className='trip-style-tab-panel';
-      panel.id='trip-style-panel';
-      panel.setAttribute('role','tabpanel');
-      panel.setAttribute('aria-labelledby','trip-style-tab-'+plan.style);
-      panel.tabIndex=0;
-      while(tablist.nextSibling)panel.appendChild(tablist.nextSibling);
-      tablist.after(panel);
+    }
+    output.querySelector('.planner-trip-matches')?.remove();
+    const stylebar=output.querySelector('.trip-style-tab-section');
+    const itinerary=output.querySelector('.planner-trip-itinerary');
+    const rationaleCard=output.querySelector('.trip-analysis-rationale');
+    const routeCard=output.querySelector('.trip-route-paper');
+    const expenseCard=output.querySelector('[aria-label="每人費用分配與總額核對"]');
+    if(!stylebar)return;
+    const sections=['days','budget','transport'];
+    const active=sections.includes(activeSection)?activeSection:'days';
+    const nav=document.createElement('div');
+    nav.className='trip-detail-navigation';
+    const tabs=[['days','每日行程'],['budget','費用安排'],['transport','交通方案']];
+    nav.innerHTML='<nav class="trip-detail-tabs" role="tablist" aria-label="選擇規劃內容">'+
+      tabs.map(([id,label])=>'<button type="button" class="trip-detail-tab'+(active===id?' is-selected':'')+'" role="tab" id="trip-detail-tab-'+id+'" aria-selected="'+(active===id)+'" aria-controls="trip-detail-panel-'+id+'" tabindex="'+(active===id?'0':'-1')+'" data-trip-detail-tab="'+id+'">'+label+'</button>').join('')+'</nav>'+
+      tabs.map(([id])=>'<section class="trip-detail-panel" id="trip-detail-panel-'+id+'" data-trip-detail-panel="'+id+'" role="tabpanel" aria-labelledby="trip-detail-tab-'+id+'" tabindex="0"'+(active===id?'':' hidden')+'></section>').join('');
+    stylebar.after(nav);
+    const dayPanel=nav.querySelector('[data-trip-detail-panel="days"]');
+    const budgetPanel=nav.querySelector('[data-trip-detail-panel="budget"]');
+    const transportPanel=nav.querySelector('[data-trip-detail-panel="transport"]');
+    if(itinerary)dayPanel.append(itinerary);
+    if(expenseCard)budgetPanel.append(expenseCard);
+    if(budget){
+      const itemized=document.createElement('details');
+      itemized.className='trip-budget-source-details';
+      itemized.innerHTML='<summary>查看逐項費用與公開價目來源</summary>';
+      itemized.append(budget);
+      budgetPanel.append(itemized);
+    }
+    if(routeCard)transportPanel.append(routeCard);
+    if(rationaleCard){
+      const why=document.createElement('details');
+      why.className='trip-detail-why';
+      why.innerHTML='<summary>為什麼推薦這個潛區？還有哪些需要注意？</summary>';
+      why.append(rationaleCard);
+      transportPanel.append(why);
     }
   }
   window.DiveTripAdvisor=Object.freeze({examine,order,comparison,rationale,expenses,compareStyles,routeComparison,dayRows,decorate,divesPerDay,diveDaysAvailable});

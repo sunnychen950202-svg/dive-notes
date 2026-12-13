@@ -788,3 +788,64 @@ body::after{opacity:.53}
   .trip-style-tab-price small {font-size: 9px;}
   .trip-style-tab-note {font-size: 10px;}
 }
+
+
+/* V2.2 progressive trip navigation — only the travel planning result. */
+.trip-drill-heading,.trip-drill-backbar,.trip-drill-edit,.trip-drill-unverified,
+.trip-detail-navigation,.trip-style-tab-section {position:relative;z-index:1}
+.trip-drill-heading{padding:6px 2px 9px}
+.trip-drill-heading h2{font:800 25px/1.4 var(--hand);color:#366d76;margin:9px 0 7px}
+.trip-drill-heading p{font:14px/1.75 var(--hand);color:#6c807d;margin:0}
+.trip-drill-edit,.trip-drill-backbar button{
+  border:0;background:transparent;color:#347b87;cursor:pointer;
+  padding:9px 7px;font:700 14px var(--hand);text-align:left
+}
+.trip-drill-edit:hover,.trip-drill-backbar button:hover{text-decoration:underline}
+.trip-drill-backbar{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:0 0 12px;margin:0 0 16px;border-bottom:1px solid rgba(116,159,156,.37)}
+.trip-drill-backbar span{font:12px var(--hand);color:#81918b}
+.trip-drill-unverified{padding:12px 14px;font:13px/1.8 var(--hand);color:#667d83}
+.trip-drill-unverified button{display:block;border:0;background:none;cursor:pointer;
+  font:700 13px var(--hand);color:#2f8292;padding:8px 0}
+.trip-detail-navigation{margin-top:13px}
+.trip-detail-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+  margin:10px 0 12px;padding:5px;border:1px solid rgba(102,157,162,.24);
+  border-radius:14px;background:rgba(232,243,239,.57)}
+.trip-detail-tab{border:0;min-width:0;border-radius:10px;background:transparent;
+  padding:13px 8px;color:#5d7f86;cursor:pointer;font:700 15px/1.4 var(--hand)}
+.trip-detail-tab:hover{background:rgba(255,255,249,.7)}
+.trip-detail-tab[aria-selected="true"]{color:#246b79;background:rgba(255,254,247,.96);
+  box-shadow:0 2px 9px rgba(70,116,124,.12)}
+.trip-detail-tab:focus-visible{outline:2px solid #2d8393;outline-offset:-2px}
+.trip-detail-panel{min-width:0;animation:trip-enter .18s ease-out}
+.trip-detail-panel[hidden]{display:none!important}
+@keyframes trip-enter{from{opacity:.55;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+.trip-detail-panel .planner-trip-itinerary{margin:0}
+.trip-budget-source-details,.trip-detail-why{margin:13px 0 20px}
+.trip-budget-source-details>summary,.trip-detail-why>summary{
+  list-style:none;cursor:pointer;border-bottom:1px solid rgba(108,152,156,.34);
+  padding:12px 8px;font:700 14px/1.7 var(--hand);color:#356f7c}
+.trip-budget-source-details>summary::-webkit-details-marker,.trip-detail-why>summary::-webkit-details-marker{display:none}
+.trip-budget-source-details>summary::after,.trip-detail-why>summary::after{content:"⌄";float:right;transition:transform .15s}
+.trip-budget-source-details[open]>summary::after,.trip-detail-why[open]>summary::after{transform:rotate(180deg)}
+.trip-detail-why .trip-analysis-paper{margin:12px 0}
+.trip-budget-source-details .planner-budget-result{margin:12px 0}
+.planner-trip-itinerary .atlas-trip-list .trip-day-item{grid-template-columns:70px minmax(0,1fr)}
+.trip-day-accordion{min-width:0}
+.trip-day-accordion>summary{cursor:pointer;list-style:none;display:flex;align-items:center;
+  justify-content:space-between;gap:12px;padding:2px 2px 7px;color:#416f77}
+.trip-day-accordion>summary::-webkit-details-marker{display:none}
+.trip-day-accordion>summary strong{font:700 16px/1.55 var(--hand)}
+.trip-day-chevron{font:20px var(--hand);color:#5593a0;transform-origin:center;transition:transform .16s}
+.trip-day-accordion[open] .trip-day-chevron{transform:rotate(180deg)}
+.trip-day-accordion .trip-day-points{margin:7px 0 5px;padding-left:18px}
+@media(max-width:600px){
+  .trip-drill-heading h2{font-size:21px}
+  .trip-drill-backbar{align-items:flex-start}
+  .trip-drill-backbar span{font-size:11px;text-align:right}
+  .trip-detail-tabs{gap:3px;padding:4px}
+  .trip-detail-tab{font-size:13px;padding:12px 4px}
+  .planner-trip-itinerary .atlas-trip-list .trip-day-item{grid-template-columns:55px minmax(0,1fr);gap:9px}
+  .trip-day-accordion>summary strong{font-size:14px}
+  .trip-day-accordion .trip-day-points{font-size:12px}
+}

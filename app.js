@@ -93,8 +93,23 @@
     ];
     $('#statsGrid').innerHTML = items.map(i=>`<div class="stat-card"><span class="stat-icon">${icon(i.symbol)}</span><div><div class="stat-label">${i.label}</div><div class="stat-number">${i.value}<small>${i.unit}</small></div></div></div>`).join('');
   }
+  function renderHomeSavedTrips(){
+    const root=$('#homeSavedTrips');
+    if(!root)return;
+    const saved=window.DiveSavedTrips?.load?.()||[];
+    const list=saved.slice(0,3);
+    root.innerHTML=list.length
+      ? '<div class="home-saved-count">目前保存 '+saved.length+' 份旅程</div>'+
+        list.map(item=>'<article class="home-saved-card"><div class="home-saved-card-copy"><strong>'+esc(item.title)+'</strong>'+
+          '<small>'+esc(item.plan.start)+' ～ '+esc(item.plan.end)+' · 每人預算 NT$ '+fmt(item.plan.budget)+'</small></div>'+
+          '<button type="button" class="home-saved-continue" data-home-saved-trip="'+esc(item.id)+'" aria-label="繼續規劃 '+esc(item.title)+'">'+icon('arrow')+'<span>繼續</span></button></article>').join('')+
+        '<button type="button" class="home-saved-all" data-open-saved-plans>查看全部已儲存旅程 '+icon('arrow')+'</button>'
+      : '<p class="home-saved-empty">還沒有儲存的旅行規劃。完成一趟潛旅後按「儲存這趟旅程」，就能從首頁繼續安排。</p>'+
+        '<button type="button" class="home-saved-all" data-open-saved-plans>開始規劃第一趟旅行 '+icon('arrow')+'</button>';
+  }
   function renderHome() {
     const list = sortedRecords().slice(0,3);
+    renderHomeSavedTrips();
     $('#homeLogs').innerHTML = list.length ? list.map(r=>`<article class="recent-card"><div class="recent-thumb">${useCover(r)}</div><div class="recent-info"><div class="recent-date">${esc(dateLabel(r.date))}</div><h3 class="recent-title">${esc(r.site)}</h3><div class="recent-meta"><span>${icon('pin')}${esc(r.region||'未填地區')}</span><span>${icon('depth')}${r.depth===null?'—':esc(r.depth)+'m'}</span></div></div><button type="button" class="circle-arrow" data-detail="${esc(r.id)}" aria-label="查看 ${esc(r.site)} 的日誌">${icon('arrow')}</button></article>`).join('') : `<div class="empty-state"><div class="empty-icon">${icon('book')}</div><h3>你的第一篇海洋日記，從這裡開始</h3><p>記錄一次潛水，讓故事有個可以回來的地方。</p><button type="button" class="btn btn-primary" data-action="new">${icon('plus')} 開始記錄</button></div>`;
   }
   function renderDiary() {
@@ -114,6 +129,7 @@
     // Diary keeps its own single prominent new-entry button.
     const headerNew=$('.header-actions [data-action="new"]');
     if(headerNew)headerNew.hidden=target!=='home';
+    if(target==='home')renderHomeSavedTrips();
     if(target==='planner' && window.DivePlanner) window.DivePlanner.render();
     $$('.view').forEach(el => el.hidden = el.id!==`view-${target}`);
     $$('[data-view]').forEach(el=>{el.classList.toggle('is-active',el.dataset.view===target);if(el.classList.contains('nav-link')||el.closest('.mobile-bottom-nav')){if(el.dataset.view===target)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');}});
@@ -296,6 +312,21 @@
   async function importJson(file){if(!file)return;try{if(file.size>18*1024*1024)throw Error('File too large');const parsed=JSON.parse(await file.text());const list=Array.isArray(parsed)?parsed:parsed.records;if(!Array.isArray(list)||list.length>2000)throw Error('Invalid backup');if(!list.every(isRecord))throw Error('Invalid record');const incoming=list.filter(r=>r.sample!==true).map(cleanRecord);if(!confirm(`準備匯入 ${incoming.length} 篇日誌，將與現有的 ${records.length} 篇合併；同 ID 紀錄會更新。是否繼續？`))return;const map=new Map(records.map(r=>[r.id,r]));for(const r of incoming)map.set(r.id,r);if(saveRecords([...map.values()])){navigate('diary');toast(`已匯入 ${incoming.length} 篇日誌。`);}}catch(e){console.error(e);toast('無法匯入：檔案格式錯誤或檔案過大。');}finally{$('#importFile').value='';}}
   function bind(){
     document.addEventListener('click',e=>{
+      const savedTrip=e.target.closest('[data-home-saved-trip]');
+      if(savedTrip){
+        e.preventDefault();
+        const id=savedTrip.dataset.homeSavedTrip;
+        if(!(window.DiveSavedTrips?.load?.()||[]).some(t=>t.id===id))return;
+        navigate('planner');
+        window.DivePlanner?.openSavedTrip?.(id);
+        return;
+      }
+      if(e.target.closest('[data-open-saved-plans]')){
+        e.preventDefault();
+        navigate('planner');
+        window.DivePlanner?.openSavedTrips?.();
+        return;
+      }
       const nav=e.target.closest('[data-view]');if(nav){e.preventDefault();navigate(nav.dataset.view);return;}
       const link=e.target.closest('[data-link]');if(link){e.preventDefault();navigate(link.dataset.link);return;}
       if(e.target.closest('[data-action="new"]')){openEditor();return;}

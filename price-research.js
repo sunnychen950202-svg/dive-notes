@@ -123,7 +123,7 @@
    const maxDiveDays=Math.max(0,days-(plan.returnFlight==='no'?2:3));
    // If the return mode is not confirmed, keep the conservative preflight rest day.
    const pace=Math.max(1,Math.min(3,Number(plan.pace)||2));
-   const targetDives=plan.cert==='none'?0:Math.min(maxDiveDays*pace,style==='value'?4:style==='balanced'?6:8);
+   const targetDives=plan.cert==='none'?0:Math.min(maxDiveDays*pace,style==='value'?8:style==='balanced'?6:8);
    const dive=pick(p?.dives,style);
    const luxuryDiveFallback=style==='luxury'&&!p?.dives?.luxury&&!!dive;
    const luxuryStayFallback=style==='luxury'&&!p?.stays?.luxury&&!!stay;
@@ -180,7 +180,7 @@
    const x=estimate(plan,d),unknown= !x.hasQuotes;
    const modeLabel={value:'高 CP 值',balanced:'均衡舒適',luxury:'舒適奢華'}[x.style];
    const message=x.gap>0?`保留潛水活動後，初步配置每人超出預算 ${nt(x.gap)}，不可當作已可負擔。`:x.provisionalDives>0?'已暫排潛水日，但潛店費用未報價，無法確認預算足夠。':'已按每人總預算提出費用分配，但未完成即時訂位與所有報價驗證。';
-   const list=x.list.map(item=>`<div class="verified-budget-row"><span><strong>${esc(item.label)}</strong><small>${esc(item.detail)}</small>${item.source?`<a target="_blank" rel="noopener noreferrer" href="${esc(item.source)}">查看店家價目與條件</a>`:''}</span><span class="verified-budget-amount"><b>${item.type==='unquoted'?'待查價':item.type==='none'?'未安排':nt(item.value)}</b><small>${item.type==='published'?'公開價目換算'+(item.original?' · '+esc(item.original):''):item.type==='unquoted'?'未取得潛店報價，未計入合計':item.type==='none'?'未安排（詳見原因）':item.type==='reserve'?'尚未支出':'建議預留額度'}</small></span></div>`).join('');
+   const list=x.list.map(item=>`<div class="verified-budget-row"><span><strong>${esc(item.label)}</strong><small>${esc(item.detail)}${item.extra?' · '+esc(item.extra):''}</small>${item.source?`<a target="_blank" rel="noopener noreferrer" href="${esc(item.source)}">查看店家價目與條件</a>`:''}</span><span class="verified-budget-amount"><b>${item.type==='unquoted'?'待查價':item.type==='none'?'未安排':nt(item.value)}</b><small>${item.type==='published'?'公開價目換算'+(item.original?' · '+esc(item.original):''):item.type==='unquoted'?'未取得潛店報價，未計入合計':item.type==='none'?'未安排（詳見原因）':item.type==='reserve'?'尚未支出':'建議預留額度'}</small></span></div>`).join('');
    return `<section class="verified-budget-box" aria-label="已查資料與每人旅費分配"><div class="verified-budget-top"><small>RESEARCH-BASED BUDGET · ${esc(modeLabel)}</small><h4>${esc(d?.name||plan.place||'指定潛區')} — 每人預算如何使用</h4><p>${esc(message)}</p></div>
       <div class="verified-budget-figures"><span>每人預算 <strong>${nt(x.budget)}</strong></span><span>規劃分配合計 <strong>${nt(x.total)}</strong></span><span>${x.remaining>=0?'待保留餘額':'目前缺口'} <strong>${x.remaining>=0?nt(x.remaining):nt(-x.remaining)}</strong></span><span>潛水活動參考費 <strong>${x.divingCost>0?nt(x.divingCost):x.provisionalDives>0?'待查價':'未安排'}</strong></span><span>其中查得的項目參考小計 <strong>${nt(x.known)}</strong></span></div>
       <div class="verified-budget-lines">${list}</div><p class="verified-budget-note">${x.plannedDives>0?x.plannedDives+' 支 Fun Dive 已列入預算':x.provisionalDives>0?x.provisionalDives+' 支 Fun Dive 暫定、費用待查':'未安排 Fun Dive'}；住宿 ${x.nights} 晚。房間依人數分攤，部分潛店費用另須裝備、保險或交通。價格來源查核：${x.sourceDate}。${unknown?'此地尚無足夠的已查價目，以下各項非實際報價。':''}</p>

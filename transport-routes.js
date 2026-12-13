@@ -28,7 +28,7 @@
  const hsrStations=['taipei','taoyuan','hsinchu','taichung','tainan','kaohsiung'];
  const hsrFare={zuoying:{taipei:1490,taoyuan:1330,hsinchu:1200,taichung:790,tainan:140,kaohsiung:0},chiayi:{taipei:1080,taoyuan:920,hsinchu:790,taichung:380,tainan:280,kaohsiung:410}};
  const published=(label,value,source,detail)=>({label,value,source,detail,type:'published'});
- const allowance=(label,value,detail)=>({label,value,detail,type:'allowance'});
+ const allowance=(label,value,detail,source='')=>({label,value,detail,source,type:'allowance'});
  const unquoted=(label,detail,source='')=>({label,value:0,detail,source,type:'unquoted'});
  const roundTripRail=(table,origin,toName)=>table[origin]?
    (table[origin][0]===0?[]:[published(`${cities[origin]}－${toName}臺鐵來回`,table[origin][0]*2,table[origin][1],`一般自強號全票單程 NT$${table[origin][0]} × 2；時刻與座位未查`)]):
@@ -114,21 +114,46 @@
         ...base.filter(x=>x.type==='published'),allowance('往返舒適接駁預留',origin==='taipei'?1800:3200,'依人數及距離預留，未詢得接駁公司實際報價')],
         {transfers:1,brief:'少轉車、適合攜帶重裝備；接駁價仍待查'} )];
  }
- function abroad(origin,plan){
-   const airport=origin==='taoyuan'?'桃園國際機場':origin==='taichung'?'桃園／臺中國際機場（依實際航線）':origin==='kaohsiung'?'高雄／桃園機場（依航線）':'台灣出發機場（視出發地）';
-   const econ=route('abroad-economy','經濟艙＋大眾運輸接駁','economy',[
-      unquoted(`${airport}－目的地來回機票`,'必須依旅行日期與實際轉機路線查詢，不能用預算比例當作機票報價',SOURCES.googleFlights),
-      allowance('當地機場－潛區往返接駁預留',1600,'示範額度，須確認實際接駁車／渡輪／船宿交通')],
-      {transfers:2,brief:'優先比較一般經濟艙、轉機與共乘／接駁方案，沒有即時航班空位'});
-   const comfort=route('abroad-comfort','較少轉機航班＋舒適接駁','comfort',[
-      unquoted(`${airport}－目的地舒適航班`,'優先搜尋較少轉機與行李條件較適合的航班；未取得可訂票價',SOURCES.googleFlights),
-      allowance('機場－潛區較舒適接駁預留',3400,'依人數與行李預留，非已查得的包車價格')],
-      {transfers:1,brief:'優先較少轉機、較佳轉乘時間與裝備行李安排；無法保證航班'});
-   return [econ,comfort];
- }
+ const airData={"raja":["SOQ","索龍",27000,39000,58000,"https://www.trip.com/flights/taipei-to-sorong/airfares-tpe-soq/","曾見台北－索龍來回約 US$819 起，通常需轉機",false],"komodo":["LBJ","拉布安巴焦",17000,28000,43000,"https://www.expedia.com/lp/flights/tpe/lbj/taipei-to-labuan-bajo","曾見台北－LBJ 來回 US$470 起，需核對實際轉機",false],"tulamben":["DPS","峇里島登巴薩",9000,16000,28000,"https://www.expedia.com.tw/en/lp/flights/tpe/dps/taipei-to-denpasar","曾見台北－峇里島來回 NT$6,886 起",false],"sipadan":["TWU","斗湖",14000,21000,34000,"https://www.expedia.com.tw/en/lp/flights/tpe/twu/taipei-to-tawau","曾見台北－斗湖來回 NT$12,692 起；到仙本那另需接駁",false],"tubbataha":["PPS","公主港",14000,22000,34000,"https://flights.philippineairlines.com/en-tw/flights-from-taipei-to-puerto-princesa-city","曾見台北－公主港來回 NT$12,575 起，船宿費不含",false],"moalboal":["CEB","宿霧",9000,14500,25000,"https://flights.china-airlines.com/en-tw/flights-from-taipei-to-cebu","中華航空曾刊出台北－宿霧來回 NT$8,571 起",false],"palau":["ROR","帛琉柯羅",18000,25000,37000,"https://flights.china-airlines.com/en-tw/flights-from-taipei-to-koror-palau","中華航空曾刊出台北－帛琉來回 NT$15,938 起",false],"ari":["MLE","馬列",21500,32000,53000,"https://www.expedia.com.tw/en/lp/flights/tpe/mle/taipei-to-male","曾見台北－馬列來回 NT$19,847 起；水上飛機另計",false],"gbr":["CNS","凱恩斯",31000,45000,70000,"https://www.google.com/travel/flights/flights-from-taipei-city-to-cairns.html","Google Flights 曾見台北－凱恩斯來回約 US$932 起",false],"ningaloo":["LEA","里爾蒙斯",44000,68000,98000,"https://www.google.com/travel/flights","澳洲偏遠機場情境預留，未找到完整路線可信票價",true],"ras":["SSH","沙姆沙伊赫",34000,50000,76000,"https://tw.trip.com/flights/taipei-to-sharm-el-sheikh/airfares-tpe-ssh/","曾見台北－沙姆沙伊赫來回 NT$31,730 起",false],"thistlegorm":["SSH","沙姆沙伊赫",34000,50000,76000,"https://tw.trip.com/flights/taipei-to-sharm-el-sheikh/airfares-tpe-ssh/","曾見台北－沙姆沙伊赫來回 NT$31,730 起",false],"galapagos":["UIO","基多",67000,93000,145000,"https://www.expedia.com.tw/lp/flights/tpe/uio/taipei-to-quito?flightType=roundtrip","曾見台北－基多來回 NT$55,245 起；群島國內線另計",false],"cocos":["SJO","哥斯大黎加聖荷西",57000,83000,134000,"https://www.google.com/travel/flights","哥斯大黎加遠距航程情境額度；未查得完整票價",true],"socorro":["SJD","聖荷西德爾卡波",50000,75000,120000,"https://www.google.com/travel/flights","墨西哥遠距航程情境額度；未查得完整票價",true],"bonaire":["BON","博內爾",68000,101000,155000,"https://www.google.com/travel/flights","加勒比海偏遠機場情境額度；未查得完整票價",true],"bluehole":["BZE","貝里斯市",56000,83000,130000,"https://www.google.com/travel/flights","中美洲遠距航程情境額度；未查得完整票價",true],"cenotes":["CUN","坎昆",53000,76000,118000,"https://tw.trip.com/flights/airport-tpe-cun/","曾見台北－坎昆來回 NT$50,492 起，圖盧姆交通另計",false],"chuuk":["TKK","楚克",44000,70000,113000,"https://www.google.com/travel/flights","太平洋島際航程情境額度；航班班期須查證",true],"silfra":["KEF","凱夫拉維克",34000,49000,79000,"https://flights.china-airlines.com/en-tw/flights-from-taipei-to-reykjavik","中華航空曾列台北－雷克雅維克來回 NT$48,127 起",false]};
+ const airportTransfer={"unknown":0,"taipei":500,"taoyuan":350,"hsinchu":800,"taichung":1500,"tainan":2300,"kaohsiung":2900,"hualien":2300,"taitung":3400,"other":0};
+ function abroad(origin,plan,d){
+ const [code,city,low,mid,high,source,reference,scenario]=airData[d?.id]||["?","入境機場待確認",35000,50000,85000,SOURCES.googleFlights,"航線尚未確認，暫定參考額度",true];
+ const title=cities[origin]||"其他城市";
+ const local=(origin==="unknown"||origin==="other")?
+  [unquoted("出發城市－台灣機場接駁待查價","未提供具體城市，不等於接駁免費")]:
+  [allowance(`${title}－桃園機場往返接駁預留`,airportTransfer[origin]||350,"依城市預留的交通額度；非實際交通報價")];
+ const fare=type=>type==="value"?low:type==="luxury"?high:mid;
+ const flight=type=>({...allowance(`國際來回機票｜桃園 TPE ↔ ${city}（${code}）`,
+  fare(type),`${reference}；單人來回機票參考預算（2026/12/13），尚未查詢使用者指定日期的航班、行李和轉機價格`,source),
+  mode:"air",category:"airfare",gateway:code});
+ const airportTransferLocal=type=>allowance(`機場－${d?.name||"潛區"}往返接駁預留`,
+  scenario?(type==="value"?4500:type==="luxury"?12500:7500):
+   type==="value"?1800:type==="luxury"?6800:3500,
+  "往返地面接駁／渡輪分配額度，非已確認可訂報價");
+ const extra=[];
+ if(d?.id==="galapagos")extra.push(allowance("基多－加拉巴哥群島國內線來回預留",13000,"TPE－UIO 僅計至基多，後續 GPS／SCY 國內線另外核價"));
+ if(["cocos","socorro","tubbataha","galapagos","chuuk","raja"].includes(d?.id))
+  extra.push(unquoted("船宿／保護區／特殊轉運費待查","偏遠潛區的額外船宿或許可費尚未完整報價，不應視為免費"));
+ return [
+  ["abroad-economy","經濟艙＋大眾運輸","economy","value"],
+  ["abroad-comfort","較舒適航班＋接駁","comfort",plan.style==="luxury"?"luxury":"balanced"]
+ ].map(([id,label,kind,tier])=>{
+  const air=flight(tier);
+  return route(id,`桃園機場 ↔ ${city}｜${label}`,kind,
+    [...local,air,...extra,airportTransferLocal(tier)],{
+    transfers:kind==="economy"?3:2,
+    brief:`TPE ↔ ${code} 來回機票預留 NT$ ${fare(tier).toLocaleString("zh-TW")}／人，須另查實際日期及行李`,
+    limitations:["來回機票金額僅為市場參考或情境額度，非指定日期報價",
+      "尚須核對轉機、潛水裝備托運與入境機場至潛區的交通",
+      ...(scenario?["此路線缺乏完整公開價格範例，估算的不確定性較大"]:[])],
+    gateway:code,airport:city,airfare:air.value,airfareSource:source,
+    sourceConfidence:scenario?"scenario":"route-reference"
+  });
+ });
+}
  function build(plan,d){
    const origin=plan.origin||'unknown',id=d?.id||'';
-   let routes=plan.scope==='abroad' ? abroad(origin,plan) :
+   let routes=plan.scope==='abroad' ? abroad(origin,plan,d) :
      ['tw-green','tw-lanyu'].includes(id)?eastIsland(origin,id):
      ['tw-liuqiu','tw-kenting'].includes(id)?southIsland(origin,id):
      id==='tw-penghu'?penghu(origin):

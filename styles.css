@@ -897,3 +897,50 @@ body::after{opacity:.53}
 }
 
 .trip-next-step-hint{margin:20px 0 10px;padding:11px 13px;border-left:3px solid #85bdbc;background:rgba(229,244,239,.45);color:#456f78;font:13px/1.7 var(--hand);border-radius:4px 9px 9px 4px}
+
+
+/* Dive Notes V2.6: diary entry moved to records; saved itineraries visible on home. */
+.home-saved-trips{
+  padding:21px 22px 19px; border:1px solid rgba(191,165,118,.56);
+  background:linear-gradient(145deg,rgba(253,249,235,.96),rgba(230,245,240,.84));
+  box-shadow:0 8px 21px rgba(102,91,57,.08);border-radius:21px;min-width:0;
+}
+.home-saved-heading .kicker{font-family:var(--hand);font-size:11px;letter-spacing:.08em;color:#789896}
+.home-saved-heading h3{margin:8px 0 5px;font:700 clamp(20px,2.1vw,27px)/1.45 var(--hand);color:#5f594a}
+.home-saved-heading p{margin:0 0 15px;color:#7a8579;font:13px/1.7 var(--hand)}
+.home-saved-list{display:grid;gap:10px;min-width:0}
+.home-saved-count{font:12px/1.4 var(--hand);color:#66868a}
+.home-saved-card{min-width:0;display:flex;align-items:center;justify-content:space-between;gap:9px;
+  border:1px solid rgba(173,198,183,.63);background:rgba(255,254,248,.80);border-radius:12px;padding:11px 10px 11px 13px}
+.home-saved-card-copy{min-width:0;display:grid;gap:4px}
+.home-saved-card-copy strong{color:#386e76;font:700 14px/1.45 var(--hand);overflow-wrap:anywhere}
+.home-saved-card-copy small{font:11px/1.6 var(--hand);color:#778984;overflow-wrap:anywhere}
+.home-saved-continue{flex-shrink:0;min-width:52px;min-height:44px;border:0;border-radius:11px;
+  cursor:pointer;background:rgba(213,238,236,.86);color:#2b7581;padding:6px 8px;display:grid;justify-items:center;
+  gap:0;font:700 11px var(--hand)}
+.home-saved-continue svg{width:17px;height:17px}
+.home-saved-continue:hover,.home-saved-continue:focus-visible{background:#bddfdf;outline-color:#428c95}
+.home-saved-all{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;
+  padding:10px 4px 3px;border:0;background:transparent;color:#397b83;font:700 13px/1.4 var(--hand)}
+.home-saved-all svg{width:17px;height:17px}
+.home-saved-empty{color:#74877c;font:13px/1.85 var(--hand);margin:5px 0}
+.diary-header-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,430px);
+  gap:24px;align-items:stretch;margin:40px 0 28px}
+.diary-header-layout .page-heading{margin:0;align-self:center;min-width:0}
+.diary-header-layout .page-heading p{max-width:460px}
+.diary-journal-entry{min-width:0;min-height:285px;padding:22px 27px}
+.diary-journal-entry .journal-paper-lines{min-height:78px;padding:6px 4px 9px}
+.diary-journal-entry .journal-paper-lines span{line-height:2.5}
+.diary-journal-entry h3{font-size:clamp(21px,2vw,27px);margin:7px 0 11px}
+.diary-journal-entry .note-link{font-size:16px;min-height:42px}
+@media(max-width:760px){
+  .diary-header-layout{grid-template-columns:1fr;gap:15px;margin:26px 0 20px}
+  .diary-journal-entry{min-height:240px;max-width:none}
+  .home-saved-trips{padding:17px}
+}
+@media(max-width:420px){
+  .home-saved-card{padding:10px}
+  .home-saved-card-copy strong{font-size:13px}
+  .home-saved-card-copy small{font-size:11px}
+  .diary-journal-entry{padding:18px 21px;min-height:235px}
+}

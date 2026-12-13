@@ -289,7 +289,12 @@
   function renderTrip(){
     const out=$('#tripPlanOutput');if(!tripDraft){out.hidden=true;return;}
     out.hidden=false;
-    const plan=tripDraft,candidates=sortedForTrip(plan).slice(0,4);
+    const plan=tripDraft,ranked=sortedForTrip(plan),candidates=ranked.slice(0,4);
+    // Preserve a destination the user intentionally selected when the style changes.
+    if(chosenTripId && ranked.some(x=>x.d.id===chosenTripId) && !candidates.some(x=>x.d.id===chosenTripId)){
+      const selection=ranked.find(x=>x.d.id===chosenTripId);
+      if(candidates.length>=4)candidates[3]=selection;else candidates.push(selection);
+    }
     if(!chosenTripId||!candidates.some(x=>x.d.id===chosenTripId))chosenTripId=candidates[0]?.d.id||null;
     const chosen=find(chosenTripId);
     plan.costs=costsFromForm(chosen,plan);
@@ -353,6 +358,15 @@
     ['#tripPeople','#tripBudget','#tripStart','#tripEnd','#tripPlace','#tripCert','#tripStyle','#tripOrigin','#tripEquipment','#tripPace','#tripReturnFlight'].forEach(id=>$(id).addEventListener('input',budgetPreview));
     populatePlaces();tripPlaceControls();budgetPreview();
     $('#tripPlanOutput').addEventListener('click',event=>{
+      const styleChoice=event.target.closest('[data-trip-choose-style]');
+      if(styleChoice){
+        const style=styleChoice.dataset.tripChooseStyle;
+        if(!['value','balanced','luxury'].includes(style))return;
+        $('#tripStyle').value=style;
+        tripDraft.style=style;
+        renderTrip();
+        return;
+      }
       const pick=event.target.closest('[data-trip-pick]');if(pick){chosenTripId=pick.dataset.tripPick;renderTrip();return;}
       const detail=event.target.closest('[data-atlas-open]');if(detail){showDetail(detail.dataset.atlasOpen);return;}
       if(event.target.closest('#tripAdjustBudget')){$('#tripBudget').scrollIntoView({behavior:'smooth',block:'center'});$('#tripBudget').focus({preventScroll:true});return;}

@@ -22,7 +22,7 @@
     const isOpen=d.open?.includes(plan.month);
     const season=isPeak?'推薦季節':isOpen?'可考慮月份':'非主要推薦月份';
     const matches=plan.interest==='all'||d.types?.includes(plan.interest);
-    const qualified=plan.cert==='aow'||d.level===1;
+    const qualified=plan.cert==='aow'||(plan.cert==='ow'&&d.level===1);
     const quoted=quote.known>0;
     const diveCount=quote.plannedDives||quote.provisionalDives||0;
     const aff=quote.gap>0?'over':quoted&&quote.missing.length===0?'ok':'unknown';
@@ -37,12 +37,14 @@
     rank+=quote.gap>0?-42:costWithin?8:0;
     if(d.days && plan.days<d.days)rank-=8;
     if(quote.roomMissing)rank-=6;
+    if(d.days&&plan.days<d.days)rank-=Math.min(32,(d.days-plan.days)*8);
     if(plan.scope==='abroad'&&!quoted)rank-=15;
     const coverage=quoted ? (quote.roomMissing?'部分潛店公開價目':'具公開價目參考') : '大部分費用待查';
     const reasons=[];
     reasons.push(isPeak?'出發月份符合這個潛區的主要推薦季節。':isOpen?'這個月份通常仍有活動選項，但不屬主要推薦季節。':'目前月份不在主要推薦季節，海象與營運安排尤其需要確認。');
     if(plan.interest!=='all')reasons.push(matches?`符合你想看的「${topics[plan.interest]||plan.interest}」。`:`此地不是以「${topics[plan.interest]||plan.interest}」為主要特色。`);
-    reasons.push(qualified?'證照級別符合初步參考條件，實際潛點仍需潛店評估。':'目前證照可能不符合該地進階潛點的建議經驗要求。');
+    if(d.days&&plan.days<d.days)reasons.push(`此潛區原則上建議至少 ${d.days} 天，你設定 ${plan.days} 天，轉乘與休息可能不足。`);
+    reasons.push(plan.cert==='none'?'你還沒有水肺證照；僅推薦觀賞／浮潛及向合格潛店洽詢體驗活動，不代表具 Fun Dive 資格。':qualified?'初步證照分類相符，但須另外確認潛數、特殊訓練與海況。':'現有證照級別未達這個潛區的初步經驗建議，須另找較合適的潛點或完成訓練。');
     if(quote.plannedDives>0)reasons.push(`依公開潛店價目，暫排 ${quote.plannedDives} 支 Fun Dive，活動費 ${money(quote.divingCost)}／人${plan.equipment==='rent'?'（租裝備另計）':''}。`);
     else if(quote.provisionalDives>0)reasons.push(`可先暫列 ${quote.provisionalDives} 支 Fun Dive，但尚無適用價目，不能確認成本。`);
     else reasons.push(plan.cert==='none'?'未持證照，不能直接安排 Fun Dive；可另詢體驗潛水。':!isOpen?'目前月份不在常見營運期，因此先不安排 Fun Dive。':!qualified?'進階潛點尚不符合目前證照條件，先不安排 Fun Dive。':'目前旅行天數不足，無法安全安排付費 Fun Dive。');
@@ -60,17 +62,33 @@
   function order(plan,list){return list.map(x=>examine(plan,x.d||x)).sort((a,b)=>b.rank-a.rank||String(a.d.name).localeCompare(String(b.d.name),'zh-Hant'));}
   function comparison(plan,candidates,selected){
     const items=order(plan,candidates).slice(0,4);
-    if(!items.length)return '<section class="trip-analysis-paper"><h3>目前沒有可比較的潛區</h3><p>請重新選擇範圍、證照或目的地。指定但未收錄的地點不會套用其他潛區價格。</p></section>';
+    if(!items.length)return '<section class="trip-analysis-paper"><h3>目前沒有可比較的潛區</h3><p>可調整出發月份、資格或目的地；目前不會自動安排不合資格的水肺潛水。</p></section>';
     const cards=items.map((x,i)=>{
-      const isSelected=x.d.id===selected?.id;
-      const line=x.quote.plannedDives?`${x.quote.plannedDives} 支 Fun Dive · 活動費 ${money(x.quote.divingCost)}`:x.quote.provisionalDives?`${x.quote.provisionalDives} 支 Fun Dive（待查價）`:'目前無付費潛水安排';
-      const dollars=x.quote.known>0?`已找到來源之費用 ${money(x.quote.known)}／人`:'尚未找到可核實價目';
-      const budget=x.quote.gap>0?`依目前方案超支 ${money(x.quote.gap)}`:'尚有未查價費用，不能保證符合預算';
-      const planned=`全程規劃與預留合計 ${money(x.quote.total)}／人（非報價）`;
-      const flightNote=plan.scope==='abroad'&&x.quote.airfare>0?`含國際來回機票預留 ${money(x.quote.airfare)}／人（非即時票價）`:'';
-      return `<button type="button" class="trip-analysis-choice${isSelected?' is-selected':''}" data-trip-pick="${h(x.d.id)}" aria-pressed="${isSelected}"><span class="trip-analysis-topline">${i===0?'綜合條件優先考慮':'其他參考選項'} <span>${h(x.season)}</span></span><strong>${h(x.d.name)}</strong><span class="trip-analysis-sub">${h(x.d.subtitle||x.d.topo||'')}</span><span class="trip-analysis-detail">${h(line)}</span><span class="trip-analysis-detail">${h(dollars)}</span><span class="trip-analysis-detail">${h(planned)}</span>${flightNote?`<span class="trip-analysis-detail">${h(flightNote)}</span>`:''}<span class="trip-analysis-warning">${h(budget)}</span><span class="trip-analysis-link">${isSelected?'目前查看這個潛區':'選擇這裡，查看每日行程與費用'} →</span></button>`;
+      const chosen=x.d.id===selected?.id;
+      const dive=x.quote.plannedDives>0?x.quote.plannedDives+' 支 Fun Dive':
+        x.quote.provisionalDives>0?x.quote.provisionalDives+' 支潛水（費用待查）':
+        plan.cert==='none'?'未持證照：不安排 Fun Dive':'暫無可排的 Fun Dive';
+      const estimate='參考額度 '+money(x.quote.total)+'／人';
+      const season=x.d.peak.includes(plan.month)?'主要推薦月份':
+        x.d.open.includes(plan.month)?'可安排月份，需查海況':'非主要營運季';
+      const matched=plan.interest==='all'?'水下特色：'+x.d.types.slice(0,2).map(t=>topics[t]||t).join('、'):
+        x.matched?'符合偏好：'+(topics[plan.interest]||plan.interest):'特色與偏好不同';
+      const warnings=x.quote.gap>0?'超出每人預算 '+money(x.quote.gap):
+        x.quote.known>0?'有部分公開價目；其餘待查':'缺少完整潛店與住宿報價';
+      const duration=x.d.days>plan.days?'建議停留 '+x.d.days+' 天，現有天數較短':'交通與海況仍須確認';
+      return '<button type="button" class="trip-analysis-choice trip-compact-choice'+(chosen?' is-selected':'')+'" data-trip-pick="'+h(x.d.id)+'" aria-pressed="'+chosen+'">'+
+        '<span class="trip-analysis-topline">'+(i===0?'優先推薦':'參考目的地 '+(i+1))+' <span>'+h(season)+'</span></span>'+
+        '<strong>'+h(x.d.name)+'</strong><span class="trip-analysis-sub">'+h(x.d.subtitle)+'</span>'+
+        '<span class="trip-analysis-detail">'+h(matched)+' · '+h(dive)+'</span>'+
+        '<span class="trip-compact-price">'+h(estimate)+'</span>'+
+        '<span class="trip-analysis-warning">'+h(warnings)+'</span>'+
+        '<small class="trip-compact-note">'+h(duration)+' · 尚非可訂報價</small>'+
+        '<span class="trip-analysis-link">選這個地方，查看完整規劃 →</span></button>';
     }).join('');
-    return `<section class="trip-analysis-paper" aria-label="符合條件的潛區比較"><div class="trip-analysis-heading"><span class="kicker">WHY THESE PLACES · 推薦依據</span><h3>這幾個潛區，哪個比較適合你？</h3><p>依出發月份、證照、想看的景觀、公開價目完整度與每人預算排序。排名不是保證能訂到的價格或潛店空位；選擇一個適合的潛區後，再進入每日行程與費用規劃。</p></div><div class="trip-analysis-choices">${cards}</div></section>`;
+    return '<section class="trip-analysis-paper trip-compact-compare" aria-label="比較推薦潛區">'+
+      '<div class="trip-analysis-heading"><span class="kicker">YOUR MATCHES · 先選目的地</span>'+
+      '<h3>最適合你出發的四個潛區</h3><p>依季節、潛水條件、個人偏好及費用資料完整度排序。先比較重點，點進去再看每日交通、潛水安排、住宿與完整預算；價格僅為規劃額度。</p></div>'+
+      '<div class="trip-analysis-choices">'+cards+'</div></section>';
   }
   function rationale(plan,d){
     const x=examine(plan,d);

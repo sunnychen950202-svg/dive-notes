@@ -382,6 +382,10 @@
     $('#atlasQualified').addEventListener('change',e=>{state.qualified=e.target.checked;render();});
     $('#atlasFavoritesToggle').addEventListener('click',()=>{state.onlySaved=!state.onlySaved;render();});
     $('#atlasReset').addEventListener('click',reset);
+    // The main 旅行規劃 tab returns to this section's landing screen.
+    // Users can leave the form without displaying a premature back button.
+    document.querySelectorAll('nav [data-view="planner"]').forEach(b=>
+      b.addEventListener('click',()=>showStage('landing')));
     document.querySelectorAll('[data-planner-mode]').forEach(b=>b.addEventListener('click',()=>showStage(b.dataset.plannerMode)));
     document.querySelectorAll('[data-planner-scope]').forEach(b=>b.addEventListener('click',()=>showScope(b.dataset.plannerScope)));
     document.querySelectorAll('[data-planner-back]').forEach(b=>b.addEventListener('click',()=>backStage(b.dataset.plannerBack)));

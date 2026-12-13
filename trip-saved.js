@@ -65,7 +65,7 @@
       const list=obj.trips.map(clean);
       if(list.some(x=>!x))return {ok:false,error:'備份內容有不完整的旅程，未進行匯入。'};
       const byId=new Map(load().map(x=>[x.id,x]));
-      for(const x of list)byId.set(x.id,x);
+      for(const x of list){const current=byId.get(x.id);if(!current||x.updatedAt>current.updatedAt)byId.set(x.id,x);}
       return store([...byId.values()].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).slice(0,LIMIT));
     }catch(e){return {ok:false,error:'無法解析備份，請確認檔案內容。'};}
   }

@@ -7,7 +7,7 @@
   <meta name="description" content="潛水員的日記：收藏每一次下潛的感動，記錄深度、時間、海洋生物與心得。">
   <title>潛水員的日記｜Dive Notes</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=1.8">
+  <link rel="stylesheet" href="styles.css?v=1.9">
 </head>
 <body>
   <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
@@ -170,7 +170,30 @@
               <label class="atlas-field">最想看的主題 <select id="tripInterest" name="interest"><option value="all">不特別限制</option><option value="reef">珊瑚礁</option><option value="big">大型海洋生物</option><option value="wreck">沉船</option><option value="topo">特殊地形</option><option value="wall">海牆／斷崖</option><option value="macro">微距生物</option><option value="drift">漂流潛水</option></select></label>
               <label class="atlas-field">旅行風格 <select id="tripStyle" name="style"><option value="value">高 CP 值｜用合理花費多看、多潛</option><option value="balanced" selected>均衡舒適｜兼顧潛水與住宿</option><option value="luxury">舒適奢華｜優先住得好、船潛體驗</option></select></label>
             </div>
-            <div class="planner-form-head"><span class="planner-step-num">04</span><div><h3>讓網站替你安排怎麼花</h3><p>不需要自己填交通、住宿或潛水價格；系統會依目的地、天數、證照及預算，自動產生每人費用分配。</p></div></div>
+            <details class="planner-extra-preferences">
+  <summary>更貼近你的旅行：出發地、裝備、潛水節奏與返程方式</summary>
+  <p>這些偏好會影響交通費可靠程度、潛水支數與搭機前緩衝；如果還不確定，維持預設值即可。</p>
+  <div class="planner-trip-grid">
+    <label class="atlas-field">出發城市<select id="tripOrigin" name="origin">
+      <option value="unknown" selected>尚未決定（交通待查價）</option>
+      <option value="taipei">台北</option><option value="taoyuan">桃園</option><option value="hsinchu">新竹</option>
+      <option value="taichung">台中</option><option value="tainan">台南</option><option value="kaohsiung">高雄</option>
+      <option value="hualien">花蓮</option><option value="taitung">台東</option><option value="other">其他城市</option>
+    </select><small>部分台北出發路線可用公開鐵路票價參考，其他待查價。</small></label>
+    <label class="atlas-field">潛水裝備<select id="tripEquipment" name="equipment">
+      <option value="rent" selected>需要租借裝備</option><option value="own">我自備潛水裝備</option>
+    </select><small>租裝備計入費用；自備可能仍有行李與維護費。</small></label>
+    <label class="atlas-field">每天想潛幾支？<select id="tripPace" name="pace">
+      <option value="1">輕鬆：最多 1 支／日</option><option value="2" selected>標準：最多 2 支／日</option>
+      <option value="3">密集：最多 3 支／日（需評估氮負荷）</option>
+    </select><small>只作為規劃上限，仍需依訓練、海況與潛水電腦調整。</small></label>
+    <label class="atlas-field">回程會搭飛機嗎？<select id="tripReturnFlight" name="returnFlight">
+      <option value="unknown" selected>還不確定（先保守預留 24 小時）</option>
+      <option value="yes">會搭飛機</option><option value="no">不搭飛機（陸路／搭船）</option>
+    </select><small>搭機會保留前一日不潛水；仍須確認起飛時間與最後出水時間。</small></label>
+  </div>
+</details>
+<div class="planner-form-head"><span class="planner-step-num">04</span><div><h3>讓網站替你安排怎麼花</h3><p>不需要自己填交通、住宿或潛水價格；系統會依目的地、天數、證照及預算，自動產生每人費用分配。</p></div></div>
 <div class="planner-auto-note"><div class="planner-auto-note-icon" aria-hidden="true">✎</div><div><strong>你只需要提供每人總預算</strong><p>優先預留交通、住宿、餐飲及安全預備金，剩餘預算安排合適的潛水活動。系統會顯示各類要花多少，以及是否可能超支。</p></div></div>
 <div class="planner-legacy-costs" hidden aria-hidden="true">
   <input id="tripCostTransport" data-trip-cost="transport" type="number" value="">
@@ -218,8 +241,9 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <nav class="mobile-bottom-nav" aria-label="手機導覽"><button type="button" data-view="home" class="is-active"><svg><use href="#i-waves"/></svg>首頁</button><button type="button" data-view="diary"><svg><use href="#i-book"/></svg>潛水日誌</button><button type="button" data-view="planner"><svg><use href="#i-compass"/></svg>規劃潛旅</button></nav>
   <script src="destinations.js?v=1.5" defer></script>
-  <script src="price-research.js?v=1.8.1" defer></script>
-  <script src="planner.js?v=1.8.1" defer></script>
+  <script src="price-research.js?v=1.9" defer></script>
+  <script src="trip-advisor.js?v=1.9" defer></script>
+  <script src="planner.js?v=1.9" defer></script>
   <script src="app.js?v=1.4" defer></script>
 </body>
 </html>

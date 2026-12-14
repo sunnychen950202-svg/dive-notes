@@ -3,7 +3,7 @@
   'use strict';
   const KEY='dive-notes-saved-trips-v1';
   const LIMIT=30;
-  const props=['scope','start','end','month','days','people','budget','place','cert','interest','style','origin','equipment','pace','returnFlight','transportPref','routeId'];
+  const props=['scope','start','end','month','days','people','budget','place','cert','interest','style','origin','equipment','pace','returnFlight','transportPref','routeId','diveLimit'];
   const choices={
     scope:['taiwan','abroad'],cert:['none','ow','aow'],
     style:['value','balanced','luxury'],equipment:['rent','own'],
@@ -22,6 +22,7 @@
         if(!Number.isFinite(n)||!Number.isInteger(n))return null;
         o[k]=n;
       }else if(k==='routeId'){o[k]=typeof v==='string'?v.slice(0,60):null;}
+      else if(k==='diveLimit'){o[k]=v===undefined||v===null?null:(Number.isInteger(v)&&v>=0&&v<=30?v:null);}
       else{o[k]=typeof v==='string'?v.slice(0,100):'';}
     }
     const dateCheck=x=>/^\d{4}-\d{2}-\d{2}$/.test(x)&&!Number.isNaN(Date.parse(x+'T00:00:00Z'))&&new Date(x+'T00:00:00Z').toISOString().slice(0,10)===x;

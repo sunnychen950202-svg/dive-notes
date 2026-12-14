@@ -177,8 +177,11 @@
    const pace=Math.max(1,Math.min(3,Number(plan.pace)||2));
    const inOperatingSeason=!d?.open||!Number(plan.month)||d.open.includes(Number(plan.month));
    const certPermitted=!d?.level||d.level===1||plan.cert==='aow';
+   // A budget alternative may cap dives; absent cap keeps the original behavior.
+   const hasDiveLimit=Number.isInteger(plan.diveLimit)&&plan.diveLimit>=0&&plan.diveLimit<=30;
    const targetDives=(plan.cert==='none'||!inOperatingSeason||!certPermitted)?0:
-     Math.min(maxDiveDays*pace,style==='value'?8:style==='balanced'?6:8,d?.id==='silfra'?2:Infinity);
+     Math.min(maxDiveDays*pace,style==='value'?8:style==='balanced'?6:8,d?.id==='silfra'?2:Infinity,
+       hasDiveLimit?plan.diveLimit:Infinity);
    const dive=pick(p?.dives,style);
    const diveIncludesGear=!!dive && /含(全套)?裝備/.test(dive.desc||'') && !/(不含裝備|裝備另計|裝備是否|需確認裝備)/.test(dive.desc||'');
    const luxuryDiveFallback=style==='luxury'&&!p?.dives?.luxury&&!!dive;

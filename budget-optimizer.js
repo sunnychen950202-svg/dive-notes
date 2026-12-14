@@ -49,14 +49,18 @@
      items.push(item);return item;
    }
    let shorter=null;
-   for(const amount of [1,2,3]){
+   // Compare one- and two-day reductions, not an unexpectedly drastic cut.
+   for(const amount of [1,2]){
      const days=original.days-amount;
      if(days<3||days<(selected.days||1))continue;
      const x=evalOne('days-'+amount,'days',`縮短 ${amount} 天`,
        '住宿、餐飲、可能的潛水支數與裝備天數重新計算；來回交通不會自動打折。',
        {...original,days,end:dateAt(original.start,days)},selected);
+     // If either fits, preserve as many trip days as possible; otherwise
+     // show the more substantial saving while preserving a scuba opportunity.
      if(x&&(!shorter||(x.fitsPlan&&!shorter.fitsPlan)||
-       (x.fitsPlan===shorter.fitsPlan&&amount<original.days-shorter.days)))shorter=x;
+       (x.fitsPlan===shorter.fitsPlan&&(x.fitsPlan?
+         amount<original.days-shorter.days:x.save>shorter.save))))shorter=x;
    }
    let fewer=null;
    if(startDives>=2&&original.cert!=='none'){
@@ -65,8 +69,11 @@
        const x=evalOne('dives-'+cap,'dives',`減少 Fun Dive（上限 ${cap} 支）`,
          '按潛水套裝與裝備租借的計價方式重算；少潛一支不保證節省整組船潛費。',
          {...original,diveLimit:cap},selected);
-       if(x&&x.dives<startDives&&(!fewer||(x.fitsPlan&&!fewer.fitsPlan)||
-         (x.fitsPlan===fewer.fitsPlan&&x.dives>fewer.dives)))fewer=x;
+       // Keep at least half the user's original dive opportunities.
+       if(x&&x.dives<startDives&&x.dives>=Math.ceil(startDives/2)&&
+         (!fewer||(x.fitsPlan&&!fewer.fitsPlan)||
+           (x.fitsPlan===fewer.fitsPlan&&(x.fitsPlan?
+             x.dives>fewer.dives:x.save>fewer.save))))fewer=x;
      }
    }
    let alternative=null;let bestScore=-Infinity;

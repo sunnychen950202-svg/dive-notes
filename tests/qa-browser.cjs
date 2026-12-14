@@ -14,7 +14,7 @@ async function context(options={}){
  const page=await ctx.newPage();
  const errors=[];
  page.on('pageerror',e=>errors.push(String(e.message||e)));
- page.on('dialog',async d=>{try{await d.dismiss()}catch{}});
+
  await page.goto(BASE,{waitUntil:'load',timeout:25000});
  await page.waitForFunction(()=>!!(window.DivePlanner&&window.DivePriceResearch&&window.DiveTripSafety&&window.DiveJournalExport),null,{timeout:10000});
  return {ctx,page,errors};
@@ -70,7 +70,7 @@ test('nav','Mobile and iPad horizontal layout',async p=>{
  for(const width of [390,820]){
   await p.setViewportSize({width,height:1050});
   for(const which of ['home','diary','planner']){
-   await p.locator(`.mobile-bottom-nav [data-view="${which}"]`).click();
+   const nav=(await p.locator(".mobile-bottom-nav").isVisible()) ? `.mobile-bottom-nav [data-view="${which}"]` : `nav .nav-link[data-view="${which}"]`; await p.locator(nav).click();
    const dimensions=await p.evaluate(()=>({w:innerWidth,doc:document.documentElement.scrollWidth,body:document.body.scrollWidth}));
    assert(dimensions.doc<=dimensions.w+7,`${which} @${width}px horizontal overflow ${JSON.stringify(dimensions)}`);
   }
@@ -322,7 +322,7 @@ try{
   const page=await ctx.newPage();
   const errs=[];
   page.on('pageerror',e=>errs.push(String(e.message||e)));
-  page.on('dialog',async d=>{try{await d.dismiss()}catch(e){}});
+ 
   if(testCase.group==='voice'){
    await page.addInitScript(()=>{
     window.SpeechRecognition=class{

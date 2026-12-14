@@ -317,7 +317,7 @@
   function closeEditor(force=false){
     stopSpeech(true);
     clearTimeout(draftTimer);draftTimer=null;
-    if(!force&&draftKey&&draftSignature()!==draftBaseline){
+    if(force!==true&&draftKey&&draftSignature()!==draftBaseline){
       const protectedDraft=flushDraft();
       const message=protectedDraft
         ? '這篇日誌還有未正式儲存的修改。\n確定離開嗎？已暫存的草稿可在下次開啟時還原。'

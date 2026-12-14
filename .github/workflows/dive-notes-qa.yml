@@ -13,6 +13,7 @@ on:
       - 'trip-saved.js'
       - 'trip-safety.js'
       - 'diary-draft.js'
+      - 'diary-ai.js'
       - 'journal-export.js'
       - 'trip-export.js'
       - 'price-research.js'
@@ -64,6 +65,10 @@ jobs:
         id: jcrud
         if: success() || failure()
         run: node tests/qa-browser.cjs journal Create
+      - name: AI journal versions, reversible editing and request failures (mock API)
+        id: jai
+        if: success() || failure()
+        run: node tests/qa-browser.cjs journal AI
       - name: Journal draft recovery and close confirmation
         id: jdraft
         if: success() || failure()
@@ -114,6 +119,7 @@ jobs:
           echo "nav: ${{ steps.nav.outcome }}"
           echo "explore: ${{ steps.explore.outcome }}"
           echo "jcrud: ${{ steps.jcrud.outcome }}"
+          echo "jai: ${{ steps.jai.outcome }}"
           echo "jdraft: ${{ steps.jdraft.outcome }}"
           echo "jexport: ${{ steps.jexport.outcome }}"
           echo "jone: ${{ steps.jone.outcome }}"
@@ -128,6 +134,7 @@ jobs:
           test "${{ steps.nav.outcome }}" = success &&
           test "${{ steps.explore.outcome }}" = success &&
           test "${{ steps.jcrud.outcome }}" = success &&
+          test "${{ steps.jai.outcome }}" = success &&
           test "${{ steps.jdraft.outcome }}" = success &&
           test "${{ steps.jexport.outcome }}" = success &&
           test "${{ steps.jone.outcome }}" = success &&

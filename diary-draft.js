@@ -1,11 +1,11 @@
 (function draftModule(){
 'use strict';
 const PREFIX='dive-notes-editor-draft-v1:';
-const fields=['date','site','region','type','depth','duration','temp','visibility','airStart','airEnd','note','mood'];
+const fields=['date','site','region','type','depth','duration','temp','visibility','airStart','airEnd','note','mood','noteOriginal','noteOptimized','noteVersion'];
 function key(id){return PREFIX+encodeURIComponent(String(id||'new').slice(0,100));}
 function sanitize(raw){
  const data={};
- for(const name of fields)data[name]=String(raw?.[name]??'').slice(0,name==='note'?3000:160);
+ for(const name of fields)data[name]=String(raw?.[name]??'').slice(0,['note','noteOriginal','noteOptimized'].includes(name)?3000:160);
  data.animals=Array.isArray(raw?.animals)?raw.animals.filter(v=>typeof v==='string').slice(0,20).map(v=>v.slice(0,30)):[];
  return data;
 }

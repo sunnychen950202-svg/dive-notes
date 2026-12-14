@@ -134,6 +134,44 @@ test('explore','Favorites and qualification controls',async p=>{
  await p.locator('#atlasQualified').uncheck();
  assert((await count(p,'#atlasCards [data-atlas-open]'))===6,'Qualifications toggles broke browse');
 });
+
+test('journal','AI preview, cancel, save, restore and failure protection',async p=>{
+ const original='海龜游過，我很開心。',polished='海龜悠然游過，我感到十分開心。';
+ let calls=0;
+ await p.route('https://generativelanguage.googleapis.com/**',async route=>{
+  const body=route.request().postDataJSON();calls++;
+  assert(body.contents[0].parts[0].text===original,'AI must receive original note');
+  assert(!JSON.stringify(body).includes('QA_PRIVATE_SITE'),'AI received other fields');
+  await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({candidates:[{finishReason:'STOP',content:{parts:[{text:polished}]}}]})});
+ });
+ await click(p,'.hero-actions [data-action="new"]');
+ await p.locator('#logSite').fill('QA_PRIVATE_SITE');await p.locator('#logDate').fill('2026-12-10');
+ await p.locator('#logNote').fill(original);
+ await click(p,'#aiOpen');await p.locator('#aiKey').fill('TEST_ONLY_NOT_REAL_KEY');await click(p,'#aiGenerate');
+ await p.locator('#aiPreviewArea').waitFor({state:'visible'});
+ assert(await p.locator('#aiPreview').inputValue()===polished,'preview absent');
+ assert(await p.locator('#logNote').inputValue()===original,'preview overwrote original');
+ await click(p,'#aiDismiss');assert(await p.locator('#logNote').inputValue()===original,'cancel changed note');
+ await click(p,'#aiOpen');await click(p,'#aiGenerate');await p.locator('#aiPreviewArea').waitFor({state:'visible'});
+ await click(p,'#aiAdopt');await p.locator('#editorModal').waitFor({state:'hidden'});
+ let saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('dive-notes-records-v1'))[0]);
+ assert(saved.note===polished&&saved.noteOriginal===original&&saved.noteOptimized===polished,'both versions not saved');
+ assert(!(await p.evaluate(()=>JSON.stringify(localStorage))).includes('TEST_ONLY_NOT_REAL_KEY'),'key persisted');
+ await p.reload();await click(p,'#logGrid [data-detail]');await click(p,'[data-note-switch="original"]');
+ saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('dive-notes-records-v1'))[0]);
+ assert(saved.note===original&&saved.noteOptimized===polished,'restore lost AI version');
+ await click(p,'[data-note-switch="ai"]');assert((await p.locator('.detail-note').innerText())===polished,'switch failed');
+ await click(p,'#detailContent [data-edit]');await click(p,'#aiRestoreOriginal');
+ assert(await p.locator('#logNote').inputValue()===original,'editor restore failed');
+ await p.unroute('https://generativelanguage.googleapis.com/**');
+ await p.route('https://generativelanguage.googleapis.com/**',route=>route.fulfill({status:429,body:'{}'}));
+ await click(p,'#aiOpen');await p.locator('#aiKey').fill('TEST_ONLY_NOT_REAL_KEY');await click(p,'#aiGenerate');
+ await p.waitForFunction(()=>document.querySelector('#aiStatus').textContent.includes('額度'));
+ assert(await p.locator('#logNote').inputValue()===original,'failure lost original');
+ await click(p,'#saveBtn');await p.locator('#editorModal').waitFor({state:'hidden'});
+ assert(calls===2,'unexpected AI requests');
+});
+
 test('journal','Create, edit, search, sort, persisted record and delete',async p=>{
  await click(p,'.hero-actions [data-action="new"]');
  assert(await visible(p,'#editorModal'),'new log editor not open');

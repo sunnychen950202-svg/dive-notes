@@ -82,9 +82,9 @@ function comparison(plan,d,estimate){
  for(let m=1;m<=12;m++){
    const p=monthPlan(plan,m),season=explain(p,d);
    const diveMonths=dates(p,'dive');
-   const open=canCompare&&d.open?.includes(m)!==false&&
-     diveMonths.every(x=>d.open?.includes(x)!==false);
-   if(!open){rows.push({month:m,open:false,season,total:null});continue;}
+   const operating=d.open?.includes(m)!==false&&diveMonths.every(x=>d.open?.includes(x)!==false);
+   const open=canCompare&&operating;
+   if(!open){rows.push({month:m,open:false,operating,season,total:null});continue;}
    const change=item=>item.seasonCategory?
      Math.round(item.seasonBase*averageFactor(p,d,item.seasonCategory)):item.value;
    rows.push({month:m,open:true,season,
@@ -99,17 +99,16 @@ function markup(plan,d,estimate){
  if(!d||!demandFor(d.id))return '';
  const rows=comparison(plan,d,estimate),s=explain(plan,d);
  const valid=rows.filter(x=>x.open&&Number.isFinite(x.total));
- if(!valid.length)return '';
- const prices=valid.map(x=>x.total),lowest=Math.min(...prices),highest=Math.max(...prices);
+ const prices=valid.map(x=>x.total),lowest=valid.length?Math.min(...prices):0,highest=valid.length?Math.max(...prices):1;
  const level={high:'旺季',normal:'平季',low:'淡季'};
  const cards=rows.map(x=>{
    const current=x.month===s.month;
-   if(!x.open)return '<div class="season-month season-closed'+(current?' is-current':'')+'"><strong>'+x.month+'月</strong><small>非主要營運期</small><span>不列低價比較</span></div>';
+   if(!x.open)return '<div class="season-month season-closed'+(current?' is-current':'')+'"><strong>'+x.month+'月</strong><small>'+(x.operating?'可選擇此月':'非主要營運期')+'</small><span>'+(x.operating?'請先調整出發月份':'不列低價比較')+'</span></div>';
    const width=Math.max(12,Math.round(18+82*(x.total-lowest)/Math.max(1,highest-lowest)));
    return '<div class="season-month'+(current?' is-current':'')+'" title="'+x.month+'月：住宿'+level[x.season.hotel]+'、機票'+level[x.season.flight]+'，均為情境推算"><strong>'+x.month+'月'+(current?'（目前）':'')+'</strong><small>住'+level[x.season.hotel]+' · 機'+level[x.season.flight]+'</small><div class="season-month-bar"><i style="width:'+width+'%"></i></div><b>'+money(x.total)+'</b></div>';
  }).join('');
  const choice=rows.find(x=>x.month===s.month);
- const warning=choice&&!choice.open?'選定月份並非主要營運期，未排潛水而讓總額看似較低，不能視為可出發的淡季低價。':'全年比較固定同一趟行程的潛水支數、住房晚數與交通方案；較低金額只代表預留額度變少，不代表實際有便宜機票或住房可訂。';
+ const warning=choice&&!choice.open?'目前日期不適合直接做等量的價格比較。請先把出發月份改到此潛區的主要營運期，再計算整趟含潛水的行程；不以未排潛水造成的較低總額當折扣。':'全年比較固定同一趟行程的潛水支數、住房晚數與交通方案；較低金額只代表預留額度變少，不代表實際有便宜機票或住房可訂。';
  return '<section class="season-pricing-panel" aria-labelledby="seasonPricingTitle"><div class="season-pricing-heading"><span class="kicker">SEASONAL COST · 全年預算情境</span><h3 id="seasonPricingTitle">'+esc(d.name)+'｜12 個月份的預算浮動</h3><p>固定目的地、住宿晚數、潛水支數、交通方案與原有公開價目，只比較不同出發月份的預留成本。</p></div>'+
  '<div class="season-pricing-current"><span>目前 <strong>'+s.month+'月</strong></span><span>住宿 <strong>'+level[s.hotel]+'（×'+s.hotelFactor.toFixed(2)+'）</strong></span><span>機票 <strong>'+(plan.scope==='taiwan'?'依所選交通核對':level[s.flight]+'（×'+s.flightFactor.toFixed(2)+'）')+'</strong></span><span>潛水 <strong>'+(s.open?(d.peak?.includes(s.month)?'推薦季節':'可考慮月份'):'主要營運期外')+'</strong></span></div>'+
  '<div class="season-month-grid">'+cards+'</div><p class="season-pricing-explain">'+esc(warning)+' '+esc(s.note)+'</p>'+

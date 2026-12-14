@@ -204,3 +204,47 @@ body::after{opacity:.15!important}
     border-radius:15px!important;
   }
 }
+
+
+/* Nested itinerary cards use the same smooth surface instead of warm washes. */
+:is(.atlas-guidance>div,.atlas-detail-facts section,.atlas-trip-panel,
+    .planner-trip-pick,.planner-trip-itinerary,.planner-budget-preview,
+    .planner-budget-result,.budget-figures>div,.planner-chosen-place,
+    .auto-budget-summary,.verified-budget-figures span,.verified-budget-row,
+    .trip-analysis-choice,.trip-analysis-columns>div,.trip-expense-rows,
+    .trip-expense-explain,.trip-style-choice,.trip-route-card,
+    .trip-route-selected,.home-saved-card,.trip-preflight-checklist,
+    .trip-next-step-hint,.smart-budget-preview .smart-budget-disclaimer,
+    .planner-browse-stamp,.planner-back,.atlas-cert-label){
+  background-color:#f3f9f9!important;
+  background-image:none!important;
+  box-shadow:none!important;
+  border-color:#dce9e9!important;
+  border-radius:12px!important;
+}
+:is(.trip-analysis-choice.is-selected,.trip-style-choice.is-selected,
+    .trip-route-card.is-selected,.planner-trip-pick.is-selected){
+  background-color:#e4f3f2!important;
+  border-color:#87babb!important;
+}
+/* Warning colours still convey real status, but are solid rather than paper-like. */
+:is(.trip-expense-alert,.verified-budget-warnings,.atlas-caution){
+  background-color:#fff6ea!important;
+  background-image:none!important;
+}
+:is(.trip-expense-alert-over,.budget-status-over,.planner-form-error){
+  background-color:#fff0ec!important;
+  background-image:none!important;
+}
+/* Keep watercolor reef/creature images; remove their simulated paper frames. */
+:is(.hero,.atlas-hero,.planner-preview){
+  border-radius:20px!important;
+  border-color:transparent!important;
+  box-shadow:0 10px 28px rgba(33,85,101,.12)!important;
+}
+.planner-path-illustration img,.planner-zone-card>img{
+  border:3px solid #ffffff!important;
+  border-radius:13px!important;
+  box-shadow:0 5px 17px rgba(43,90,102,.11)!important;
+  transform:none!important;
+}

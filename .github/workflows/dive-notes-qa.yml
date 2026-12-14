@@ -60,18 +60,38 @@ jobs:
         id: explore
         if: success() || failure()
         run: node tests/qa-browser.cjs explore
-      - name: Dive journal CRUD autosave and all exports
-        id: journal
+      - name: Journal CRUD and search
+        id: jcrud
         if: success() || failure()
-        run: node tests/qa-browser.cjs journal
+        run: node tests/qa-browser.cjs journal Create
+      - name: Journal draft recovery and close confirmation
+        id: jdraft
+        if: success() || failure()
+        run: node tests/qa-browser.cjs journal Draft
+      - name: Journal photo PDF Word JSON CSV
+        id: jexport
+        if: success() || failure()
+        run: node tests/qa-browser.cjs journal Photo
+      - name: Journal JSON import and duplicate merge
+        id: jimport
+        if: success() || failure()
+        run: node tests/qa-browser.cjs journal JSON
       - name: Speech recognition callback UI simulation
         id: voice
         if: success() || failure()
         run: node tests/qa-browser.cjs voice
-      - name: Trip planning seasonal prices saved trips and documents
-        id: trip
+      - name: Trip planning, calendar, route and safety
+        id: tplan
         if: success() || failure()
-        run: node tests/qa-browser.cjs trip
+        run: node tests/qa-browser.cjs trip Trip
+      - name: Saved trip resume, rename and export
+        id: tsaved
+        if: success() || failure()
+        run: node tests/qa-browser.cjs trip Saved
+      - name: Low-budget uncertified travel cases
+        id: tlow
+        if: success() || failure()
+        run: node tests/qa-browser.cjs trip Low
       - name: Cross-destination price and safety invariants
         id: edge
         if: success() || failure()
@@ -81,13 +101,23 @@ jobs:
         run: |
           echo "nav: ${{ steps.nav.outcome }}"
           echo "explore: ${{ steps.explore.outcome }}"
-          echo "journal: ${{ steps.journal.outcome }}"
+          echo "jcrud: ${{ steps.jcrud.outcome }}"
+          echo "jdraft: ${{ steps.jdraft.outcome }}"
+          echo "jexport: ${{ steps.jexport.outcome }}"
+          echo "jimport: ${{ steps.jimport.outcome }}"
           echo "voice: ${{ steps.voice.outcome }}"
-          echo "trip: ${{ steps.trip.outcome }}"
+          echo "tplan: ${{ steps.tplan.outcome }}"
+          echo "tsaved: ${{ steps.tsaved.outcome }}"
+          echo "tlow: ${{ steps.tlow.outcome }}"
           echo "edge: ${{ steps.edge.outcome }}"
           test "${{ steps.nav.outcome }}" = success &&
           test "${{ steps.explore.outcome }}" = success &&
-          test "${{ steps.journal.outcome }}" = success &&
+          test "${{ steps.jcrud.outcome }}" = success &&
+          test "${{ steps.jdraft.outcome }}" = success &&
+          test "${{ steps.jexport.outcome }}" = success &&
+          test "${{ steps.jimport.outcome }}" = success &&
           test "${{ steps.voice.outcome }}" = success &&
-          test "${{ steps.trip.outcome }}" = success &&
+          test "${{ steps.tplan.outcome }}" = success &&
+          test "${{ steps.tsaved.outcome }}" = success &&
+          test "${{ steps.tlow.outcome }}" = success &&
           test "${{ steps.edge.outcome }}" = success

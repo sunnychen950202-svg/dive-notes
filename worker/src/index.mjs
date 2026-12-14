@@ -34,7 +34,7 @@ export default {
   const origin=request.headers.get('Origin'),allowed=env.ALLOWED_ORIGIN||'https://sunnychen950202-svg.github.io';
   const cors=origin===allowed?{'Access-Control-Allow-Origin':allowed,'Vary':'Origin'}:{};
   const url=new URL(request.url);
-  if(url.pathname==='/health'&&request.method==='GET')return json({ready:!!(env.GEMINI_API_KEY&&env.QUOTA)},200,cors);
+  if(url.pathname==='/health'&&request.method==='GET')return json({ready:!!(env.GEMINI_API_KEY&&env.QUOTA),model:env.GEMINI_MODEL||'gemini-3.5-flash-lite',revision:'4.0.3'},200,cors);
   if(url.pathname!=='/polish')return json({error:'Not found'},404,cors);
   if(origin!==allowed)return json({error:'Origin not allowed'},403,cors);
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...cors,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600'}});
@@ -53,7 +53,7 @@ export default {
    const gate=await quota.fetch('https://quota.internal/check',{method:'POST',body:JSON.stringify({id,day})});
    if(!gate.ok)return json({error:gate.status===429?'Daily limit reached':'Service unavailable',code:gate.status===429?'DAILY_LIMIT':'QUOTA_UNAVAILABLE'},gate.status===429?429:503,cors);
    stage='gemini';
-   const model=env.GEMINI_MODEL||'gemini-3.8-flash';if(!/^[a-z0-9.-]+$/.test(model))return json({error:'Service unavailable'},503,cors);
+   const model=env.GEMINI_MODEL||'gemini-3.5-flash-lite';if(!/^[a-z0-9.-]+$/.test(model))return json({error:'Service unavailable'},503,cors);
    const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{
     method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
     body:JSON.stringify({system_instruction:{parts:[{text:SYSTEM}]},contents:[{role:'user',parts:[{text:data.note}]}],generationConfig:{temperature:.45,maxOutputTokens:4096}}),signal:AbortSignal.timeout(25000)

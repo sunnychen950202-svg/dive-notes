@@ -11,14 +11,14 @@ permissions:
 jobs:
   live-ai:
     runs-on: ubuntu-24.04
-    timeout-minutes: 4
+    timeout-minutes: 5
     steps:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Install browser driver
         run: npm install --no-save --no-audit --no-fund playwright-core@1.56.1
-      - name: Real browser checks Worker and calls Gemini
+      - name: Real visitor UI tests deployed Gemini generation and reversible save
         run: |
           node --input-type=module <<'JS'
           import {chromium} from 'playwright-core';
@@ -26,20 +26,44 @@ jobs:
           const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
           const page=await browser.newPage();
           const base='https://dive-notes-ai.sunny-chen950202.workers.dev';
+          const original='今天潛水看見海龜，我很開心。';
           try {
-            const response=await page.goto(base+'/health',{waitUntil:'domcontentloaded',timeout:30000});
-            console.log('Health HTTP',response.status(),(await page.locator('body').innerText()).slice(0,500));
-            await page.goto('https://sunnychen950202-svg.github.io/dive-notes/',{waitUntil:'load',timeout:30000});
-            const result=await page.evaluate(async base=>{
+            let ready=false;
+            for(let n=0;n<14;n++){
               try{
-                const res=await fetch(base+'/polish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({note:'今天潛水看見海龜，我很開心。'}),signal:AbortSignal.timeout(40000)});
-                return {status:res.status,body:await res.text()};
-              }catch(e){return {error:e.message};}
-            },base);
-            console.log('Production AI result',JSON.stringify(result).slice(0,800));
-            assert.equal(result.status,200,'Live AI did not return HTTP 200');
-            const output=JSON.parse(result.body).text;
-            assert.ok(typeof output==='string'&&output.length>0&&output.length<=3000,'Invalid AI response');
-            console.log('REAL AI PASS',output);
+                const response=await page.goto(base+'/health',{waitUntil:'domcontentloaded',timeout:12000});
+                const health=JSON.parse(await page.locator('body').innerText());
+                console.log('Health',response.status(),JSON.stringify(health));
+                if(response.ok()&&health.ready&&health.revision==='4.0.3'&&health.model==='gemini-3.5-flash-lite'){ready=true;break;}
+              }catch(e){console.log('Health retry',e.message.slice(0,150));}
+              await new Promise(r=>setTimeout(r,6000));
+            }
+            assert.ok(ready,'New Worker revision not yet ready');
+            await page.goto('https://sunnychen950202-svg.github.io/dive-notes/',{waitUntil:'load',timeout:30000});
+            await page.locator('.hero-actions [data-action="new"]').first().click();
+            await page.locator('#logSite').fill('QA live test');
+            await page.locator('#logDate').fill('2026-12-14');
+            await page.locator('#logNote').fill(original);
+            await page.locator('#aiOpen').click();
+            assert.equal(await page.locator('#aiKey').count(),0);
+            const pending=page.waitForResponse(r=>r.url()===base+'/polish'&&r.request().method()==='POST',{timeout:40000});
+            await page.locator('#aiGenerate').click();
+            const result=await pending;
+            const body=await result.json();
+            console.log('Production AI result',result.status(),JSON.stringify(body).slice(0,800));
+            assert.equal(result.status(),200,'Live AI did not return HTTP 200');
+            assert.ok(typeof body.text==='string'&&body.text.length>0&&body.text.length<=3000);
+            await page.locator('#aiPreviewArea').waitFor({state:'visible'});
+            assert.equal(await page.locator('#aiPreview').inputValue(),body.text);
+            assert.equal(await page.locator('#logNote').inputValue(),original);
+            await page.locator('#aiAdopt').click();
+            await page.locator('#editorModal').waitFor({state:'hidden'});
+            const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('dive-notes-records-v1'))[0]);
+            assert.equal(stored.noteOriginal,original);
+            assert.equal(stored.noteOptimized,body.text);
+            await page.locator('#logGrid [data-detail]').first().click();
+            await page.locator('[data-note-switch="original"]').click();
+            assert.equal(await page.locator('.detail-note').innerText(),original);
+            console.log('REAL AI PASS, original preserved and restored:',body.text);
           } finally {await browser.close();}
           JS

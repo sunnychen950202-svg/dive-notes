@@ -4,7 +4,7 @@ compatibility_date = "2026-12-01"
 workers_dev = true
 [vars]
 ALLOWED_ORIGIN = "https://sunnychen950202-svg.github.io"
-GEMINI_MODEL = "gemini-3.8-flash"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
 DAILY_GLOBAL = "50"
 DAILY_PER_IP = "10"
 [[durable_objects.bindings]]

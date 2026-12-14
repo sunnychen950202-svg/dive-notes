@@ -244,6 +244,11 @@
     if(unknownPlace)dayPanel.prepend(unknownPlace);
     if(itinerary)dayPanel.append(itinerary);
     if(selected){
+      // Derive a consistent, conservative safety review from the *same*
+      // destination, price model and itinerary used by the visible plan.
+      // Unknown flight times must remain "待確認", not a false safe result.
+      const safetyReview=window.DiveTripSafety?.markup(plan,selected);
+      if(safetyReview)dayPanel.insertAdjacentHTML('afterbegin',safetyReview);
       const safety=document.createElement('details');
       safety.className='trip-preflight-checklist';
       safety.innerHTML='<summary>行前檢查清單 · 打包、資格、交通與潛水安全</summary>'+

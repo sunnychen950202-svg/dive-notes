@@ -112,8 +112,9 @@
             <details class="diary-advanced-backup">
               <summary>進階：資料備份與還原</summary>
               <p>PDF／Word 適合閱讀與分享；JSON 備份可匯回網站繼續編輯。CSV 適合用試算表整理，不包含照片。</p>
-              <div class="tools-group"><button type="button" class="tool-btn" id="exportBtn" title="下載完整 JSON 資料備份"><svg><use href="#i-download"/></svg><span>下載 JSON 備份</span></button><button type="button" class="tool-btn" id="csvBtn" title="下載 CSV 紀錄表"><svg><use href="#i-download"/></svg><span>下載 CSV 紀錄表</span></button><button type="button" class="tool-btn" id="importBtn" title="匯入 JSON 舊日誌"><svg><use href="#i-upload"/></svg><span>匯入 JSON 備份</span></button><input type="file" accept="application/json,.json" id="importFile" hidden></div>
+              <div class="tools-group"><button type="button" class="tool-btn" id="exportBtn" title="下載完整 JSON 資料備份"><svg><use href="#i-download"/></svg><span>下載 JSON 備份</span></button><button type="button" class="tool-btn" id="csvBtn" title="下載 CSV 紀錄表"><svg><use href="#i-download"/></svg><span>下載 CSV 紀錄表</span></button><button type="button" class="tool-btn" id="importBtn" title="匯入 JSON 舊日誌"><svg><use href="#i-upload"/></svg><span>匯入 JSON 備份</span></button></div>
             </details>
+            <input type="file" accept="application/json,.json" id="importFile" hidden>
             <p class="diary-doc-note" id="diaryDocumentStatus" role="status" aria-live="polite"></p>
             <div class="log-count"><div class="count-left"><span id="countText">所有紀錄</span></div><span class="data-tip"><svg><use href="#i-shield"/></svg> 本機儲存，建議定期匯出備份</span></div>
           </section>

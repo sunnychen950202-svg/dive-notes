@@ -254,7 +254,7 @@
   function draftFormSnapshot(){
     const form=$('#logForm'),fields={};
     for(const name of draftFieldNames)fields[name]=String(form.elements.namedItem(name)?.value??'');
-    if(fields.noteOriginal&&fields.noteOptimized){
+    if(fields.noteOriginal&&fields.noteOptimized&&fields.note.trim()){
       if(fields.noteVersion==='ai')fields.noteOptimized=fields.note;
       else fields.noteOriginal=fields.note;
     }
@@ -305,7 +305,7 @@
     resetAIEditor();
     stopSpeech(true);
     setVoiceState(false, SpeechAPI() ? '選擇繁體中文或 English，按麥克風後直接說出你的故事。' : '此瀏覽器不支援網頁語音辨識，可使用鍵盤的麥克風按鈕。');
-     const f=$('#logForm');f.reset();selectedPhoto=null;$('#logId').value='';$('#logDate').value=todayLocal();$('#logDate').max='';$('#photoPreviewWrap').hidden=true;$('#uploadLabel').textContent='點一下選擇水下照片';$('#logPhoto').value='';
+     const f=$('#logForm');f.reset();$('#noteOriginal').value='';$('#noteOptimized').value='';$('#noteVersion').value='original';selectedPhoto=null;$('#logId').value='';$('#logDate').value=todayLocal();$('#logDate').max='';$('#photoPreviewWrap').hidden=true;$('#uploadLabel').textContent='點一下選擇水下照片';$('#logPhoto').value='';
     if(id){const r=records.find(v=>v.id===id);if(!r){toast('找不到這篇日誌');return;}
       $('#logId').value=r.id;
       ['date','site','region','type','depth','duration','temp','visibility','airStart','airEnd','note','noteOriginal','noteOptimized','noteVersion'].forEach(k=>{const input=f.elements.namedItem(k); if(input)input.value=r[k]??'';});
@@ -363,6 +363,7 @@
   }
   function saveForm(e){
          e.preventDefault();if(voiceSession){toast('請先按「完成語音輸入」，確認轉寫內容後再儲存。');return;}const f=e.target;const oldId=$('#logId').value;const original=records.find(r=>r.id===oldId);
+    if($('#noteOriginal').value&&$('#noteOptimized').value&&!$('#logNote').value.trim()){toast('目前日誌保有兩個版本，請勿將使用中的心得清空；可還原另一版本。');return;}
     const site=String($('#logSite').value).trim();const date=$('#logDate').value;
     if(!site||!/^(19|20)\d{2}-\d{2}-\d{2}$/.test(date)){toast('請填寫正確的日期和潛點名稱');return;}
     const airStart=num($('#logAirStart').value,0,400),airEnd=num($('#logAirEnd').value,0,400);

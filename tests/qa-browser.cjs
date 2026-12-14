@@ -170,6 +170,9 @@ test('journal','AI preview, cancel, save, restore and failure protection',async 
  assert(await p.locator('#logNote').inputValue()===original,'failure lost original');
  await click(p,'#saveBtn');await p.locator('#editorModal').waitFor({state:'hidden'});
  assert(calls===2,'unexpected AI requests');
+ await click(p,'nav .nav-link[data-view="home"]');await click(p,'.hero-actions [data-action="new"]');
+ assert(await p.locator('#noteOriginal').inputValue()===''&&await p.locator('#noteOptimized').inputValue()==='','New diary inherited previous versions');
+ assert(!(await visible(p,'#aiVersionTools')),'New diary unexpectedly shows existing versions');
 });
 
 test('journal','Create, edit, search, sort, persisted record and delete',async p=>{

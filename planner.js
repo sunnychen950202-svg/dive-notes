@@ -308,7 +308,7 @@
         return '<article class="trip-saved-item"><div><strong>'+escapeHTML(item.title)+'</strong>'+
           '<small>'+escapeHTML(item.plan.start)+' 至 '+escapeHTML(item.plan.end)+' · 每人 '+yuan(item.plan.budget)+' · 更新 '+stamp+'</small></div>'+
           '<div class="trip-saved-actions"><button type="button" data-trip-resume="'+escapeHTML(item.id)+'">繼續規劃</button>'+
-          '<button type="button" data-trip-export-pdf="'+escapeHTML(item.id)+'" title="將這趟旅程整理為 PDF">PDF</button><button type="button" data-trip-export-word="'+escapeHTML(item.id)+'" title="將這趟旅程整理為可編輯 Word">Word</button><button type="button" data-trip-rename="'+escapeHTML(item.id)+'">命名</button>'+
+          '<button type="button" data-trip-export-pdf="'+escapeHTML(item.id)+'" title="將這趟旅程整理為 PDF">匯出 PDF</button><button type="button" data-trip-export-word="'+escapeHTML(item.id)+'" title="將這趟旅程整理為可編輯 Word">匯出 Word</button><button type="button" data-trip-rename="'+escapeHTML(item.id)+'">命名</button>'+
           '<button type="button" data-trip-remove="'+escapeHTML(item.id)+'">刪除</button></div></article>';
       }).join('')+'</div>':'<p class="trip-saved-empty">目前還沒有已保存的旅程。完成推薦後按「儲存這趟旅程」，下次就能繼續修改。</p>')+
       (list.length?'<section class="trip-document-tools" aria-label="匯出可閱讀的旅程文件"><strong>匯出旅行規劃書</strong><p>包含每日行程、交通路線、費用明細和注意事項，可分享或列印。</p><div class="trip-document-actions"><button type="button" data-trip-export-all-pdf>下載全部 PDF</button><button type="button" data-trip-export-all-word>下載全部 Word</button></div></section>':'')+

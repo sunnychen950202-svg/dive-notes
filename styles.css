@@ -1224,3 +1224,29 @@ body::after{opacity:.53}
   .view-home .recent-meta{font-size:11px}
   .view-diary .diary-organize-card .tool-btn{font-size:11px}
 }
+
+
+/* V2.9 — human-readable PDF/Word exports kept separate from JSON restores. */
+.trip-document-tools{margin:15px 0 10px;padding:15px 16px;background:rgba(247,251,244,.89);border:1px solid rgba(136,183,174,.45);border-radius:13px}
+.trip-document-tools>strong{display:block;color:#326e78;font:700 15px/1.5 var(--hand)}
+.trip-document-tools>p{color:#677c7b;font:13px/1.7 var(--hand);margin:5px 0 12px}
+.trip-document-actions{display:flex;gap:10px;flex-wrap:wrap}
+.trip-document-actions button{min-height:45px;border:1px solid #76aaa9;border-radius:10px;background:#36818a;color:#fff;font:700 13px var(--hand);padding:11px 17px;cursor:pointer}
+.trip-document-actions button:hover,.trip-document-actions button:focus-visible{background:#286a73}
+.trip-saved-actions [data-trip-export-pdf],.trip-saved-actions [data-trip-export-word]{background:#eef8f6;border-color:#9acbc6;color:#2b6b76;font-weight:700}
+.trip-saved-actions [data-trip-export-pdf]:hover,.trip-saved-actions [data-trip-export-word]:hover{background:#dcefed}
+.trip-advanced-backup{margin:12px 0;border:1px dashed rgba(137,175,169,.62);border-radius:11px;padding:0 14px;background:rgba(255,254,247,.62)}
+.trip-advanced-backup>summary{padding:12px 0;cursor:pointer;font:700 13px/1.5 var(--hand);color:#53767b}
+.trip-advanced-backup>p{font:12px/1.7 var(--hand);color:#718384;margin:0 0 10px}
+.trip-advanced-backup .trip-saved-backups{margin:0 0 13px}
+.trip-saved-item .trip-saved-actions{justify-content:flex-end}
+@media(max-width:740px){
+  .trip-document-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .trip-document-actions button{min-width:0;padding:10px 8px}
+  .trip-saved-item .trip-saved-actions{width:100%;justify-content:flex-start;gap:7px}
+  .trip-saved-actions button{min-height:40px}
+}
+@media(max-width:390px){
+  .trip-document-tools{padding:12px}
+  .trip-saved-actions [data-trip-export-pdf],.trip-saved-actions [data-trip-export-word]{min-width:63px}
+}

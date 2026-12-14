@@ -340,7 +340,31 @@
     $('#logPhoto').addEventListener('change',e=>processImage(e.target.files?.[0]));
     $('#removePhoto').addEventListener('click',()=>{selectedPhoto=null;$('#logPhoto').value='';$('#photoPreviewWrap').hidden=true;$('#uploadLabel').textContent='點一下選擇水下照片';});
     $('#exportBtn').addEventListener('click',exportJson);$('#csvBtn').addEventListener('click',exportCsv);
-    $('#importBtn').addEventListener('click',()=>$('#importFile').click());$('#importFile').addEventListener('change',e=>importJson(e.target.files?.[0]));
+    $('#importBtn').addEventListener('click',()=>$('#importFile').click());
+    $('#diaryImportMainBtn').addEventListener('click',()=>$('#importFile').click());
+    $('#importFile').addEventListener('change',e=>importJson(e.target.files?.[0]));
+    // Document downloads are separate from reversible local JSON backups.
+    async function exportDiaryDocument(kind){
+      const button=$('#diary'+(kind==='pdf'?'Pdf':'Word')+'Btn');
+      const status=$('#diaryDocumentStatus');
+      if(!window.DiveJournalExport){toast('文件匯出工具尚未載入，請重新整理頁面。');return;}
+      if(!records.length){toast('還沒有潛水日誌，請先新增一篇。');return;}
+      button.disabled=true;
+      if(status)status.textContent='正在整理日誌、潛水數據與照片……';
+      try{
+        if(kind==='pdf')await window.DiveJournalExport.exportPDF(records);
+        else await window.DiveJournalExport.exportWord(records);
+        if(status)status.textContent='文件已產生。如果 iPad 先開啟預覽，可點「分享」→「儲存到檔案」。';
+        toast((kind==='pdf'?'PDF':'Word')+' 潛水日誌已產生。');
+      }catch(error){
+        console.error('Diary document export failed:',error);
+        const message=error?.message||'文件產生失敗，請確認瀏覽器儲存權限。';
+        if(status)status.textContent='匯出失敗：'+message;
+        toast('文件匯出失敗，請查看卡片中的提示。');
+      }finally{button.disabled=false;}
+    }
+    $('#diaryPdfBtn').addEventListener('click',()=>exportDiaryDocument('pdf'));
+    $('#diaryWordBtn').addEventListener('click',()=>exportDiaryDocument('word'));
     $('#searchInput').addEventListener('input',renderDiary);$('#sortSelect').addEventListener('change',renderDiary);
     $('#confirmCancel').addEventListener('click',()=>{hideModal($('#confirmModal'));deleteTarget=null;});$('#confirmDelete').addEventListener('click',confirmDelete);
     $('#detailContent').addEventListener('click',e=>{if(e.target.closest('#closeDetail'))closeDetail();});

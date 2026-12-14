@@ -1337,3 +1337,5 @@ body::after{opacity:.53}
  .view-diary .diary-advanced-backup .tools-group{grid-template-columns:1fr}
  .view-diary .diary-advanced-backup .tool-btn{justify-content:flex-start;padding:9px 12px}
 }
+
+.view-diary .diary-doc-hint{font:11px/1.6 var(--hand);color:#697e7d;margin:7px 2px 0}

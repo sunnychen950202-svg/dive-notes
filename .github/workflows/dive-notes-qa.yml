@@ -72,6 +72,10 @@ jobs:
         id: jexport
         if: success() || failure()
         run: node tests/qa-browser.cjs journal Photo
+      - name: Single journal PDF and Word, no mixing of records
+        id: jone
+        if: success() || failure()
+        run: node tests/qa-browser.cjs journal Export
       - name: Journal JSON import and duplicate merge
         id: jimport
         if: success() || failure()
@@ -112,6 +116,7 @@ jobs:
           echo "jcrud: ${{ steps.jcrud.outcome }}"
           echo "jdraft: ${{ steps.jdraft.outcome }}"
           echo "jexport: ${{ steps.jexport.outcome }}"
+          echo "jone: ${{ steps.jone.outcome }}"
           echo "jimport: ${{ steps.jimport.outcome }}"
           echo "voice: ${{ steps.voice.outcome }}"
           echo "tplan: ${{ steps.tplan.outcome }}"
@@ -125,6 +130,7 @@ jobs:
           test "${{ steps.jcrud.outcome }}" = success &&
           test "${{ steps.jdraft.outcome }}" = success &&
           test "${{ steps.jexport.outcome }}" = success &&
+          test "${{ steps.jone.outcome }}" = success &&
           test "${{ steps.jimport.outcome }}" = success &&
           test "${{ steps.voice.outcome }}" = success &&
           test "${{ steps.tplan.outcome }}" = success &&

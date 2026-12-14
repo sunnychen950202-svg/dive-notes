@@ -76,6 +76,32 @@ test('nav','Mobile and iPad horizontal layout',async p=>{
   }
  }
 });
+test('nav','Diary and Travel are isolated even after scrolling to bottom',async p=>{
+  for(const width of [390,820,1280]){
+    await p.setViewportSize({width,height:900});
+    const navName=width<=880?'.mobile-bottom-nav [data-view="diary"]':'nav .nav-link[data-view="diary"]';
+    await click(p,navName);
+    await p.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+    await sleep(120);
+    const snapshot=await p.evaluate(()=>({
+      current:document.querySelectorAll('main > .view.is-current-view').length,
+      diaryHidden:document.querySelector('#view-diary').hidden,
+      plannerHidden:document.querySelector('#view-planner').hidden,
+      plannerInert:document.querySelector('#view-planner').inert,
+      plannerDisplay:getComputedStyle(document.querySelector('#view-planner')).display,
+      plannerHeight:document.querySelector('#view-planner').getBoundingClientRect().height,
+      diaryVisible:getComputedStyle(document.querySelector('#view-diary')).display
+    }));
+    assert(snapshot.current===1&&snapshot.diaryHidden===false,'diary is not the only selected chapter @'+width);
+    assert(snapshot.plannerHidden&&snapshot.plannerInert&&snapshot.plannerDisplay==='none'&&snapshot.plannerHeight===0,
+      'scroll exposed planner chapter @'+width+': '+JSON.stringify(snapshot));
+    assert(snapshot.diaryVisible!=='none','diary invisible @'+width);
+    const toPlanner=width<=880?'.mobile-bottom-nav [data-view="planner"]':'nav .nav-link[data-view="planner"]';
+    await click(p,toPlanner);
+    assert(await visible(p,'#view-planner'),'manual planner navigation failed');
+    assert(!(await visible(p,'#view-diary')),'diary appears within planner view');
+  }
+});
 test('explore','Six Taiwan and forty-two overseas sites, filters, map',async p=>{
  await click(p,'[data-home-explore]');
  await click(p,'[data-planner-scope="taiwan"]');
@@ -192,6 +218,31 @@ test('journal','Photo upload and human-readable exports PDF Word JSON CSV',async
  const json=await downloadCheck(p,'#exportBtn','json');
  assert(JSON.parse(json.contents.toString('utf8')).records.length===1,'backup not one log');
  await downloadCheck(p,'#csvBtn','csv');
+});
+test('journal','Export exactly one journal with PDF card button and PDF Word detail controls',async p=>{
+  await click(p,'nav .nav-link[data-view="diary"]');
+  const entries=[
+    {id:'qa-single-1',date:'2026-12-12',site:'單篇石朗',region:'台灣',type:'岸潛',depth:16,duration:45,note:'只出現在第一篇的秘密內容 甲',animals:['海龜'],mood:'開心'},
+    {id:'qa-single-2',date:'2026-12-11',site:'單篇龍洞',region:'台灣',type:'船潛',depth:12,duration:33,note:'只出現在第二篇的秘密內容 乙',animals:['海星'],mood:'平靜'}
+  ];
+  const backup=Buffer.from(JSON.stringify({app:'Dive Notes',records:entries}),'utf8');
+  p.once('dialog',async d=>d.accept());
+  await p.locator('#importFile').setInputFiles({name:'two-logs.json',mimeType:'application/json',buffer:backup});
+  await p.waitForFunction(()=>document.querySelectorAll('#logGrid .log-card').length===2);
+  const pdfCard=await downloadCheck(p,'#logGrid [data-entry-export="pdf"]','pdf');
+  assert(pdfCard.file.includes('單篇石朗'),'PDF filename did not identify the selected journal');
+  assert(pdfCard.file.includes('2026-12-12'),'PDF filename did not include journal date');
+  await click(p,'#logGrid [data-detail]');
+  assert(await visible(p,'#detailContent [data-entry-export="pdf"]'),'single PDF not available inside detail');
+  assert(await visible(p,'#detailContent [data-entry-export="word"]'),'single Word not available inside detail');
+  const word=await downloadCheck(p,'#detailContent [data-entry-export="word"]','word');
+  const zipContent=word.contents.toString('utf8');
+  assert(zipContent.includes('只出現在第一篇的秘密內容 甲'),'Word omitted selected journal');
+  assert(!zipContent.includes('只出現在第二篇的秘密內容 乙'),'Word included a different journal');
+  const pdf=await downloadCheck(p,'#detailContent [data-entry-export="pdf"]','pdf');
+  assert(pdf.file.includes('單篇石朗'),'detail PDF filename incorrect');
+  await click(p,'#closeDetail');
+  assert(!(await visible(p,'#detailModal')),'detail did not close after download');
 });
 test('journal','JSON import, duplicate merge, invalid file rejection',async p=>{
  await click(p,'nav .nav-link[data-view="diary"]');

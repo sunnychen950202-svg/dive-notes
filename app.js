@@ -246,7 +246,7 @@
     const form=$('#logForm'),fields={};
     for(const name of draftFieldNames)fields[name]=String(form.elements.namedItem(name)?.value??'');
     fields.mood=form.querySelector('input[name="mood"]:checked')?.value||'驚喜';
-    fields.animals=$('#animalOptions input:checked').map(el=>el.value);
+    fields.animals=Array.from(document.querySelectorAll('#animalOptions input:checked')).map(el=>el.value);
     return {fields,photo:selectedPhoto||null};
   }
   function draftSignature(){return JSON.stringify(draftFormSnapshot());}
@@ -280,7 +280,7 @@
     const mood=form.querySelector('input[name="mood"][value="'+String(fields.mood||'驚喜').replace(/[^\w\u4e00-\u9fff]/g,'')+'"]');
     if(mood)mood.checked=true;
     const animals=new Set(Array.isArray(fields.animals)?fields.animals:[]);
-    $('#animalOptions input[type="checkbox"]').forEach(el=>el.checked=animals.has(el.value));
+    document.querySelectorAll('#animalOptions input[type="checkbox"]').forEach(el=>el.checked=animals.has(el.value));
     selectedPhoto=data.photo||null;
     if(selectedPhoto)showPhoto(selectedPhoto);
     else{$('#photoPreviewWrap').hidden=true;$('#uploadLabel').textContent='點一下選擇水下照片';}

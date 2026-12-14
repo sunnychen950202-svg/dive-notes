@@ -86,10 +86,57 @@
    if(!q)return null;
    return {label,value:amount,type:'published',detail:q.desc||'',original:orig(q),source:q.source||'',extra};
  }
+ // These are planning assumptions per PERSON, not observed prices or vendor quotes.
+ // Sources for previously verified rates remain in PRESETS; missing-price scenarios
+ // must NEVER appear as NT$0 or be counted toward published/verified spending.
+ const PLANNING_UNITS={
+  taiwan:{room:[850,1700,3300],dive:[1200,1900,2900],gear:[550,750,1100]},
+  southeastasia:{room:[1100,2200,4600],dive:[1600,2600,4200],gear:[650,950,1500]},
+  japan:{room:[1800,3300,6500],dive:[2500,3700,5800],gear:[800,1200,1900]},
+  pacific:{room:[2500,4700,9000],dive:[3200,5000,7800],gear:[900,1400,2300]},
+  australia:{room:[2800,5000,9300],dive:[3900,6000,9000],gear:[1000,1600,2500]},
+  redsea:{room:[1400,2600,4900],dive:[2000,2900,4300],gear:[600,900,1400]},
+  maldives:{room:[3500,6500,11500],dive:[3300,5500,9000],gear:[900,1500,2400]},
+  europe:{room:[3200,6000,11000],dive:[4800,7500,12500],gear:[950,1600,2500]},
+  americas:{room:[2600,4600,8500],dive:[3600,5800,9200],gear:[950,1500,2400]}
+ };
+ const SPECIAL_PLANS={
+  silfra:{room:[3300,6000,10500],dive:[11500,14500,18000],gear:[0,0,0],includedGear:true,
+   note:'冰島 Silfra 水肺潛水通常包含專用乾式裝備，且另須乾式潛水衣證照或符合潛店要求的乾式潛水經驗。不可只憑 AOW 直接預訂。'},
+  galapagos:{room:[4500,7000,10500],dive:[11000,15000,22000],gear:[1100,1800,2700],
+   note:'加拉巴哥遠程潛區可能需要昂貴的船宿套裝，住宿和船潛常合併報價；此拆分額度僅供初步測算，不能代表船宿全價。'},
+  tubbataha:{room:[3900,6500,10000],dive:[8500,12000,19000],gear:[900,1500,2400],
+   note:'圖巴塔哈一般須以多日船宿進入，住宿、船潛、保護區費及交通應以完整船宿套裝重新查價。'},
+  cocos:{room:[4800,8000,12500],dive:[11000,17000,25000],gear:[1100,1800,2900],
+   note:'可可斯島通常需要長程船宿，住宿、餐飲與潛水包含關係必須依完整套裝重算。'},
+  socorro:{room:[4100,7200,11500],dive:[9500,14500,22000],gear:[1000,1700,2600],
+   note:'索科羅通常須長程船宿，應查整包船宿價、燃料及保護區費；此為拆分規劃額度。'},
+  raja:{room:[2500,4800,8500],dive:[3600,6400,9500],gear:[950,1500,2400],
+   note:'拉賈安帕特可住島上潛店或船宿；交通偏遠，請分別查房價、出海費、保護區費。'},
+  wakatobi:{room:[3200,5800,10000],dive:[4200,6700,11000],gear:[1000,1650,2500],
+   note:'瓦卡托比多數潛旅涉及偏遠度假村或套裝交通，拆分額度僅供規劃。'}
+ };
+ function allowanceFor(d,style,people){
+   const countries={
+     台灣:'taiwan',菲律賓:'southeastasia',印尼:'southeastasia',馬來西亞:'southeastasia',泰國:'southeastasia',
+     日本:'japan',帛琉:'pacific',密克羅尼西亞:'pacific',斐濟:'pacific',澳洲:'australia',
+     埃及:'redsea',馬爾地夫:'maldives',冰島:'europe',
+     厄瓜多:'americas',哥斯大黎加:'americas',墨西哥:'americas',貝里斯:'americas',波奈:'americas'
+   };
+   const index={value:0,balanced:1,luxury:2}[style]??1;
+   const region=countries[d?.country]||(d?.region==='大洋洲'?'pacific':'southeastasia');
+   const profile=SPECIAL_PLANS[d?.id]||PLANNING_UNITS[region]||PLANNING_UNITS.southeastasia;
+   const single=Number(people)===1?1.35:1;
+   return {room:Math.round(profile.room[index]*single/50)*50,
+     dive:profile.dive[index],gear:profile.gear[index],
+     includedGear:!!profile.includedGear,note:profile.note||'此為依地區及旅行風格設定的預算假設，不是當地店家報價、即時價格或保證可預訂的費用。',
+     region};
+ }
  function estimate(plan,d){
    const id=d?.id||'',p=PRESETS[id]||null,style=['value','balanced','luxury'].includes(plan.style)?plan.style:'balanced';
    const days=Math.max(1,Number(plan.days)||1),people=Math.max(1,Number(plan.people)||1),nights=Math.max(0,days-1);
    const budget=Number(plan.budget)||0;
+   const scenario=allowanceFor(d,style,people);
    const reserve=Math.round(Math.max(500,budget*.10));
    const allowanceMeal=Math.round((plan.scope==='taiwan'?(style==='value'?450:style==='luxury'?1100:700):(style==='value'?600:style==='luxury'?1600:950))*days);
    const allowanceOther=Math.round(budget*(style==='value'?.035:style==='luxury'?.075:.05));
@@ -119,6 +166,8 @@
    const stay=pick(p?.stays,style);
    const roomMissing=!stay;
    if(stay)add(quoteLine('住宿 '+nights+' 晚',stay,money(stay,nights,people),`以${people}人分攤住房`));
+   else if(nights>0)add({label:'住宿 '+nights+' 晚（預留額度）',value:scenario.room*nights,type:'allowance',
+     detail:`每人每晚暫估 ${nt(scenario.room)} × ${nights} 晚，按地區與旅行風格建立的情境預算，非實際房價。 ${scenario.note}`});
    // A dive trip should not quietly drop every dive just to match a budget.
    // Keep one quoted dive outing if safe days exist, and show any cost shortfall.
    let plannedDives=0,provisionalDives=0;
@@ -154,11 +203,20 @@
      if(gear){
        const rentalDays=Math.ceil(plannedDives/pace);
        add(quoteLine('全套裝備租借 '+rentalDays+' 天',gear,kitPrice*rentalDays,'自備裝備可向潛店核對是否有折扣'));
+     }else if(plan.equipment!=='own'&&!/含裝備/.test(dive.desc||'')&&scenario.gear>0){
+       const rentalDays=Math.ceil(plannedDives/pace);
+       add({label:'全套裝備租借 '+rentalDays+' 天（預留額度）',value:scenario.gear*rentalDays,type:'allowance',
+         detail:`每個潛水日暫估 ${nt(scenario.gear)}；現有 Fun Dive 公開價目未確認包含全套裝備，這筆非實際租賃報價。`});
      }
    }else if(targetDives>0){
      provisionalDives=targetDives;
-     add({label:'Fun Dive '+provisionalDives+' 支（暫定）',value:0,type:'unquoted',
-       detail:'此地目前沒有合適的已查潛店報價；只是初步安排，費用尚未計入總額。'});
+     add({label:'Fun Dive '+provisionalDives+' 支（預留額度）',value:scenario.dive*provisionalDives,type:'allowance',
+       detail:`每支暫估 ${nt(scenario.dive)} × ${provisionalDives} 支；沒有取得這個潛區的店家報價，僅供評估是否超支。${scenario.note}`});
+     if(plan.equipment!=='own'&&!scenario.includedGear&&scenario.gear>0){
+       const rentalDays=Math.ceil(provisionalDives/pace);
+       add({label:'全套裝備租借 '+rentalDays+' 天（預留額度）',value:scenario.gear*rentalDays,type:'allowance',
+         detail:`每潛水日暫估 ${nt(scenario.gear)}，未取得潛店租裝備價目。若潛店套裝已含裝備，需取消重複預留。`});
+     }
    }else{
      add({label:'潛水活動',value:0,type:'none',
        detail:plan.cert==='none'?'尚未持有水肺證照，未安排持證 Fun Dive。':
@@ -172,11 +230,12 @@
    add({label:'安全與價格浮動預備金',value:reserve,type:'reserve',detail:'預留資金，未視為已消費'});
    const total=list.reduce((sum,x)=>sum+x.value,0),gap=Math.max(0,total-budget);
    const missing=[];
-   if(!p)missing.push('這個潛區尚未建立有來源的交通／住宿／潛店價目，無法確認總成本');
-   else {if(roomMissing)missing.push('尚缺具體房型／住宿可核實價目');if(!dive)missing.push('尚缺潛水活動可核實價目');missing.push(p.noQuote);}
+   if(!p)missing.push('此潛區缺少完整的住宿／潛店公開報價；已依地區、旅行風格及天數先編列非報價預留額，實際價格仍可能較高。');
+   else {if(roomMissing)missing.push('住宿已按每人每晚規劃額度計入總額，但尚無具體房型與實際房價');if(!dive)missing.push('尚缺潛水活動可核實價目');missing.push(p.noQuote);}
    if(luxuryDiveFallback)missing.push('奢華潛水方案尚無獨立價格，暫採已公開的一般方案；升級費用待查。');
    if(luxuryStayFallback)missing.push('奢華住宿房型尚無價格，暫採已公開房型；升級差價待查。');
-   if(targetDives>0&&!dive)missing.push('有暫定潛水行程，但未取得潛店報價，總費用可能更高。');
+   if(targetDives>0&&!dive)missing.push('暫定 Fun Dive 已按每支預留額度計入總額；沒有潛店正式報價，實際金額可能更高。');
+   if(d?.id==='silfra'&&plan.cert!=='none')missing.push('Silfra 水肺潛水通常另須乾式潛水衣訓練或符合潛店要求的乾式潛水經驗；OW／AOW 本身不足以保證具備資格。');
    if(!inOperatingSeason)missing.push('所選月份不在此潛區的常見營運期，請調整月份或向實際船宿業者確認航期；暫不排 Fun Dive。');
    if(!certPermitted && plan.cert!=='none')missing.push('證照／經驗不足以直接安排部分進階潛點，請先確認合適路線及必要訓練。');
    if(targetDives>0 && dive && plan.equipment!=='own' && !p?.gear && !/含裝備/.test(dive.desc||''))
@@ -188,16 +247,18 @@
    if(plan.returnFlight==='no'&&transport?.selected?.requiresFlight)missing.push('這份路線包含回程飛行，即使你選「不搭機」，仍已自動套用保守的潛水後搭機緩衝。');
    if(maxDiveDays===0&&plan.cert!=='none')missing.push(!effectiveFlight?'行程天數太短，無法同時保留抵達及返程日。':'因所選交通路線有搭機、或回程尚未確定，此行程不足以保守預留潛水後至少 24 小時安全間隔。');
    if(plan.cert==='none')missing.push('未持證照，不安排 Fun Dive；體驗潛水需另找合法潛店及費用');
-   return {list,total,known,roomMissing,missing,transport,airfare:transport?.selected?.airfare||0,plannedDives,provisionalDives,divingCost:list.filter(x=>x.type==='published'&&/Fun Dive/.test(x.label)).reduce((n,x)=>n+x.value,0),style,sourceDate:'2026-12-13',remaining:budget-total,gap,hasQuotes:!!p,uncertain:missing.length>0,complete:false,nights,people,budget};
+   const quotedDiveCost=list.filter(x=>x.type==='published'&&/Fun Dive/.test(x.label)).reduce((n,x)=>n+x.value,0);
+   const divingCost=list.filter(x=>x.type!=='none'&&/Fun Dive/.test(x.label)).reduce((n,x)=>n+x.value,0);
+   return {list,total,known,roomMissing,missing,transport,airfare:transport?.selected?.airfare||0,plannedDives,provisionalDives,divingCost,quotedDiveCost,style,sourceDate:'2026-12-14',remaining:budget-total,gap,hasQuotes:!!p,uncertain:missing.length>0,complete:false,nights,people,budget};
  }
  function markup(plan,d){
    const x=estimate(plan,d),unknown= !x.hasQuotes;
    const modeLabel={value:'高 CP 值',balanced:'均衡舒適',luxury:'舒適奢華'}[x.style];
-   const message=x.gap>0?`已把國外來回機票及潛水活動列入預留後，每人超出預算 ${nt(x.gap)}，不可當作已可負擔。`:x.provisionalDives>0?'已暫排潛水日，但潛店費用未報價，無法確認預算足夠。':'已按每人總預算提出費用分配，但未完成即時機票／住宿／潛店報價驗證。';
+   const message=x.gap>0?`已將交通、住宿及潛水等預留額度計入後，每人超出預算 ${nt(x.gap)}，不可當作已可負擔。`:x.provisionalDives>0?'已暫排潛水日，並將暫估的潛水與住宿費編入總額；仍無法保證實際報價符合預算。':'已按每人總預算提出費用分配，但未完成即時機票／住宿／潛店報價驗證。';
    const list=x.list.map(item=>`<div class="verified-budget-row"><span><strong>${esc(item.label)}</strong><small>${esc(item.detail)}${item.extra?' · '+esc(item.extra):''}</small>${item.source?`<a target="_blank" rel="noopener noreferrer" href="${esc(item.source)}">${item.type==='allowance'?'查看票價參考（非即時報價）':'查看公開價目與條件'}</a>`:''}</span><span class="verified-budget-amount"><b>${item.type==='unquoted'?'待查價':item.type==='none'?'未安排':nt(item.value)}</b><small>${item.type==='published'?'公開價目換算'+(item.original?' · '+esc(item.original):''):item.type==='unquoted'?'此項尚未核價，不計入合計':item.type==='none'?'未安排（詳見原因）':item.type==='reserve'?'尚未支出':'建議預留額度'}</small></span></div>`).join('');
    return `<section class="verified-budget-box" aria-label="已查資料與每人旅費分配"><div class="verified-budget-top"><small>RESEARCH-BASED BUDGET · ${esc(modeLabel)}</small><h4>${esc(d?.name||plan.place||'指定潛區')} — 每人預算如何使用</h4><p>${esc(message)}</p></div>
-      <div class="verified-budget-figures"><span>每人預算 <strong>${nt(x.budget)}</strong></span><span>規劃分配合計 <strong>${nt(x.total)}</strong></span><span>${x.remaining>=0?'待保留餘額':'目前缺口'} <strong>${x.remaining>=0?nt(x.remaining):nt(-x.remaining)}</strong></span>${plan.scope==='abroad'?'<span>國際來回機票預留（已計入合計） <strong>'+nt(x.airfare)+'</strong></span>':''}<span>潛水活動參考費 <strong>${x.divingCost>0?nt(x.divingCost):x.provisionalDives>0?'待查價':'未安排'}</strong></span><span>其中查得的項目參考小計 <strong>${nt(x.known)}</strong></span></div>
-      <div class="verified-budget-lines">${list}</div><p class="verified-budget-note">${x.plannedDives>0?x.plannedDives+' 支 Fun Dive 已列入預算':x.provisionalDives>0?x.provisionalDives+' 支 Fun Dive 暫定、費用待查':'未安排 Fun Dive'}；住宿 ${x.nights} 晚。房間依人數分攤，部分潛店費用另須裝備、保險或交通。價格來源查核：${x.sourceDate}。${unknown?'此地尚無足夠的已查價目，以下各項非實際報價。':''}</p>
+      <div class="verified-budget-figures"><span>每人預算 <strong>${nt(x.budget)}</strong></span><span>規劃分配合計 <strong>${nt(x.total)}</strong></span><span>${x.remaining>=0?'待保留餘額':'目前缺口'} <strong>${x.remaining>=0?nt(x.remaining):nt(-x.remaining)}</strong></span>${plan.scope==='abroad'?'<span>國際來回機票預留（已計入合計） <strong>'+nt(x.airfare)+'</strong></span>':''}<span>潛水活動參考費 <strong>${x.divingCost>0?nt(x.divingCost)+(x.provisionalDives>0?'（預留額度）':''): '未安排'}</strong></span><span>其中查得的項目參考小計 <strong>${nt(x.known)}</strong></span></div>
+      <div class="verified-budget-lines">${list}</div><p class="verified-budget-note">${x.plannedDives>0?x.plannedDives+' 支 Fun Dive 已列入預算':x.provisionalDives>0?x.provisionalDives+' 支 Fun Dive 暫定，已有非報價預留額度，實際店家費用待確認':'未安排 Fun Dive'}；住宿 ${x.nights} 晚。房間依人數分攤，部分潛店費用另須裝備、保險或交通。價格來源查核：${x.sourceDate}。${unknown?'此地尚無足夠的已查價目，以下各項非實際報價。':''}</p>
       <div class="verified-budget-warnings"><strong>尚待確認，因此不能保證預算足夠</strong><ul>${x.missing.map(item=>`<li>${esc(item)}</li>`).join('')}</ul></div>
       <p class="verified-budget-foot">匯率參考（2026-12-10）：PHP ×0.515、IDR ×0.001799 換算 TWD，非銀行實際換匯價。<a href="${SOURCE.fxPHP}" target="_blank" rel="noopener noreferrer">PHP 匯率</a> · <a href="${SOURCE.fxIDR}" target="_blank" rel="noopener noreferrer">IDR 匯率</a>。網站不能即時連接訂房或航空價格，出發日期、旺季與房型需逐一確認。</p></section>`;
  }

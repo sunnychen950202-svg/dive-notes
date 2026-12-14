@@ -248,3 +248,30 @@ body::after{opacity:.15!important}
   box-shadow:0 5px 17px rgba(43,90,102,.11)!important;
   transform:none!important;
 }
+
+
+/* V3.6 — annual seasonal planning comparison, visible only on budget detail. */
+.season-pricing-panel{margin:19px 0 15px;padding:20px;border:1px solid #cfdfdf;border-radius:17px;background:#fff;box-shadow:0 5px 19px rgba(39,84,92,.055);min-width:0}
+.season-pricing-heading h3{font:700 clamp(19px,2.3vw,25px)/1.45 var(--hand);margin:6px 0 6px;color:#2d6671}
+.season-pricing-heading p{margin:0 0 13px;color:#668188;font:13px/1.75 var(--hand)}
+.season-pricing-current{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.season-pricing-current>span{font:12px/1.5 var(--hand);color:#5a7c84;background:#edf6f6;border:1px solid #d6e9e8;padding:9px 11px;border-radius:9px}
+.season-pricing-current strong{font-weight:700;color:#2c6d77}
+.season-month-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+.season-month{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:118px;padding:12px 10px;border:1px solid #dbe9eb;border-radius:12px;background:#f8fbfc}
+.season-month.is-current{border-color:#51a7a5;box-shadow:0 0 0 2px rgba(81,167,165,.14)}
+.season-month>strong{font:700 13px/1.45 var(--hand);color:#316f7b}
+.season-month>small{font:11px/1.6 var(--hand);color:#66848d}
+.season-month>b{font:700 14px/1.45 var(--hand);color:#325b66;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;margin-top:auto}
+.season-month-bar{height:7px;overflow:hidden;background:#e7eff1;border-radius:100px}
+.season-month-bar>i{height:100%;display:block;background:#69aaa7;border-radius:100px}
+.season-month-closed{background:#f3f6f6;border-color:#e1e7e7;opacity:.73;justify-content:center}
+.season-month-closed>strong,.season-month-closed>small{color:#7d8c8c}
+.season-month-closed>span{font:11px/1.5 var(--hand);color:#8b9292}
+.season-pricing-explain,.season-pricing-disclaimer{color:#667b7c;font:12px/1.75 var(--hand);margin:12px 0 0}
+.season-pricing-disclaimer{padding:12px 13px;border-radius:11px;background:#f2f8f8}
+.season-pricing-links{margin:12px 0 0;line-height:1.8;font-size:12px;color:#68818a}
+.season-pricing-links>a{color:#2e7883;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:1100px){.season-month-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:700px){.season-pricing-panel{padding:15px}.season-month-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:480px){.season-month-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.season-month{min-height:106px}}

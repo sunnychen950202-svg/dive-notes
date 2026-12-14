@@ -222,6 +222,7 @@ test('trip','Trip recommendations, day cards, safety, month pricing and budgets'
  await tripForm(p);
  assert((await count(p,'#tripPlanOutput .trip-day-item'))===7,'7 days not shown');
  assert(await visible(p,'#tripPlanOutput section.trip-safety-review'),'safety review missing');
+ await click(p,'section.trip-safety-review summary');
  const text=await p.locator('section.trip-safety-review').innerText();
  assert(text.includes('證照')&&text.includes('搭機'),'safety rules did not cover qualifications and flying');
  await click(p,'[data-trip-detail-tab="budget"]');
@@ -269,6 +270,7 @@ test('trip','Low budget, recommendations and no-certificate policy',async p=>{
  await click(p,'#tripPlanForm .planner-submit');
  assert((await count(p,'[data-trip-pick]'))>0,'recommendation absent on low budget');
  await click(p,'[data-trip-pick]');
+ await click(p,'section.trip-safety-review summary');
  const safety=await p.locator('section.trip-safety-review').innerText();
  assert(safety.includes('未持有水肺證照'),'no-cert warning absent');
  const records=await p.evaluate(()=>{

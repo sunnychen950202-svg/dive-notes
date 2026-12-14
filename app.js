@@ -253,14 +253,15 @@
   function draftStatus(text){const element=$('#diaryDraftStatus');if(element)element.textContent=text;}
   function flushDraft(){
     clearTimeout(draftTimer);draftTimer=null;
-    if(!draftKey||$('#editorModal').hidden||!window.DiveDiaryDraft)return;
+    if(!draftKey||$('#editorModal').hidden||!window.DiveDiaryDraft)return false;
     const current=draftFormSnapshot();
     draftDirty=JSON.stringify(current)!==draftBaseline;
-    if(!draftDirty){window.DiveDiaryDraft.clear(draftKey);draftStatus('未變更內容；不需另存草稿。');return;}
+    if(!draftDirty){window.DiveDiaryDraft.clear(draftKey);draftStatus('未變更內容；不需另存草稿。');return true;}
     const saved=window.DiveDiaryDraft.save(draftKey,current.fields,current.photo);
     draftStatus(!saved.ok?'無法自動暫存，請先正式儲存或釋出瀏覽器空間。':
       saved.omittedPhoto?'文字與欄位草稿已暫存；照片未能暫存，正式儲存前請重新加入。':
       '未完成內容已暫存在此裝置，正式儲存後會自動清除草稿。');
+    return saved.ok;
   }
   function scheduleDraft(){
     if(!draftKey||$('#editorModal').hidden)return;
@@ -317,8 +318,11 @@
     stopSpeech(true);
     clearTimeout(draftTimer);draftTimer=null;
     if(!force&&draftKey&&draftSignature()!==draftBaseline){
-      flushDraft();
-      if(!confirm('這篇日誌還有未正式儲存的修改。\n確定離開嗎？已暫存的草稿可在下次開啟時還原。'))return;
+      const protectedDraft=flushDraft();
+      const message=protectedDraft
+        ? '這篇日誌還有未正式儲存的修改。\n確定離開嗎？已暫存的草稿可在下次開啟時還原。'
+        : '草稿暫存失敗（可能是瀏覽器儲存空間不足）。\n若現在離開，未儲存的文字可能遺失。確定仍要關閉嗎？';
+      if(!confirm(message))return;
     }
     hideModal($('#editorModal'));
     draftKey=null;draftBaseline='';draftDirty=false;

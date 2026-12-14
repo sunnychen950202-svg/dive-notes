@@ -327,6 +327,14 @@
         window.DivePlanner?.openSavedTrips?.();
         return;
       }
+      // Homepage dive-spot teaser enters Explore directly (area selector),
+      // bypassing the travel-planning landing screen.
+      if(e.target.closest('[data-home-explore]')){
+        e.preventDefault();
+        navigate('planner');
+        window.DivePlanner?.openExplore?.();
+        return;
+      }
       const nav=e.target.closest('[data-view]');if(nav){e.preventDefault();navigate(nav.dataset.view);return;}
       const link=e.target.closest('[data-link]');if(link){e.preventDefault();navigate(link.dataset.link);return;}
       if(e.target.closest('[data-action="new"]')){openEditor();return;}

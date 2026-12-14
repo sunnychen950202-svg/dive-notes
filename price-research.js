@@ -187,7 +187,7 @@
      const full=(dive.soloPrice&&people===1?dive.soloPrice:dive.price)*FX[dive.ccy];
      const packSize=dive.perSix?6:dive.perTwo?2:1;
      const gear=plan.equipment==='own'?null:p?.gear;
-     const kitPrice=gear?money(gear,1,people):0;
+     const kitPrice=gear?money(gear,1,people):(plan.equipment==='own'||diveIncludesGear?0:scenario.gear);
      const baseKnown=list.reduce((sum,r)=>sum+r.value,0);
      const essential=baseKnown+allowanceMeal+allowanceOther+reserve+suggestedTravel;
      const minimum=Math.min(targetDives,pace);

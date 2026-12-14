@@ -255,6 +255,12 @@
       dayPanel.append(safety);
     }
     if(expenseCard)budgetPanel.append(expenseCard);
+    // Budget relief appears only for a real chosen place with a shortfall.
+    // Results use exactly the same pricing engine as the current estimate.
+    if(selected&&window.DiveBudgetOptimizer){
+      const optimizerHTML=window.DiveBudgetOptimizer.markup(plan,selected,window.DIVE_DESTINATIONS||[]);
+      if(optimizerHTML)budgetPanel.insertAdjacentHTML('beforeend',optimizerHTML);
+    }
     if(budget){
       const itemized=document.createElement('details');
       itemized.className='trip-budget-source-details';

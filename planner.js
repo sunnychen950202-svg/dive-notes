@@ -605,7 +605,7 @@
         tripResultStage='details';tripDetailSection='budget';
         budgetPreview();
         renderTrip('detail-tab');
-        $('#tripPlanOutput .smart-budget-panel')?.insertAdjacentHTML('beforebegin',
+        $('#tripPlanOutput [data-trip-detail-panel="budget"]')?.insertAdjacentHTML('afterbegin',
           '<p class="smart-budget-applied" role="status">已將方案套用到目前行程，費用與每日安排已重新計算。尚未儲存，請按「儲存這趟旅程」才會保留。</p>');
         return;
       }

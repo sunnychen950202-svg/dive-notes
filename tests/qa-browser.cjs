@@ -1,6 +1,6 @@
 (async function qaRunner(){
 'use strict';
-const {chromium}=require('playwright');
+const {chromium}=require('playwright-core');
 const fs=require('node:fs');
 const BASE='http://127.0.0.1:8765/';
 const group=process.argv[2]||'all';
@@ -313,7 +313,9 @@ async function launch(){
  }
 }
 const opts={headless:true,args:['--no-sandbox']};
-browser=await chromium.launch(opts);
+const executablePath=['/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/opt/google/chrome/chrome','/usr/bin/chromium'].find(p=>fs.existsSync(p));
+if(!executablePath)throw Error('No preinstalled Chrome/Chromium available for functional QA');
+browser=await chromium.launch({...opts,executablePath});
 const selected=cases.filter(x=>group==='all'||x.group===group);
 assert(selected.length>0,'unknown test group '+group);
 try{

@@ -180,6 +180,7 @@
    const targetDives=(plan.cert==='none'||!inOperatingSeason||!certPermitted)?0:
      Math.min(maxDiveDays*pace,style==='value'?8:style==='balanced'?6:8);
    const dive=pick(p?.dives,style);
+   const diveIncludesGear=!!dive && /含(全套)?裝備/.test(dive.desc||'') && !/(不含裝備|裝備另計|裝備是否|需確認裝備)/.test(dive.desc||'');
    const luxuryDiveFallback=style==='luxury'&&!p?.dives?.luxury&&!!dive;
    const luxuryStayFallback=style==='luxury'&&!p?.stays?.luxury&&!!stay;
    if(targetDives>0&&dive){
@@ -203,7 +204,7 @@
      if(gear){
        const rentalDays=Math.ceil(plannedDives/pace);
        add(quoteLine('全套裝備租借 '+rentalDays+' 天',gear,kitPrice*rentalDays,'自備裝備可向潛店核對是否有折扣'));
-     }else if(plan.equipment!=='own'&&!/含裝備/.test(dive.desc||'')&&scenario.gear>0){
+     }else if(plan.equipment!=='own'&&!diveIncludesGear&&scenario.gear>0){
        const rentalDays=Math.ceil(plannedDives/pace);
        add({label:'全套裝備租借 '+rentalDays+' 天（預留額度）',value:scenario.gear*rentalDays,type:'allowance',
          detail:`每個潛水日暫估 ${nt(scenario.gear)}；現有 Fun Dive 公開價目未確認包含全套裝備，這筆非實際租賃報價。`});
@@ -238,7 +239,7 @@
    if(d?.id==='silfra'&&plan.cert!=='none')missing.push('Silfra 水肺潛水通常另須乾式潛水衣訓練或符合潛店要求的乾式潛水經驗；OW／AOW 本身不足以保證具備資格。');
    if(!inOperatingSeason)missing.push('所選月份不在此潛區的常見營運期，請調整月份或向實際船宿業者確認航期；暫不排 Fun Dive。');
    if(!certPermitted && plan.cert!=='none')missing.push('證照／經驗不足以直接安排部分進階潛點，請先確認合適路線及必要訓練。');
-   if(targetDives>0 && dive && plan.equipment!=='own' && !p?.gear && !/含裝備/.test(dive.desc||''))
+   if(targetDives>0 && dive && plan.equipment!=='own' && !p?.gear && !diveIncludesGear)
      missing.push('裝備租借尚缺完整的公開價目；不能視為免費。');
    if(pace===3 && targetDives>0)missing.push('三支／日為密集安排上限，需由導潛依潛水電腦、氮累積、休息和海況重新評估。');
    if(plan.origin==='unknown'||!plan.origin)missing.push('出發城市尚未選定：票價依城市不同，請先選城市才能精準比較；有部分路段待查價。');

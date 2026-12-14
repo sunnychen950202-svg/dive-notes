@@ -14,7 +14,13 @@ async function polish(note,signal){
  if(!configured())throw Error('AI 服務尚未啟用，你仍可儲存原文。');
  let res;try{res=await fetch(window.DIVE_DIARY_AI_ENDPOINT.trim(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({note}),signal,credentials:'omit',referrerPolicy:'no-referrer'});}
  catch(e){if(e.name==='AbortError')throw e;throw Error('AI 連線失敗，原文未變更。');}
- if(!res.ok)throw Error(res.status===429?'AI 額度或頻率限制，請稍後重試。':'AI 服務暫時無法使用，原文未變更。');
+ if(!res.ok){
+  let info={};try{info=await res.json();}catch{}
+  const messages={AI_NOT_CONFIGURED:'後端金鑰或配額設定尚未就緒',QUOTA_UNAVAILABLE:'後端配額服務異常',DAILY_LIMIT:'今日網站 AI 使用量已達上限',GEMINI_AUTH:'Gemini 金鑰授權失敗',GEMINI_MODEL:'Gemini 模型不可用',GEMINI_REQUEST:'Gemini 請求格式或金鑰設定不符',GEMINI_RATE_LIMIT:'Gemini 使用額度或頻率已達上限',GEMINI_UPSTREAM:'Gemini 服務暫時異常',GEMINI_INVALID_OUTPUT:'Gemini 回覆不完整',GEMINI_TIMEOUT:'Gemini 生成逾時',GEMINI_TRANSPORT:'後端無法連線至 Gemini'};
+  const code=typeof info?.code==='string'&&Object.hasOwn(messages,info.code)?info.code:'';
+  const message=code?messages[code]:res.status===429?'AI 額度或頻率限制':'AI 服務暫時無法使用';
+  throw Error(message+'（'+(code?code+' / ':'')+'HTTP '+res.status+'），原文未變更。');
+ }
  const data=await res.json(),output=data.text;
  if(typeof output!=='string'||!output.trim()||output.trim().length>MAX)throw Error('AI 回覆空白或超過 3000 字，請重新生成。');
  return output.trim();

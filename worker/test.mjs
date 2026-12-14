@@ -38,3 +38,11 @@ test('relay sends note only, enforces quota before Gemini, never returns key',as
  allowed=false;assert.equal((await worker.fetch(req({note:'海龜游過。'}),env)).status,429);
  assert.equal(calls,1);
 });
+
+test('upstream error returns safe diagnostic code, not key or upstream body',async t=>{
+ t.mock.method(globalThis,'fetch',async()=>Response.json({error:{message:'secret detail'}},{status:401}));
+ const env={GEMINI_API_KEY:'fake',QUOTA:{idFromName:()=>1,get:()=>({fetch:async()=>new Response(null,{status:200})})}};
+ const response=await worker.fetch(req({note:'測試'}),env);
+ assert.equal(response.status,502);
+ assert.deepEqual(await response.json(),{error:'AI unavailable',code:'GEMINI_AUTH',upstreamStatus:401});
+});

@@ -11,33 +11,35 @@ permissions:
 jobs:
   live-ai:
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
+    timeout-minutes: 4
     steps:
-      - name: Verify live Worker and one real Gemini response
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser driver
+        run: npm install --no-save --no-audit --no-fund playwright-core@1.56.1
+      - name: Real browser checks Worker and calls Gemini
         run: |
-          python3 - <<'PY'
-          import json, urllib.request, urllib.error, time
-          base = 'https://dive-notes-ai.sunny-chen950202.workers.dev'
-          origin = 'https://sunnychen950202-svg.github.io'
-          for attempt in range(5):
-              try:
-                  with urllib.request.urlopen(base + '/health', timeout=12) as r:
-                      assert json.load(r).get('ready') is True, 'Worker not configured'
-                  print('Health ready: true')
-                  break
-              except Exception as e:
-                  print('Health check attempt', attempt+1, str(e))
-                  if attempt == 4: raise
-                  time.sleep(5)
-          request = urllib.request.Request(base + '/polish', data=json.dumps({'note':'今天潛水看見海龜，我很開心。'}, ensure_ascii=False).encode(), headers={'Origin':origin,'Content-Type':'application/json'}, method='POST')
-          try:
-              with urllib.request.urlopen(request, timeout=40) as r:
-                  assert r.headers.get('Access-Control-Allow-Origin') == origin, 'CORS incorrect'
-                  data=json.load(r)
-              text=data.get('text')
-              assert isinstance(text,str) and 0 < len(text) <= 3000, 'AI response missing'
-              print('Real Gemini response:', text)
-          except urllib.error.HTTPError as e:
-              print('AI endpoint HTTP', e.code, e.read(300).decode(errors='replace'))
-              raise
-          PY
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright-core';
+          import assert from 'node:assert/strict';
+          const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
+          const page=await browser.newPage();
+          const base='https://dive-notes-ai.sunny-chen950202.workers.dev';
+          try {
+            const response=await page.goto(base+'/health',{waitUntil:'domcontentloaded',timeout:30000});
+            console.log('Health HTTP',response.status(),(await page.locator('body').innerText()).slice(0,500));
+            await page.goto('https://sunnychen950202-svg.github.io/dive-notes/',{waitUntil:'load',timeout:30000});
+            const result=await page.evaluate(async base=>{
+              try{
+                const res=await fetch(base+'/polish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({note:'今天潛水看見海龜，我很開心。'}),signal:AbortSignal.timeout(40000)});
+                return {status:res.status,body:await res.text()};
+              }catch(e){return {error:e.message};}
+            },base);
+            console.log('Production AI result',JSON.stringify(result).slice(0,800));
+            assert.equal(result.status,200,'Live AI did not return HTTP 200');
+            const output=JSON.parse(result.body).text;
+            assert.ok(typeof output==='string'&&output.length>0&&output.length<=3000,'Invalid AI response');
+            console.log('REAL AI PASS',output);
+          } finally {await browser.close();}
+          JS

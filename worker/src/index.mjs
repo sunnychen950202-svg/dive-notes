@@ -39,26 +39,35 @@ export default {
   if(origin!==allowed)return json({error:'Origin not allowed'},403,cors);
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...cors,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600'}});
   if(request.method!=='POST')return json({error:'Method not allowed'},405,cors);
-  if(!env.GEMINI_API_KEY||!env.QUOTA)return json({error:'Service unavailable'},503,cors);
+  if(!env.GEMINI_API_KEY||!env.QUOTA)return json({error:'Service unavailable',code:'AI_NOT_CONFIGURED'},503,cors);
   if(!(request.headers.get('Content-Type')||'').toLowerCase().startsWith('application/json'))return json({error:'JSON required'},415,cors);
   let data;try{data=await readBody(request);}catch{return json({error:'Invalid request'},400,cors);}
   if(!data||typeof data.note!=='string'||!data.note.trim()||data.note.length>3000||Object.keys(data).length!==1)return json({error:'Invalid note'},400,cors);
   const ip=request.headers.get('CF-Connecting-IP');if(!ip)return json({error:'Missing client address'},403,cors);
   const day=new Date().toISOString().slice(0,10);
+  let stage='quota';
+  const key=env.GEMINI_API_KEY.trim();
+  if(!key)return json({error:'Service unavailable',code:'AI_NOT_CONFIGURED'},503,cors);
   try{
-   const id=await hashIP(ip,env.GEMINI_API_KEY,day),quota=env.QUOTA.get(env.QUOTA.idFromName('site-global'));
+   const id=await hashIP(ip,key,day),quota=env.QUOTA.get(env.QUOTA.idFromName('site-global'));
    const gate=await quota.fetch('https://quota.internal/check',{method:'POST',body:JSON.stringify({id,day})});
-   if(!gate.ok)return json({error:gate.status===429?'Daily limit reached':'Service unavailable'},gate.status===429?429:503,cors);
+   if(!gate.ok)return json({error:gate.status===429?'Daily limit reached':'Service unavailable',code:gate.status===429?'DAILY_LIMIT':'QUOTA_UNAVAILABLE'},gate.status===429?429:503,cors);
+   stage='gemini';
    const model=env.GEMINI_MODEL||'gemini-3.8-flash';if(!/^[a-z0-9.-]+$/.test(model))return json({error:'Service unavailable'},503,cors);
    const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{
-    method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':env.GEMINI_API_KEY},
+    method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
     body:JSON.stringify({system_instruction:{parts:[{text:SYSTEM}]},contents:[{role:'user',parts:[{text:data.note}]}],generationConfig:{temperature:.45,maxOutputTokens:4096}}),signal:AbortSignal.timeout(25000)
    });
-   if(!response.ok)return json({error:response.status===429?'AI quota exceeded':'AI unavailable'},response.status===429?429:502,cors);
+   if(!response.ok){
+    const status=response.status;
+    const code=status===401||status===403?'GEMINI_AUTH':status===404?'GEMINI_MODEL':status===400?'GEMINI_REQUEST':status===429?'GEMINI_RATE_LIMIT':'GEMINI_UPSTREAM';
+    console.warn('AI upstream status',status,code);
+    return json({error:'AI unavailable',code,upstreamStatus:status},status===429?429:502,cors);
+   }
    const result=await response.json(),candidate=result.candidates?.[0];
    const output=candidate?.content?.parts?.filter(p=>!p.thought).map(p=>p.text||'').join('').trim();
-   if(candidate?.finishReason!=='STOP'||!output||output.length>3000)return json({error:'Invalid AI response'},502,cors);
+   if(candidate?.finishReason!=='STOP'||!output||output.length>3000)return json({error:'Invalid AI response',code:'GEMINI_INVALID_OUTPUT'},502,cors);
    return json({text:output},200,cors);
-  }catch{return json({error:'Service unavailable'},503,cors);}
+  }catch(e){const code=stage==='quota'?'QUOTA_UNAVAILABLE':e?.name==='TimeoutError'||e?.name==='AbortError'?'GEMINI_TIMEOUT':'GEMINI_TRANSPORT';console.warn('AI relay stage',code);return json({error:'Service unavailable',code},503,cors);}
  }
 };

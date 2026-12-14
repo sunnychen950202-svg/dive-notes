@@ -145,13 +145,22 @@
    // An allowance is not a fare; do not pretend a fraction of a very small budget covers transport.
    suggestedTravel=Math.max(plan.scope==='taiwan'?1200:12000,Math.min(suggestedTravel,plan.scope==='taiwan'?8000:55000));
    const list=[];let known=0;
-   const add=(line)=>{if(line){list.push(line);if(line.type==='published')known+=line.value;}};
+   const add=(line)=>{
+     if(!line)return;
+     // Transport segments may already be season-adjusted; do not compound the
+     // multiplier when they enter the shared per-person expense ledger.
+     const item=line.seasonCategory?line:(window.DiveSeasonality?.adjust(line,plan,d)||line);
+     list.push(item);
+     if(item.type==='published')known+=item.value;
+   };
    // Choose real, possible transport segments per origin and preference.
    const transport=window.DiveTransportRoutes?.build(plan,d)||null;
    if(transport?.selected){
      for(const item of transport.selected.segments){
        add({label:'交通｜'+item.label,value:item.value,type:item.type,
-         detail:item.detail||'',source:item.source||'',original:item.type==='published'?'公開一般票價／來源':''});
+         detail:item.detail||'',source:item.source||'',category:item.category||'',mode:item.mode||'',
+         seasonCategory:item.seasonCategory,seasonBase:item.seasonBase,seasonDelta:item.seasonDelta,seasonFactor:item.seasonFactor,
+         original:item.type==='published'?'公開一般票價／來源':''});
      }
      suggestedTravel=0; // Do not double-count the previous budget-proportional travel placeholder.
    }else{
@@ -248,12 +257,14 @@
    if(plan.origin==='unknown'||!plan.origin)missing.push('出發城市尚未選定：票價依城市不同，請先選城市才能精準比較；有部分路段待查價。');
    if(transport?.warning)missing.push(transport.warning);
    if(transport?.selected?.needsQuote)missing.push('所選路線部分接駁／班機／船票仍未取得有效報價，已列預留額度或待查價；不保證符合預算。');
+   if(window.DiveSeasonality&&d)missing.push('季節性調整僅為情境估算；不能把旺淡季係數當成已查證的機票、飯店或潛店逐月報價。');
    if(plan.returnFlight==='no'&&transport?.selected?.requiresFlight)missing.push('這份路線包含回程飛行，即使你選「不搭機」，仍已自動套用保守的潛水後搭機緩衝。');
    if(maxDiveDays===0&&plan.cert!=='none')missing.push(!effectiveFlight?'行程天數太短，無法同時保留抵達及返程日。':'因所選交通路線有搭機、或回程尚未確定，此行程不足以保守預留潛水後至少 24 小時安全間隔。');
    if(plan.cert==='none')missing.push('未持證照，不安排 Fun Dive；體驗潛水需另找合法潛店及費用');
    const quotedDiveCost=list.filter(x=>x.type==='published'&&/Fun Dive/.test(x.label)).reduce((n,x)=>n+x.value,0);
    const divingCost=list.filter(x=>x.type!=='none'&&/Fun Dive/.test(x.label)).reduce((n,x)=>n+x.value,0);
-   return {list,total,known,roomMissing,missing,transport,airfare:transport?.selected?.airfare||0,plannedDives,provisionalDives,divingCost,quotedDiveCost,style,sourceDate:'2026-12-13',scenarioDate:'2026-12-14',remaining:budget-total,gap,hasQuotes:!!p,uncertain:missing.length>0,complete:false,nights,people,budget};
+   const seasonality=window.DiveSeasonality?.summary(plan,d,list)||null;
+   return {list,total,known,roomMissing,missing,transport,airfare:transport?.selected?.airfare||0,seasonality,plannedDives,provisionalDives,divingCost,quotedDiveCost,style,sourceDate:'2026-12-13',scenarioDate:'2026-12-14',remaining:budget-total,gap,hasQuotes:!!p,uncertain:missing.length>0,complete:false,nights,people,budget};
  }
  function markup(plan,d){
    const x=estimate(plan,d),unknown= !x.hasQuotes;
@@ -264,7 +275,7 @@
       <div class="verified-budget-figures"><span>每人預算 <strong>${nt(x.budget)}</strong></span><span>規劃分配合計 <strong>${nt(x.total)}</strong></span><span>${x.remaining>=0?'待保留餘額':'目前缺口'} <strong>${x.remaining>=0?nt(x.remaining):nt(-x.remaining)}</strong></span>${plan.scope==='abroad'?'<span>國際來回機票預留（已計入合計） <strong>'+nt(x.airfare)+'</strong></span>':''}<span>潛水活動參考費 <strong>${x.divingCost>0?nt(x.divingCost)+(x.provisionalDives>0?'（預留額度）':''): '未安排'}</strong></span><span>其中查得的項目參考小計 <strong>${nt(x.known)}</strong></span></div>
       <div class="verified-budget-lines">${list}</div><p class="verified-budget-note">${x.plannedDives>0?x.plannedDives+' 支 Fun Dive 已列入預算':x.provisionalDives>0?x.provisionalDives+' 支 Fun Dive 暫定，已有非報價預留額度，實際店家費用待確認':'未安排 Fun Dive'}；住宿 ${x.nights} 晚。房間依人數分攤，部分潛店費用另須裝備、保險或交通。公開價目資料基準：${x.sourceDate}；預算情境假設更新：${x.scenarioDate}。${unknown?'此地尚無足夠的已查價目，以下各項非實際報價。':''}</p>
       <div class="verified-budget-warnings"><strong>尚待確認，因此不能保證預算足夠</strong><ul>${x.missing.map(item=>`<li>${esc(item)}</li>`).join('')}</ul></div>
-      <p class="verified-budget-foot">匯率參考（2026-12-10）：PHP ×0.515、IDR ×0.001799 換算 TWD，非銀行實際換匯價。<a href="${SOURCE.fxPHP}" target="_blank" rel="noopener noreferrer">PHP 匯率</a> · <a href="${SOURCE.fxIDR}" target="_blank" rel="noopener noreferrer">IDR 匯率</a>。網站不能即時連接訂房或航空價格，出發日期、旺季與房型需逐一確認。</p></section>`;
+      <p class="verified-budget-foot">匯率參考（2026-12-10）：PHP ×0.515、IDR ×0.001799 換算 TWD，非銀行實際換匯價。<a href="${SOURCE.fxPHP}" target="_blank" rel="noopener noreferrer">PHP 匯率</a> · <a href="${SOURCE.fxIDR}" target="_blank" rel="noopener noreferrer">IDR 匯率</a>。網站會依各地月份調整尚未報價的預留額度，但不能即時連接訂房或航空價格；出發日期、旺季與房型仍須逐一確認。</p></section>`;
  }
  window.DivePriceResearch=Object.freeze({estimate,markup,hasQuote:id=>Boolean(PRESETS[id]),styles:['value','balanced','luxury'],checked:'2026-12-10'});
 })();

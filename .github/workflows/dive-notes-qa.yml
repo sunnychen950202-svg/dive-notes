@@ -28,7 +28,7 @@ permissions:
 
 jobs:
   functional-smoke:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - name: Checkout current website
@@ -37,10 +37,13 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install Playwright and Chromium
+      - name: Verify preinstalled Chrome
+        id: chrome
         run: |
-          npm install --no-save --no-audit --no-fund playwright@1.56.1
-          npx playwright install --with-deps chromium
+          command -v google-chrome || command -v google-chrome-stable || command -v chromium
+      - name: Install lightweight Playwright browser driver
+        id: playwright
+        run: npm install --no-save --no-audit --no-fund playwright-core@1.56.1
       - name: Serve exact committed site locally
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/dive-notes-qa-server.log 2>&1 &

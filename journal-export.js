@@ -94,8 +94,10 @@
     const heading=['title','h1','heading','sub'].includes(b.type);
     const text=b.type==='bullet'?'• '+b.text:b.text;
     const before=heading?200:40,after=heading?130:45;
+    const lines=String(text).split(/\r?\n/);
+    const content=lines.map((line,i)=>(i?'<w:r><w:br/></w:r>':'')+wordRun(line,heading)).join('');
     return '<w:p><w:pPr><w:spacing w:before="'+before+'" w:after="'+after+'" w:line="345" w:lineRule="auto"/></w:pPr>'+
-      wordRun(text,heading)+'</w:p>';
+      content+'</w:p>';
   }
   function pictureXml(id,relId,photo){
     const maxWidth=5150000,maxHeight=3950000,ratio=Math.min(maxWidth/photo.width,maxHeight/photo.height);

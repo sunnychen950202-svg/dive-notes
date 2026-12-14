@@ -12,7 +12,7 @@ const certs={none:'未持證照',ow:'OW 開放水域',aow:'AOW 進階開放水�
 const origins={taipei:'臺北',taoyuan:'桃園',hsinchu:'新竹',taichung:'臺中',tainan:'臺南',kaohsiung:'高雄',hualien:'花蓮',taitung:'臺東',unknown:'未指定',other:'其他城市'};
 function safeName(s){return String(s||'trip').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'-').replace(/\s+/g,'_').slice(0,54)||'trip';}
 function dateText(){return new Date().toLocaleDateString('zh-TW',{year:'numeric',month:'2-digit',day:'2-digit'});}
-function block(type,text,extra){return {type,text:String(text??''),...(extra||{})};}
+function block(type,text,extra){return {type,text:String(text??''),extra:extra===undefined?'':String(extra)};}
 function tripBlocks(trip,number){
  const plan=trip.plan;
  const dest=window.DIVE_DESTINATIONS?.find(d=>d.id===trip.selectedId)||

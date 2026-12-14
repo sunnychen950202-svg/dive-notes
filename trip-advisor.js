@@ -255,6 +255,12 @@
       dayPanel.append(safety);
     }
     if(expenseCard)budgetPanel.append(expenseCard);
+    // Monthly comparison is an advisory budget scenario, not observed vendor
+    // prices. Show it only inside the detailed cost tab for a chosen dive spot.
+    if(selected&&window.DiveSeasonality&&window.DivePriceResearch){
+      const calendar=window.DiveSeasonality.markup(plan,selected,window.DivePriceResearch.estimate);
+      if(calendar)budgetPanel.insertAdjacentHTML('beforeend',calendar);
+    }
     // Budget relief appears only for a real chosen place with a shortfall.
     // Results use exactly the same pricing engine as the current estimate.
     if(selected&&window.DiveBudgetOptimizer){

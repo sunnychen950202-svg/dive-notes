@@ -275,3 +275,34 @@ body::after{opacity:.15!important}
 @media(max-width:1100px){.season-month-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:700px){.season-pricing-panel{padding:15px}.season-month-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:480px){.season-month-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.season-month{min-height:106px}}
+
+
+/* V3.7 · autosaved journal drafts and trip feasibility review.
+   Applied only inside the existing editor and the trip daily-plan panel. */
+#editorModal .diary-draft-status{
+  margin:0 0 13px;padding:10px 13px;border:1px solid #d5e8e6;
+  border-radius:10px;background:#f2f9f9;color:#467c7c;
+  font:12px/1.7 var(--hand);
+}
+.planner-trip-output .trip-safety-review{
+  margin:0 0 15px;padding:16px 18px;
+  background:#f7fbfb;border:1px solid #d7e8e8;border-radius:15px;
+  color:#355e67;box-shadow:none;
+}
+.trip-safety-review .trip-safety-head .kicker{font-size:10px;letter-spacing:.04em}
+.trip-safety-review h3{margin:6px 0;font:700 18px/1.4 var(--hand);color:#295f6a}
+.trip-safety-review .trip-safety-head p{margin:5px 0 11px;color:#607c82;font:13px/1.7 var(--hand)}
+.trip-safety-details{border:1px solid #dbe9e8;border-radius:11px;background:#fff}
+.trip-safety-details>summary{padding:11px 13px;cursor:pointer;font:700 13px/1.55 var(--hand);color:#35757c}
+.trip-safety-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 11px;list-style:none;margin:0;padding:4px 13px 12px}
+.trip-safety-list li{border:1px solid #e0ecec;border-left:3px solid #a6c3c7;border-radius:9px;padding:10px 12px;background:#f9fcfc}
+.trip-safety-list li.trip-safety-issue{border-left-color:#bb7563;background:#fff8f4}
+.trip-safety-list li.trip-safety-review{border-left-color:#b9a56d;background:#fffcf4}
+.trip-safety-list strong{display:block;color:#385f66;font:700 12px/1.55 var(--hand)}
+.trip-safety-list p{margin:4px 0 0;color:#617b7e;font:12px/1.7 var(--hand);overflow-wrap:anywhere}
+.trip-safety-details>p{margin:0;padding:4px 13px 11px;color:#677e80;font:12px/1.65 var(--hand)}
+.trip-safety-details a{color:#2e7480;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:700px){
+  .planner-trip-output .trip-safety-review{padding:13px}
+  .trip-safety-list{grid-template-columns:1fr}
+}

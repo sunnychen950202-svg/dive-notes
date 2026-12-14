@@ -1,0 +1,43 @@
+name: Production AI connectivity smoke
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ai-live-smoke.yml'
+      - 'ai-config.js'
+permissions:
+  contents: read
+jobs:
+  live-ai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Verify live Worker and one real Gemini response
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, urllib.error, time
+          base = 'https://dive-notes-ai.sunny-chen950202.workers.dev'
+          origin = 'https://sunnychen950202-svg.github.io'
+          for attempt in range(5):
+              try:
+                  with urllib.request.urlopen(base + '/health', timeout=12) as r:
+                      assert json.load(r).get('ready') is True, 'Worker not configured'
+                  print('Health ready: true')
+                  break
+              except Exception as e:
+                  print('Health check attempt', attempt+1, str(e))
+                  if attempt == 4: raise
+                  time.sleep(5)
+          request = urllib.request.Request(base + '/polish', data=json.dumps({'note':'今天潛水看見海龜，我很開心。'}, ensure_ascii=False).encode(), headers={'Origin':origin,'Content-Type':'application/json'}, method='POST')
+          try:
+              with urllib.request.urlopen(request, timeout=40) as r:
+                  assert r.headers.get('Access-Control-Allow-Origin') == origin, 'CORS incorrect'
+                  data=json.load(r)
+              text=data.get('text')
+              assert isinstance(text,str) and 0 < len(text) <= 3000, 'AI response missing'
+              print('Real Gemini response:', text)
+          except urllib.error.HTTPError as e:
+              print('AI endpoint HTTP', e.code, e.read(300).decode(errors='replace'))
+              raise
+          PY

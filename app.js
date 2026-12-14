@@ -134,7 +134,7 @@
     if(target==='planner' && window.DivePlanner) window.DivePlanner.render();
     // Strict route isolation: inactive chapters cannot be reached by scrolling,
     // swiping, tabbing or screen-reader navigation. Only nav buttons change views.
-    $('.view').forEach(el => {
+    $$('.view').forEach(el => {
       const active=el.id===`view-${target}`;
       el.hidden=!active;
       el.inert=!active;

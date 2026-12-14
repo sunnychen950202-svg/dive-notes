@@ -8,7 +8,7 @@
   <title>潛水員的日記｜Dive Notes</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css?v=3.2">
-  <link rel="stylesheet" href="clean-ocean.css?v=3.6">
+  <link rel="stylesheet" href="clean-ocean.css?v=3.7">
 </head>
 <body>
   <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
@@ -255,6 +255,7 @@
     <section class="editor-panel" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
       <div class="editor-head"><div><span class="kicker">A NEW CHAPTER UNDERWATER</span><h2 id="editorTitle">記錄一次潛水</h2><p>寫下數據，也寫下水下的小小感動。</p></div><button type="button" class="icon-btn" id="closeEditor" aria-label="關閉編輯視窗"><svg><use href="#i-close"/></svg></button></div>
       <form id="logForm" class="editor-form">
+        <p class="diary-draft-status" id="diaryDraftStatus" role="status" aria-live="polite">輸入後會自動暫存未完成內容（僅保存在此裝置）。</p>
         <input type="hidden" name="id" id="logId">
         <div class="form-section-label"><span>01</span> 這次去了哪裡？</div>
         <div class="form-grid"><label class="field"><span>潛水日期 <b>*</b></span><input type="date" name="date" id="logDate" required></label><label class="field"><span>潛點名稱 <b>*</b></span><input type="text" name="site" id="logSite" maxlength="80" placeholder="例如：石朗潛點" required></label><label class="field"><span>國家 / 地區</span><input type="text" name="region" id="logRegion" maxlength="80" placeholder="例如：台灣・綠島"></label><label class="field"><span>潛水類型</span><select name="type" id="logType"><option value="岸潛">岸潛</option><option value="船潛">船潛</option><option value="夜潛">夜潛</option><option value="其他">其他</option></select></label></div>
@@ -280,12 +281,14 @@
   <script src="seasonal-pricing.js?v=3.6" defer></script>
   <script src="transport-routes.js?v=3.6" defer></script>
   <script src="price-research.js?v=3.6" defer></script>
-  <script src="trip-advisor.js?v=3.6" defer></script>
+  <script src="trip-safety.js?v=3.7" defer></script>
+  <script src="trip-advisor.js?v=3.7" defer></script>
   <script src="budget-optimizer.js?v=3.1" defer></script>
   <script src="trip-saved.js?v=3.0" defer></script>
   <script src="trip-export.js?v=2.9" defer></script>
   <script src="planner.js?v=3.4" defer></script>
   <script src="journal-export.js?v=3.2" defer></script>
-  <script src="app.js?v=3.4" defer></script>
+  <script src="diary-draft.js?v=3.7" defer></script>
+  <script src="app.js?v=3.7" defer></script>
 </body>
 </html>

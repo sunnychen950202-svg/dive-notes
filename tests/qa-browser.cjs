@@ -316,7 +316,7 @@ const opts={headless:true,args:['--no-sandbox']};
 const executablePath=['/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/opt/google/chrome/chrome','/usr/bin/chromium'].find(p=>fs.existsSync(p));
 if(!executablePath)throw Error('No preinstalled Chrome/Chromium available for functional QA');
 browser=await chromium.launch({...opts,executablePath});
-const selected=cases.filter(x=>group==='all'||x.group===group);
+const selected=cases.filter(x=>(group==='all'||x.group===group)&&(!process.argv[3]||x.name.startsWith(process.argv[3])));
 assert(selected.length>0,'unknown test group '+group);
 try{
  for(const testCase of selected){

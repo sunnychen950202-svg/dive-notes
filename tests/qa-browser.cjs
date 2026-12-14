@@ -282,6 +282,41 @@ test('trip','Low budget, recommendations and no-certificate policy',async p=>{
  assert((await count(p,'.season-month'))===12,'season breakdown missing on overseas route');
  assert(await visible(p,'.trip-expense-rows'),'expense grid missing for low-budget route');
 });
+test('trip','Optimizer preview apply and undo recalculates itinerary',async p=>{
+ await tripForm(p);
+ await p.locator('#tripBudget').fill('5000');
+ await click(p,'#tripPlanForm .planner-submit');
+ await click(p,'#tripPlanOutput [data-trip-pick]');
+ await click(p,'[data-trip-detail-tab="budget"]');
+ const opts=await count(p,'#tripPlanOutput [data-budget-preview]');
+ assert(opts>=1,'no optimizer option appears for clearly over-budget trip');
+ await click(p,'#tripPlanOutput [data-budget-preview]');
+ assert(await visible(p,'#tripPlanOutput [data-budget-apply]'),'optimizer preview missing apply action');
+ await click(p,'#tripPlanOutput [data-budget-apply]');
+ assert(await visible(p,'#tripPlanOutput [data-budget-undo]'),'optimizer apply did not provide undo');
+ const applied=await p.locator('#tripPlanOutput').innerText();
+ assert(applied.includes('已套用並重新計算'),'optimizer not recomputed');
+ await click(p,'#tripPlanOutput [data-budget-undo]');
+ assert((await p.locator('#tripPlanOutput').innerText()).includes('已還原'),'optimizer undo did not restore prior plan');
+});
+test('trip','Backup download deletion import and all-trip document exports',async p=>{
+ await tripForm(p);
+ await click(p,'#tripPlanOutput [data-trip-save]');
+ assert((await count(p,'#tripSavedShelf [data-trip-resume]'))===1,'new trip not saved');
+ await click(p,'#tripSavedShelf .trip-advanced-backup summary');
+ const json=await downloadCheck(p,'#tripSavedShelf [data-trip-backup-export]','json');
+ const payload=JSON.parse(json.contents.toString('utf8'));
+ assert(payload.trips.length===1,'trip JSON lacks saved trip');
+ p.once('dialog',async d=>{await d.accept()});
+ await click(p,'#tripSavedShelf [data-trip-remove]');
+ assert((await count(p,'#tripSavedShelf [data-trip-resume]'))===0,'delete did not remove saved trip');
+ await p.locator('#tripBackupFile').setInputFiles({name:'trips.json',mimeType:'application/json',buffer:json.contents});
+ await p.waitForFunction(()=>document.querySelectorAll('#tripSavedShelf [data-trip-resume]').length===1);
+ await downloadCheck(p,'#tripSavedShelf [data-trip-export-all-pdf]','pdf');
+ await downloadCheck(p,'#tripSavedShelf [data-trip-export-all-word]','word');
+ await click(p,'#tripSavedShelf [data-trip-resume]');
+ assert(await visible(p,'#tripPlanOutput section.trip-safety-review'),'imported trip could not be reopened');
+});
 test('edge','Policy invariants 48 destinations in page engines',async p=>{
  const result=await p.evaluate(()=>{
   const all=window.DIVE_DESTINATIONS,season=window.DiveSeasonality,safety=window.DiveTripSafety,price=window.DivePriceResearch;

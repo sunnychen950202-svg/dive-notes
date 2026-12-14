@@ -308,13 +308,16 @@
         return '<article class="trip-saved-item"><div><strong>'+escapeHTML(item.title)+'</strong>'+
           '<small>'+escapeHTML(item.plan.start)+' 至 '+escapeHTML(item.plan.end)+' · 每人 '+yuan(item.plan.budget)+' · 更新 '+stamp+'</small></div>'+
           '<div class="trip-saved-actions"><button type="button" data-trip-resume="'+escapeHTML(item.id)+'">繼續規劃</button>'+
-          '<button type="button" data-trip-rename="'+escapeHTML(item.id)+'">命名</button>'+
+          '<button type="button" data-trip-export-pdf="'+escapeHTML(item.id)+'" title="將這趟旅程整理為 PDF">PDF</button><button type="button" data-trip-export-word="'+escapeHTML(item.id)+'" title="將這趟旅程整理為可編輯 Word">Word</button><button type="button" data-trip-rename="'+escapeHTML(item.id)+'">命名</button>'+
           '<button type="button" data-trip-remove="'+escapeHTML(item.id)+'">刪除</button></div></article>';
       }).join('')+'</div>':'<p class="trip-saved-empty">目前還沒有已保存的旅程。完成推薦後按「儲存這趟旅程」，下次就能繼續修改。</p>')+
-      '<div class="trip-saved-backups"><button type="button" data-trip-new>開始新的旅程</button><button type="button" data-trip-backup-export>下載全部旅程備份 JSON</button>'+
-      '<button type="button" data-trip-backup-import>匯入旅程備份</button>'+
-      '<input type="file" accept=".json,application/json" id="tripBackupFile" hidden></div>'+
-      '<p class="trip-saved-disclaimer">規劃儲存在目前裝置的瀏覽器，不會同步到其他裝置；換裝置請使用 JSON 匯出／匯入。報價與潛店空位仍需重新確認。</p>'+
+      (list.length?'<section class="trip-document-tools" aria-label="匯出可閱讀的旅程文件"><strong>匯出旅行規劃書</strong><p>包含每日行程、交通路線、費用明細和注意事項，可分享或列印。</p><div class="trip-document-actions"><button type="button" data-trip-export-all-pdf>下載全部 PDF</button><button type="button" data-trip-export-all-word>下載全部 Word</button></div></section>':'')+
+      '<div class="trip-saved-backups"><button type="button" data-trip-new>開始新的旅程</button></div>'+
+      '<details class="trip-advanced-backup"><summary>進階：資料備份與匯入（JSON）</summary><p>PDF／Word 用來閱讀及分享；只有 JSON 備份可以匯回網站繼續編輯旅程。</p>'+
+      '<div class="trip-saved-backups"><button type="button" data-trip-backup-export>下載 JSON 資料備份</button>'+
+      '<button type="button" data-trip-backup-import>匯入 JSON 旅程備份</button>'+
+      '<input type="file" accept=".json,application/json" id="tripBackupFile" hidden></div></details>'+
+      '<p class="trip-saved-disclaimer">旅程保存在目前瀏覽器，不會自動跨裝置同步。換裝置前請用進階 JSON 備份；PDF／Word 不能匯回網站。預估費用不等於已訂位價格。</p>'+
       '<p id="tripSavedMessage" role="status" aria-live="polite"></p></div></details>';
   }
   function saveCurrentTrip(){
@@ -375,6 +378,28 @@
         const result=savedTrips()?.remove(id);
         if(result?.ok&&id===currentSavedTripId)currentSavedTripId=null;
         renderSavedTripShelf();savedMessage(result?.ok?'已刪除儲存的旅程。':result?.error);return;
+      }
+      const exportSingle=e.target.closest('[data-trip-export-pdf],[data-trip-export-word]');
+      if(exportSingle){
+        const id=exportSingle.dataset.tripExportPdf||exportSingle.dataset.tripExportWord;
+        const item=(savedTrips()?.load()||[]).find(x=>x.id===id);
+        if(!item){savedMessage('找不到這份已儲存的旅程。');return;}
+        try{
+          if(exportSingle.hasAttribute('data-trip-export-pdf'))window.DiveTripExport.exportPDF([item]);
+          else window.DiveTripExport.exportWord([item]);
+          savedMessage('已產生文件下載；若 iPad 顯示預覽，請按「分享」並選「儲存到檔案」。');
+        }catch(err){savedMessage('匯出失敗：'+(err?.message||'請重新嘗試'));}
+        return;
+      }
+      if(e.target.closest('[data-trip-export-all-pdf],[data-trip-export-all-word]')){
+        const list=savedTrips()?.load()||[];
+        if(!list.length){savedMessage('目前沒有已儲存的旅程。');return;}
+        try{
+          if(e.target.closest('[data-trip-export-all-pdf]'))window.DiveTripExport.exportPDF(list);
+          else window.DiveTripExport.exportWord(list);
+          savedMessage('已產生文件下載；PDF／Word 用於閱讀分享，JSON 才能重新匯入。');
+        }catch(err){savedMessage('匯出失敗：'+(err?.message||'請重新嘗試'));}
+        return;
       }
       if(e.target.closest('[data-trip-new]')){
         if(tripDraft&&!confirm('開始新的旅程？目前尚未儲存的變更將不保留。'))return;

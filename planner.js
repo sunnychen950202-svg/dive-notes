@@ -14,6 +14,7 @@
   const savedTrips=()=>window.DiveSavedTrips;
   let tripResultStage='recommendations', tripDetailSection='days';
   let smartBudgetChoiceId=null;
+  let smartBudgetUndo=null;
   let favorites = new Set();
   let initiated=false;
   try {const v=JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');if(Array.isArray(v))favorites=new Set(v.filter(x=>typeof x==='string'));}catch(_){}
@@ -333,6 +334,8 @@
       const status=$('#tripSaveStatus');
       if(status)status.textContent='已儲存！下次可從「我的已儲存旅程」繼續修改。';
       savedMessage('已將這趟行程儲存到目前瀏覽器。');
+      smartBudgetUndo=null;
+      $('#tripPlanOutput .smart-budget-applied')?.remove();
     }else{
       const m=saved?.error||'儲存失敗，請檢查瀏覽器設定。';
       savedMessage(m);
@@ -350,6 +353,7 @@
       ['#tripStyle',p.style],['#tripInterest',p.interest],['#tripEquipment',p.equipment],['#tripPace',p.pace],
       ['#tripReturnFlight',p.returnFlight],['#tripTransportPref',p.transportPref]])$(id).value=value;
     $('#tripPlace').value=p.place||'';tripPlaceControls();
+    smartBudgetUndo=null;
     tripDraft={...p,diveLimit:Number.isInteger(p.diveLimit)?p.diveLimit:null};
     smartBudgetChoiceId=null;
     chosenTripId=item.selectedId&&find(item.selectedId)?item.selectedId:null;
@@ -510,7 +514,7 @@
     if(message){error.textContent=message;error.hidden=false;return;}
     tripDraft={scope,start,end,month:Number(start.slice(5,7)),days,people,budget,costs,place,diveLimit:null,cert:$('#tripCert').value,interest:$('#tripInterest').value,style:$('#tripStyle').value,
       origin:$('#tripOrigin').value,equipment:$('#tripEquipment').value,pace:Number($('#tripPace').value),returnFlight:$('#tripReturnFlight').value,transportPref:$('#tripTransportPref').value,routeId:null};
-    chosenTripId=null;tripResultStage='recommendations';tripDetailSection='days';smartBudgetChoiceId=null;renderTrip();
+    chosenTripId=null;tripResultStage='recommendations';tripDetailSection='days';smartBudgetChoiceId=null;smartBudgetUndo=null;renderTrip();
   }
 
   function init(){
@@ -568,6 +572,21 @@
     });
     $('#tripPlanOutput').addEventListener('click',event=>{
       if(event.target.closest('[data-trip-save]')){saveCurrentTrip();return;}
+      if(event.target.closest('[data-budget-undo]')&&smartBudgetUndo){
+        const previous=smartBudgetUndo;smartBudgetUndo=null;
+        tripDraft={...previous.plan};chosenTripId=previous.chosenId;
+        const radio=$('input[name="tripPlaceMode"][value="'+(tripDraft.place?'specific':'suggest')+'"]');
+        if(radio)radio.checked=true;
+        $('#tripPlace').value=tripDraft.place||'';
+        $('#tripEnd').value=tripDraft.end;
+        $('#tripStyle').value=tripDraft.style;
+        tripPlaceControls();budgetPreview();
+        smartBudgetChoiceId=null;tripResultStage='details';tripDetailSection='budget';
+        renderTrip('detail-tab');
+        $('#tripPlanOutput [data-trip-detail-panel="budget"]')?.insertAdjacentHTML('afterbegin',
+          '<p class="smart-budget-applied" role="status">已還原至調整前的旅行條件與費用安排。</p>');
+        return;
+      }
       const previewBtn=event.target.closest('[data-budget-preview]');
       if(previewBtn){
         if(!tripDraft||!chosenTripId||!window.DiveBudgetOptimizer)return;
@@ -592,6 +611,7 @@
         const nextDest=find(choice.targetId);
         if(!nextDest)return;
         // Only apply recomputed, validated suggestions; never silently save them.
+        smartBudgetUndo={plan:{...tripDraft},chosenId:chosenTripId};
         tripDraft={...choice.plan};
         chosenTripId=choice.targetId;
         if(choice.kind==='place'){
@@ -606,13 +626,13 @@
         budgetPreview();
         renderTrip('detail-tab');
         $('#tripPlanOutput [data-trip-detail-panel="budget"]')?.insertAdjacentHTML('afterbegin',
-          '<p class="smart-budget-applied" role="status">已將方案套用到目前行程，費用與每日安排已重新計算。尚未儲存，請按「儲存這趟旅程」才會保留。</p>');
+          '<p class="smart-budget-applied" role="status">已套用並重新計算每日行程與費用。尚未儲存，請按「儲存這趟旅程」才會保留。 <button type="button" data-budget-undo>還原套用前方案</button></p>');
         return;
       }
       const tab=event.target.closest('[data-trip-detail-tab]');
       if(tab){selectTripDetailSection(tab.dataset.tripDetailTab);return;}
       if(event.target.closest('[data-trip-back-results]')){
-        smartBudgetChoiceId=null;
+        smartBudgetChoiceId=null;smartBudgetUndo=null;
         tripResultStage='recommendations';chosenTripId=null;tripDetailSection='days';renderTrip();
         return;
       }
@@ -627,7 +647,7 @@
         $('#tripStyle').value=style;
         tripDraft.style=style;
         tripDraft.routeId=null; // New style chooses its own appropriate default transport.
-        smartBudgetChoiceId=null;
+        smartBudgetChoiceId=null;smartBudgetUndo=null;
         renderTrip('tabs');
         return;
       }
@@ -637,11 +657,11 @@
         const possible=window.DiveTransportRoutes?.build({...tripDraft,routeId:null},dest)?.routes||[];
         if(!possible.some(r=>r.id===routeBtn.dataset.tripRoute))return;
         tripDraft.routeId=routeBtn.dataset.tripRoute;
-        smartBudgetChoiceId=null;
+        smartBudgetChoiceId=null;smartBudgetUndo=null;
         renderTrip('detail-tab');
         return;
       }
-      const pick=event.target.closest('[data-trip-pick]');if(pick){smartBudgetChoiceId=null;chosenTripId=pick.dataset.tripPick;tripResultStage='details';tripDetailSection='days';tripDraft.routeId=null;renderTrip('details');return;}
+      const pick=event.target.closest('[data-trip-pick]');if(pick){smartBudgetChoiceId=null;smartBudgetUndo=null;chosenTripId=pick.dataset.tripPick;tripResultStage='details';tripDetailSection='days';tripDraft.routeId=null;renderTrip('details');return;}
       const detail=event.target.closest('[data-atlas-open]');if(detail){showDetail(detail.dataset.atlasOpen);return;}
       if(event.target.closest('#tripAdjustBudget')){$('#tripBudget').scrollIntoView({behavior:'smooth',block:'center'});$('#tripBudget').focus({preventScroll:true});return;}
       if(event.target.closest('#tripExploreRegion')){showStage('explore');showScope(tripDraft?.scope||'taiwan');}

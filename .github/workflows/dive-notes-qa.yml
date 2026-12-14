@@ -1,0 +1,90 @@
+name: Dive Notes functional QA
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/**'
+      - '.github/workflows/dive-notes-qa.yml'
+      - 'index.html'
+      - 'app.js'
+      - 'planner.js'
+      - 'trip-advisor.js'
+      - 'trip-saved.js'
+      - 'trip-safety.js'
+      - 'diary-draft.js'
+      - 'journal-export.js'
+      - 'trip-export.js'
+      - 'price-research.js'
+      - 'seasonal-pricing.js'
+      - 'transport-routes.js'
+      - 'destinations.js'
+      - 'styles.css'
+      - 'clean-ocean.css'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  functional-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout current website
+        uses: actions/checkout@v4
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Serve exact committed site locally
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/dive-notes-qa-server.log 2>&1 &
+          for n in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:8765/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/dive-notes-qa-server.log
+          exit 1
+      - name: Navigation and responsive devices
+        id: nav
+        run: node tests/qa-browser.cjs nav
+      - name: Dive spot exploration and favorites
+        id: explore
+        if: success() || failure()
+        run: node tests/qa-browser.cjs explore
+      - name: Dive journal CRUD autosave and all exports
+        id: journal
+        if: success() || failure()
+        run: node tests/qa-browser.cjs journal
+      - name: Speech recognition callback UI simulation
+        id: voice
+        if: success() || failure()
+        run: node tests/qa-browser.cjs voice
+      - name: Trip planning seasonal prices saved trips and documents
+        id: trip
+        if: success() || failure()
+        run: node tests/qa-browser.cjs trip
+      - name: Cross-destination price and safety invariants
+        id: edge
+        if: success() || failure()
+        run: node tests/qa-browser.cjs edge
+      - name: Enforce acceptance checklist
+        if: always()
+        run: |
+          echo "nav: ${{ steps.nav.outcome }}"
+          echo "explore: ${{ steps.explore.outcome }}"
+          echo "journal: ${{ steps.journal.outcome }}"
+          echo "voice: ${{ steps.voice.outcome }}"
+          echo "trip: ${{ steps.trip.outcome }}"
+          echo "edge: ${{ steps.edge.outcome }}"
+          test "${{ steps.nav.outcome }}" = success &&
+          test "${{ steps.explore.outcome }}" = success &&
+          test "${{ steps.journal.outcome }}" = success &&
+          test "${{ steps.voice.outcome }}" = success &&
+          test "${{ steps.trip.outcome }}" = success &&
+          test "${{ steps.edge.outcome }}" = success

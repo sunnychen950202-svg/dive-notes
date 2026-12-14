@@ -216,3 +216,6 @@ OW／AOW 只作為初步探索條件，**不能取代實際經驗、深潛／乾
 ## V3.9 — AI 潤飾與雙版本
 新增「儲存原文」「AI 優化」，預覽、手動修改、採用及還原。原文與 AI 版本保存在同一筆本機記錄，詳情及編輯可切換，文件匯出使用目前版本，JSON 保留兩版。照片與其他欄位不傳送給 AI。
 GitHub Pages 無後端憑證：個人測試可在 AI 面板輸入自己的 Gemini API Key（僅頁面記憶體，重整即清除），直接呼叫 Google Gemini 3.8 Flash；不要提交金鑰到 GitHub。正式多人服務須部署有身份驗證、限流及伺服器端金鑰的 HTTPS 後端，可設定 window.DIVE_DIARY_AI_ENDPOINT（POST {"note":"..."}、回傳 {"text":"..."}）。目前未部署此後端。AI 可能出錯，務必核對事實；網路或授權失敗時仍可儲存原文。
+
+## V4.0 — 免訪客金鑰 AI
+移除訪客金鑰欄位；新增 Cloudflare Worker、持久每日配額及公共端點設定。後端未部署前顯示 AI 未啟用。管理者一次設定見 [worker/README.md](worker/README.md)。

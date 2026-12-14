@@ -11,7 +11,7 @@
   let toastTimer = null;
   let voiceSession = null;
   let draftKey=null, draftBaseline='', draftTimer=null, draftDirty=false;
-  let aiKey='', aiController=null, aiEpoch=0, aiSource='', aiPending=false, aiBefore='';
+  let aiController=null, aiEpoch=0, aiSource='', aiPending=false, aiBefore='';
 
   const $ = (selector, base = document) => base.querySelector(selector);
   const $$ = (selector, base = document) => Array.from(base.querySelectorAll(selector));
@@ -382,7 +382,7 @@
   function resetAIEditor(){
     aiEpoch++;aiController?.abort();aiController=null;aiPending=false;aiSource='';aiBefore='';
     $('#aiPanel').hidden=true;$('#aiPreviewArea').hidden=true;$('#aiPreview').value='';
-    $('#aiKey').value='';$('#aiStatus').textContent='';$('#aiGenerate').disabled=false;$('#aiAdopt').disabled=false;
+    $('#aiStatus').textContent='';$('#aiGenerate').disabled=false;$('#aiAdopt').disabled=false;
   }
   function refreshAIVersionControls(){
     const has=!!($('#noteOriginal').value.trim()&&$('#noteOptimized').value.trim());
@@ -403,22 +403,21 @@
   function openAIPanel(){
     if(voiceSession){toast('請先完成語音輸入。');return;}
     if(!$('#logNote').value.trim()){toast('請先寫下或說出潛水心得。');$('#logNote').focus();return;}
-    $('#aiPanel').hidden=false;$('#aiKeyRow').hidden=!!window.DIVE_DIARY_AI_ENDPOINT;
-    $('#aiStatus').textContent=aiKey?'個人金鑰已暫存在此頁面，重新整理即清除。':'請確認心得可傳送至 AI 服務。';
+    $('#aiPanel').hidden=false;
+    $('#aiStatus').textContent=window.DiveDiaryAI.configured()?'請確認心得可傳送至 AI 服務。':'AI 服務尚未啟用，你仍可儲存原文。';
     $('#aiPanel').scrollIntoView({block:'nearest',behavior:'smooth'});
   }
   async function generateAI(){
     if(aiPending||voiceSession)return;
     const source=$('#noteOriginal').value.trim()&&$('#noteOptimized').value.trim()&&$('#noteVersion').value==='ai'?$('#noteOriginal').value:$('#logNote').value;
     if(!source.trim()){toast('請先輸入心得。');return;}
-    const input=$('#aiKey').value.trim();if(input){aiKey=input;$('#aiKey').value='';}
     const before=$('#logNote').value,epoch=++aiEpoch,controller=new AbortController();
     aiController=controller;aiPending=true;
     $('#aiGenerate').disabled=true;$('#aiAdopt').disabled=true;$('#aiPreviewArea').hidden=true;
     $('#aiStatus').textContent='AI 正在潤飾文字……原文仍保留。';
     const timer=setTimeout(()=>controller.abort(),30000);
     try{
-      const result=await window.DiveDiaryAI.polish(source,aiKey,controller.signal);
+      const result=await window.DiveDiaryAI.polish(source,controller.signal);
       if(epoch!==aiEpoch||$('#editorModal').hidden)return;
       if($('#logNote').value!==before||voiceSession){$('#aiStatus').textContent='心得已修改，請重新生成。';return;}
       aiSource=source;aiBefore=before;
@@ -547,7 +546,6 @@
     $('#aiGenerate').addEventListener('click',generateAI);
     $('#aiAdopt').addEventListener('click',adoptAI);
     $('#aiDismiss').addEventListener('click',resetAIEditor);
-    $('#aiForget').addEventListener('click',()=>{aiKey='';$('#aiKey').value='';$('#aiStatus').textContent='已清除暫存金鑰。';});
     $('#aiRestoreOriginal').addEventListener('click',()=>switchEditorVersion('original'));
     $('#aiRestoreOptimized').addEventListener('click',()=>switchEditorVersion('ai'));
      setupVoice();

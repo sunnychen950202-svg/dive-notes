@@ -14,6 +14,8 @@ on:
       - 'trip-safety.js'
       - 'diary-draft.js'
       - 'diary-ai.js'
+      - 'ai-config.js'
+      - 'worker/**'
       - 'journal-export.js'
       - 'trip-export.js'
       - 'price-research.js'
@@ -38,6 +40,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Check AI Worker syntax
+        run: node --check worker/src/index.mjs
       - name: Verify preinstalled Chrome
         id: chrome
         run: |

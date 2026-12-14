@@ -1,0 +1,15 @@
+name = "dive-notes-ai"
+main = "src/index.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+[vars]
+ALLOWED_ORIGIN = "https://sunnychen950202-svg.github.io"
+GEMINI_MODEL = "gemini-3.8-flash"
+DAILY_GLOBAL = "50"
+DAILY_PER_IP = "10"
+[[durable_objects.bindings]]
+name = "QUOTA"
+class_name = "DailyQuota"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DailyQuota"]

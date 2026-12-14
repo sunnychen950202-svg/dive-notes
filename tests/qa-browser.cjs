@@ -138,16 +138,18 @@ test('explore','Favorites and qualification controls',async p=>{
 test('journal','AI preview, cancel, save, restore and failure protection',async p=>{
  const original='海龜游過，我很開心。',polished='海龜悠然游過，我感到十分開心。';
  let calls=0;
- await p.route('https://generativelanguage.googleapis.com/**',async route=>{
+ await p.addInitScript(()=>{window.addEventListener('DOMContentLoaded',()=>{window.DIVE_DIARY_AI_ENDPOINT='https://ai.example.test/polish';});});
+ await p.evaluate(()=>{window.DIVE_DIARY_AI_ENDPOINT='https://ai.example.test/polish';});
+ await p.route('https://ai.example.test/polish',async route=>{
   const body=route.request().postDataJSON();calls++;
-  assert(body.contents[0].parts[0].text===original,'AI must receive original note');
+  assert(body.note===original&&Object.keys(body).length===1,'AI must receive only original note');
   assert(!JSON.stringify(body).includes('QA_PRIVATE_SITE'),'AI received other fields');
-  await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({candidates:[{finishReason:'STOP',content:{parts:[{text:polished}]}}]})});
+  await route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({text:polished})});
  });
  await click(p,'.hero-actions [data-action="new"]');
  await p.locator('#logSite').fill('QA_PRIVATE_SITE');await p.locator('#logDate').fill('2026-12-10');
  await p.locator('#logNote').fill(original);
- await click(p,'#aiOpen');await p.locator('#aiKey').fill('TEST_ONLY_NOT_REAL_KEY');await click(p,'#aiGenerate');
+ await click(p,'#aiOpen');await click(p,'#aiGenerate');
  await p.locator('#aiPreviewArea').waitFor({state:'visible'});
  assert(await p.locator('#aiPreview').inputValue()===polished,'preview absent');
  assert(await p.locator('#logNote').inputValue()===original,'preview overwrote original');
@@ -156,16 +158,16 @@ test('journal','AI preview, cancel, save, restore and failure protection',async 
  await click(p,'#aiAdopt');await p.locator('#editorModal').waitFor({state:'hidden'});
  let saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('dive-notes-records-v1'))[0]);
  assert(saved.note===polished&&saved.noteOriginal===original&&saved.noteOptimized===polished,'both versions not saved');
- assert(!(await p.evaluate(()=>JSON.stringify(localStorage))).includes('TEST_ONLY_NOT_REAL_KEY'),'key persisted');
+ assert(await p.locator('#aiKey').count()===0,'Visitor must not enter a key');
  await p.reload();await click(p,'#logGrid [data-detail]');await click(p,'[data-note-switch="original"]');
  saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('dive-notes-records-v1'))[0]);
  assert(saved.note===original&&saved.noteOptimized===polished,'restore lost AI version');
  await click(p,'[data-note-switch="ai"]');assert((await p.locator('.detail-note').innerText())===polished,'switch failed');
  await click(p,'#detailContent [data-edit]');await click(p,'#aiRestoreOriginal');
  assert(await p.locator('#logNote').inputValue()===original,'editor restore failed');
- await p.unroute('https://generativelanguage.googleapis.com/**');
- await p.route('https://generativelanguage.googleapis.com/**',route=>route.fulfill({status:429,body:'{}'}));
- await click(p,'#aiOpen');await p.locator('#aiKey').fill('TEST_ONLY_NOT_REAL_KEY');await click(p,'#aiGenerate');
+ await p.unroute('https://ai.example.test/polish');
+ await p.route('https://ai.example.test/polish',route=>route.fulfill({status:429,headers:{'access-control-allow-origin':'*'},body:'{}'}));
+ await click(p,'#aiOpen');await click(p,'#aiGenerate');
  await p.waitForFunction(()=>document.querySelector('#aiStatus').textContent.includes('額度'));
  assert(await p.locator('#logNote').inputValue()===original,'failure lost original');
  await click(p,'#saveBtn');await p.locator('#editorModal').waitFor({state:'hidden'});

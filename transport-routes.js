@@ -158,6 +158,20 @@
      ['tw-liuqiu','tw-kenting'].includes(id)?southIsland(origin,id):
      id==='tw-penghu'?penghu(origin):
      id==='tw-longdong'?northEast(origin):[];
+   // Apply seasonality only to unquoted flight allowances. Public regular
+   // rail/ferry fares remain untouched, and all itinerary/route views share
+   // the identical adjusted airfare instead of showing contradictory totals.
+   if(window.DiveSeasonality&&d){
+     routes=routes.map(r=>{
+       const segments=r.segments.map(x=>window.DiveSeasonality.adjust(x,plan,d));
+       const airfare=segments.filter(x=>x.category==='airfare').reduce((n,x)=>n+x.value,0);
+       const brief=airfare>0?r.brief.replace(/來回機票預留 NT\$ [\d,]+／人/,
+         '來回機票季節預留 NT$ '+airfare.toLocaleString('zh-TW')+'／人'):r.brief;
+       return {...r,segments,brief,airfare:airfare||r.airfare||0,
+         allocatedTotal:segments.reduce((n,x)=>n+x.value,0),
+         quotedTotal:segments.filter(x=>x.type==='published').reduce((n,x)=>n+x.value,0)};
+     });
+   }
    if(!routes.length)return {selected:route('unknown','當地交通待查','economy',[
        unquoted('出發地至指定潛區', '目前無足夠資訊產生可靠路線，請向當地交通業者確認')]),routes:[],unavailable:true};
    const pref=plan.transportPref||'auto';

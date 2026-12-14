@@ -1289,3 +1289,6 @@ body::after{opacity:.53}
 .smart-budget-applied{padding:12px 15px;background:rgba(225,243,235,.86);border-left:3px solid #5a9a90;color:#356d73;border-radius:8px;font:13px/1.7 var(--hand);margin:12px 0}
 @media(max-width:1000px){.smart-budget-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:660px){.smart-budget-panel{padding:15px}.smart-budget-options{grid-template-columns:1fr}.smart-budget-amounts{grid-template-columns:1fr}.smart-budget-delta{grid-template-columns:1fr}.smart-budget-choice{min-height:105px}.smart-budget-apply{width:100%}}
+
+.smart-budget-applied button{margin:0 0 0 9px;padding:5px 10px;border:1px solid #77a9a0;border-radius:8px;background:#f9fffc;color:#2e6e72;cursor:pointer;font:700 12px/1.4 var(--hand)}
+.smart-budget-applied button:focus-visible,.smart-budget-applied button:hover{outline-color:#358585;background:#d9efea}

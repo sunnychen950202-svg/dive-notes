@@ -178,7 +178,7 @@
    const inOperatingSeason=!d?.open||!Number(plan.month)||d.open.includes(Number(plan.month));
    const certPermitted=!d?.level||d.level===1||plan.cert==='aow';
    const targetDives=(plan.cert==='none'||!inOperatingSeason||!certPermitted)?0:
-     Math.min(maxDiveDays*pace,style==='value'?8:style==='balanced'?6:8);
+     Math.min(maxDiveDays*pace,style==='value'?8:style==='balanced'?6:8,d?.id==='silfra'?2:Infinity);
    const dive=pick(p?.dives,style);
    const diveIncludesGear=!!dive && /含(全套)?裝備/.test(dive.desc||'') && !/(不含裝備|裝備另計|裝備是否|需確認裝備)/.test(dive.desc||'');
    const luxuryDiveFallback=style==='luxury'&&!p?.dives?.luxury&&!!dive;
@@ -236,7 +236,7 @@
    if(luxuryDiveFallback)missing.push('奢華潛水方案尚無獨立價格，暫採已公開的一般方案；升級費用待查。');
    if(luxuryStayFallback)missing.push('奢華住宿房型尚無價格，暫採已公開房型；升級差價待查。');
    if(targetDives>0&&!dive)missing.push('暫定 Fun Dive 已按每支預留額度計入總額；沒有潛店正式報價，實際金額可能更高。');
-   if(d?.id==='silfra'&&plan.cert!=='none')missing.push('Silfra 水肺潛水通常另須乾式潛水衣訓練或符合潛店要求的乾式潛水經驗；OW／AOW 本身不足以保證具備資格。');
+   if(d?.id==='silfra'&&plan.cert!=='none')missing.push('Silfra 暫以最多 2 支特別潛水安排，通常另須乾式潛水衣訓練或符合潛店要求的乾式潛水經驗；OW／AOW 本身不足以保證具備資格。');
    if(!inOperatingSeason)missing.push('所選月份不在此潛區的常見營運期，請調整月份或向實際船宿業者確認航期；暫不排 Fun Dive。');
    if(!certPermitted && plan.cert!=='none')missing.push('證照／經驗不足以直接安排部分進階潛點，請先確認合適路線及必要訓練。');
    if(targetDives>0 && dive && plan.equipment!=='own' && !p?.gear && !diveIncludesGear)

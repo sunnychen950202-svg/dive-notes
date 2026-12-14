@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker,{DailyQuota} from './src/index.mjs';
+const origin='https://sunnychen950202-svg.github.io';
+const quotaEnv={DAILY_GLOBAL:'3',DAILY_PER_IP:'2'};
+const storage=()=>{let data;return {transaction:async fn=>fn({get:async()=>structuredClone(data),put:async(_,v)=>{data=structuredClone(v)}})};};
+const gate=new DailyQuota({storage:storage()},quotaEnv);
+const check=(id,day)=>gate.fetch(new Request('https://quota.internal/check',{method:'POST',body:JSON.stringify({id,day})}));
+test('persistent quotas enforce per-IP and global caps and reset daily',async()=>{
+ const a='a'.repeat(64),b='b'.repeat(64),c='c'.repeat(64),day='2026-12-14';
+ for(const id of [a,a])assert.equal((await check(id,day)).status,200);
+ assert.equal((await check(a,day)).status,429);
+ assert.equal((await check(b,day)).status,200);
+ assert.equal((await check(c,day)).status,429);
+ assert.equal((await check(a,'2026-12-15')).status,200);
+});
+const req=(body,headers={})=>new Request('https://example.test/polish',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1',...headers},body:JSON.stringify(body)});
+test('relay denies other origins, unconfigured service, invalid data and handles preflight',async()=>{
+ assert.equal((await worker.fetch(req({note:'hi'},{Origin:'https://other.test'}),{})).status,403);
+ assert.equal((await worker.fetch(req({note:'hi'}),{})).status,503);
+ const env={GEMINI_API_KEY:'fake',QUOTA:{}};
+ for(const data of [{note:''},{note:'x'.repeat(3001)},{note:'hi',photo:'private'}])assert.equal((await worker.fetch(req(data),env)).status,400);
+ const response=await worker.fetch(new Request('https://example.test/polish',{method:'OPTIONS',headers:{Origin:origin}}),{});
+ assert.equal(response.status,204);assert.equal(response.headers.get('Access-Control-Allow-Origin'),origin);
+});
+test('relay sends note only, enforces quota before Gemini, never returns key',async t=>{
+ let calls=0;
+ t.mock.method(globalThis,'fetch',async(url,options)=>{
+  calls++;assert.match(url,/generativelanguage.googleapis.com/);
+  assert.equal(options.headers['x-goog-api-key'],'fake');
+  assert.equal(JSON.parse(options.body).contents[0].parts[0].text,'海龜游過。');
+  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:'海龜悠然游過。'}]}}]});
+ });
+ let allowed=true;
+ const env={GEMINI_API_KEY:'fake',QUOTA:{idFromName:()=>1,get:()=>({fetch:async()=>new Response(null,{status:allowed?200:429})})}};
+ const response=await worker.fetch(req({note:'海龜游過。'}),env);
+ assert.equal(response.status,200);assert.deepEqual(await response.json(),{text:'海龜悠然游過。'});
+ allowed=false;assert.equal((await worker.fetch(req({note:'海龜游過。'}),env)).status,429);
+ assert.equal(calls,1);
+});

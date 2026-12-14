@@ -41,7 +41,9 @@ jobs:
         with:
           node-version: '22'
       - name: Check AI Worker syntax
-        run: node --check worker/src/index.mjs
+        run: |
+          node --check worker/src/index.mjs
+          node --test worker/test.mjs
       - name: Verify preinstalled Chrome
         id: chrome
         run: |

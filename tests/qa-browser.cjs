@@ -141,6 +141,7 @@ test('journal','AI preview, cancel, save, restore and failure protection',async 
  await p.addInitScript(()=>{window.addEventListener('DOMContentLoaded',()=>{window.DIVE_DIARY_AI_ENDPOINT='https://ai.example.test/polish';});});
  await p.evaluate(()=>{window.DIVE_DIARY_AI_ENDPOINT='https://ai.example.test/polish';});
  await p.route('https://ai.example.test/polish',async route=>{
+  if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'content-type'}});
   const body=route.request().postDataJSON();calls++;
   assert(body.note===original&&Object.keys(body).length===1,'AI must receive only original note');
   assert(!JSON.stringify(body).includes('QA_PRIVATE_SITE'),'AI received other fields');
@@ -166,7 +167,7 @@ test('journal','AI preview, cancel, save, restore and failure protection',async 
  await click(p,'#detailContent [data-edit]');await click(p,'#aiRestoreOriginal');
  assert(await p.locator('#logNote').inputValue()===original,'editor restore failed');
  await p.unroute('https://ai.example.test/polish');
- await p.route('https://ai.example.test/polish',route=>route.fulfill({status:429,headers:{'access-control-allow-origin':'*'},body:'{}'}));
+ await p.route('https://ai.example.test/polish',route=>route.request().method()==='OPTIONS'?route.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'content-type'}}):route.fulfill({status:429,headers:{'access-control-allow-origin':'*'},body:'{}'}));
  await click(p,'#aiOpen');await click(p,'#aiGenerate');
  await p.waitForFunction(()=>document.querySelector('#aiStatus').textContent.includes('額度'));
  assert(await p.locator('#logNote').inputValue()===original,'failure lost original');
@@ -175,6 +176,12 @@ test('journal','AI preview, cancel, save, restore and failure protection',async 
  await click(p,'nav .nav-link[data-view="home"]');await click(p,'.hero-actions [data-action="new"]');
  assert(await p.locator('#noteOriginal').inputValue()===''&&await p.locator('#noteOptimized').inputValue()==='','New diary inherited previous versions');
  assert(!(await visible(p,'#aiVersionTools')),'New diary unexpectedly shows existing versions');
+ await p.evaluate(()=>{window.DIVE_DIARY_AI_ENDPOINT='';});
+ await p.locator('#logSite').fill('QA offline');await p.locator('#logNote').fill(original);
+ await click(p,'#aiOpen');await click(p,'#aiGenerate');
+ await p.waitForFunction(()=>document.querySelector('#aiStatus').textContent.includes('尚未啟用'));
+ assert(await p.locator('#logNote').inputValue()===original,'unconfigured service changed note');
+ await click(p,'#saveBtn');await p.locator('#editorModal').waitFor({state:'hidden'});
 });
 
 test('journal','Create, edit, search, sort, persisted record and delete',async p=>{

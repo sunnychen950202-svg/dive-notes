@@ -1,0 +1,351 @@
+(async function qaRunner(){
+'use strict';
+const {chromium}=require('playwright');
+const fs=require('node:fs');
+const BASE='http://127.0.0.1:8765/';
+const group=process.argv[2]||'all';
+const assert=(v,m)=>{if(!v)throw Error(m)};
+const sleep=n=>new Promise(r=>setTimeout(r,n));
+const cases=[];
+const test=(g,n,fn)=>cases.push({group:g,name:n,fn});
+let browser,passed=0,failed=0;
+async function context(options={}){
+ const ctx=await browser.newContext({viewport:{width:1280,height:820},acceptDownloads:true,...options});
+ const page=await ctx.newPage();
+ const errors=[];
+ page.on('pageerror',e=>errors.push(String(e.message||e)));
+ page.on('dialog',async d=>{try{await d.dismiss()}catch{}});
+ await page.goto(BASE,{waitUntil:'load',timeout:25000});
+ await page.waitForFunction(()=>!!(window.DivePlanner&&window.DivePriceResearch&&window.DiveTripSafety&&window.DiveJournalExport),null,{timeout:10000});
+ return {ctx,page,errors};
+}
+const visible=async(p,s)=>p.locator(s).first().isVisible();
+const count=async(p,s)=>p.locator(s).count();
+const click=async(p,s)=>p.locator(s).first().click({timeout:12000});
+const tripForm=async p=>{
+ await click(p,'nav .nav-link[data-view="planner"]');
+ await click(p,'[data-planner-mode="trip"]');
+ await p.locator('#tripStart').fill('2027-07-10');
+ await p.locator('#tripEnd').fill('2027-07-16');
+ await p.locator('#tripBudget').fill('65000');
+ await p.locator('#tripPeople').fill('2');
+ await p.locator('#tripOrigin').selectOption('taipei');
+ await p.locator('#tripCert').selectOption('aow');
+ await p.locator('#tripStyle').selectOption('balanced');
+ await click(p,'#tripPlanForm .planner-submit');
+ await p.locator('#tripPlanOutput [data-trip-pick]').first().waitFor({state:'visible',timeout:15000});
+ await click(p,'#tripPlanOutput [data-trip-pick]');
+ await p.locator('#tripPlanOutput .trip-safety-review').waitFor({state:'visible',timeout:10000});
+};
+async function downloadCheck(p,selector,checkType){
+ const pending=p.waitForEvent('download',{timeout:20000});
+ await click(p,selector);
+ const download=await pending;
+ const path=await download.path();
+ const contents=fs.readFileSync(path);
+ assert(contents.length>80,`${checkType} file empty`);
+ if(checkType==='pdf')assert(contents.subarray(0,8).toString('latin1').startsWith('%PDF-'),`PDF magic invalid`);
+ if(checkType==='word')assert(contents.subarray(0,4).toString('latin1')==='PK\u0003\u0004','DOCX missing ZIP header');
+ if(checkType==='json')assert(JSON.parse(contents.toString('utf8')).app==='Dive Notes','JSON missing expected app');
+ if(checkType==='csv')assert(contents.toString('utf8').includes('日期'),'CSV missing headers');
+ return {file:download.suggestedFilename(),contents};
+}
+test('nav','Homepage, direct exploration, top navigation',async p=>{
+ assert(await visible(p,'#view-home'),'homepage is not visible');
+ assert(!(await visible(p,'#view-diary')),'diary unexpectedly visible');
+ await click(p,'[data-home-explore]');
+ assert(await visible(p,'#plannerExploreFlow'),'homepage Explore did not enter explore');
+ assert(await visible(p,'#atlasZoneChooser'),'zone selector not visible');
+ assert(!(await visible(p,'#plannerLanding')),'unexpected planning landing');
+ await click(p,'[data-planner-scope="taiwan"]');
+ assert((await count(p,'#atlasCards [data-atlas-open]'))===6,'Taiwan dive area count not 6');
+ await click(p,'nav .nav-link[data-view="diary"]');
+ assert(await visible(p,'#view-diary'),'diary nav failed');
+ await click(p,'nav .nav-link[data-view="home"]');
+ assert(await visible(p,'#view-home'),'home navigation failed');
+ await click(p,'nav .nav-link[data-view="planner"]');
+ assert(await visible(p,'#plannerLanding'),'planner nav landing failed');
+});
+test('nav','Mobile and iPad horizontal layout',async p=>{
+ for(const width of [390,820]){
+  await p.setViewportSize({width,height:1050});
+  for(const which of ['home','diary','planner']){
+   await p.locator(`.mobile-bottom-nav [data-view="${which}"]`).click();
+   const dimensions=await p.evaluate(()=>({w:innerWidth,doc:document.documentElement.scrollWidth,body:document.body.scrollWidth}));
+   assert(dimensions.doc<=dimensions.w+7,`${which} @${width}px horizontal overflow ${JSON.stringify(dimensions)}`);
+  }
+ }
+});
+test('explore','Six Taiwan and forty-two overseas sites, filters, map',async p=>{
+ await click(p,'[data-home-explore]');
+ await click(p,'[data-planner-scope="taiwan"]');
+ assert((await count(p,'#atlasCards [data-atlas-open]'))===6,'Taiwan cards !=6');
+ await p.locator('#atlasSearch').fill('綠島');
+ assert((await count(p,'#atlasCards [data-atlas-open]'))>=1,'Search by site failed');
+ await click(p,'#atlasReset');
+ assert((await count(p,'#atlasCards [data-atlas-open]'))===6,'Reset did not return 6 destinations');
+ await p.locator('#atlasMonth').selectOption('7');
+ await p.locator('#atlasCert').selectOption('aow');
+ assert((await p.locator('#atlasCount').innerText()).includes('7 月'),'selected month not applied');
+ await click(p,'#atlasCards [data-atlas-open]');
+ assert(await visible(p,'#atlasDetailModal'),'site detail failed to open');
+ await click(p,'#atlasDetailClose');
+ assert(!(await visible(p,'#atlasDetailModal')),'detail failed close');
+ await click(p,'[data-planner-back="zones"]');
+ await click(p,'[data-planner-scope="abroad"]');
+ assert((await count(p,'#atlasCards [data-atlas-open]'))===42,'Overseas cards !=42');
+ assert((await count(p,'#atlasMapPins [data-atlas-open]'))>=1,'Map has no selectable pins');
+});
+test('explore','Favorites and qualification controls',async p=>{
+ await click(p,'[data-home-explore]');
+ await click(p,'[data-planner-scope="taiwan"]');
+ assert((await count(p,'[data-atlas-fav]'))>0,'No favorite buttons');
+ await click(p,'#atlasCards [data-atlas-fav]');
+ await click(p,'#atlasFavoritesToggle');
+ assert((await count(p,'#atlasCards [data-atlas-open]'))>=1,'Favorites filter lost saved dive area');
+ await click(p,'#atlasFavoritesToggle');
+ await p.locator('#atlasQualified').check();
+ await p.locator('#atlasQualified').uncheck();
+ assert((await count(p,'#atlasCards [data-atlas-open]'))===6,'Qualifications toggles broke browse');
+});
+test('journal','Create, edit, search, sort, persisted record and delete',async p=>{
+ await click(p,'.hero-actions [data-action="new"]');
+ assert(await visible(p,'#editorModal'),'new log editor not open');
+ await p.locator('#logSite').fill('綠島石朗');
+ await p.locator('#logRegion').fill('台灣・綠島');
+ await p.locator('#logDate').fill('2026-12-10');
+ await p.locator('#logDepth').fill('18');
+ await p.locator('#logDuration').fill('43');
+ await p.locator('#logAirStart').fill('200');
+ await p.locator('#logAirEnd').fill('220');
+ await p.locator('#logNote').fill('海龜在珊瑚上方游過。');
+ await click(p,'#saveBtn');
+ assert(await visible(p,'#editorModal'),'invalid air pressure did not block save');
+ await p.locator('#logAirEnd').fill('80');
+ await p.locator('#animalOptions input[value="海龜"]').check();
+ await click(p,'#saveBtn');
+ assert(!(await visible(p,'#editorModal')),'form not closed after save');
+ await click(p,'nav .nav-link[data-view="diary"]');
+ assert((await count(p,'#logGrid .log-card'))===1,'Saved log absent');
+ await p.locator('#searchInput').fill('不存在的名稱');
+ assert((await count(p,'#logGrid .log-card'))===0,'search filter broken');
+ await p.locator('#searchInput').fill('海龜');
+ assert((await count(p,'#logGrid .log-card'))===1,'search marine life broken');
+ await p.locator('#sortSelect').selectOption('deep');
+ await click(p,'#logGrid [data-detail]');
+ assert(await visible(p,'#detailModal'),'detail popup absent');
+ await click(p,'#detailContent [data-edit]');
+ assert(await visible(p,'#editorModal'),'edit popup absent');
+ await p.locator('#logNote').fill('編輯成功，海龜和小丑魚。');
+ await click(p,'#saveBtn');
+ assert((await p.locator('#logGrid .log-card-note').first().innerText()).includes('編輯成功'),'edited text not rendered');
+ await p.reload({waitUntil:'load'});
+ await click(p,'nav .nav-link[data-view="diary"]');
+ await p.locator('#searchInput').fill('');
+ assert((await count(p,'#logGrid .log-card'))===1,'saved log did not survive reload');
+ await click(p,'#logGrid [data-delete]');
+ assert(await visible(p,'#confirmModal'),'delete confirmation missing');
+ await click(p,'#confirmCancel');
+ assert((await count(p,'#logGrid .log-card'))===1,'cancel delete failed');
+ await click(p,'#logGrid [data-delete]');
+ await click(p,'#confirmDelete');
+ assert((await count(p,'#logGrid .log-card'))===0,'delete did not remove entry');
+});
+test('journal','Draft autosave, restore, close and cancel confirmation',async p=>{
+ await click(p,'.hero-actions [data-action="new"]');
+ await p.locator('#logSite').fill('草稿潛點');
+ await p.locator('#logNote').fill('尚未儲存的重要海底心得');
+ await sleep(950);
+ const stored=await p.evaluate(()=>Object.keys(localStorage).filter(k=>k.includes('editor-draft-v1:')));
+ assert(stored.length>=1,'no draft was auto-persisted');
+ const prompts=[];
+ p.once('dialog',async d=>{prompts.push(d.message());await d.accept()});
+ await click(p,'#closeEditor');
+ assert(prompts.length===1,'close button bypassed unsaved warning');
+ assert(!(await visible(p,'#editorModal')),'accepted close warning did not close');
+ p.once('dialog',async d=>{prompts.push(d.message());await d.accept()});
+ await click(p,'.hero-actions [data-action="new"]');
+ assert((await p.locator('#logSite').inputValue())==='草稿潛點','draft site not restored');
+ assert((await p.locator('#logNote').inputValue()).includes('重要海底心得'),'draft note not restored');
+ p.once('dialog',async d=>{await d.dismiss()});
+ await click(p,'#cancelEditor');
+ assert(await visible(p,'#editorModal'),'dismissed close warning should leave editor open');
+ p.once('dialog',async d=>{await d.accept()});
+ await click(p,'#cancelEditor');
+ assert(!(await visible(p,'#editorModal')),'accepted cancel did not close');
+});
+test('journal','Photo upload and human-readable exports PDF Word JSON CSV',async p=>{
+ const tiny=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/hQAAAABJRU5ErkJggg==','base64');
+ await click(p,'.hero-actions [data-action="new"]');
+ await p.locator('#logSite').fill('測試照片潛點');
+ await p.locator('#logDate').fill('2026-11-12');
+ await p.locator('#logNote').fill('測試 PDF Word 和 JSON 匯出');
+ await p.locator('#logPhoto').setInputFiles({name:'photo.png',mimeType:'image/png',buffer:tiny});
+ await p.locator('#photoPreviewWrap').waitFor({state:'visible',timeout:12000});
+ await click(p,'#saveBtn');
+ await click(p,'nav .nav-link[data-view="diary"]');
+ assert((await count(p,'#logGrid .log-card'))===1,'photo entry absent');
+ const pdf=await downloadCheck(p,'#diaryPdfBtn','pdf');
+ const word=await downloadCheck(p,'#diaryWordBtn','word');
+ assert(word.contents.toString('utf8').includes('word/document.xml')||word.contents.toString('utf8').includes('我的潛水日誌'),'DOCX not formatted as document');
+ await click(p,'.diary-advanced-backup summary');
+ const json=await downloadCheck(p,'#exportBtn','json');
+ assert(JSON.parse(json.contents.toString('utf8')).records.length===1,'backup not one log');
+ await downloadCheck(p,'#csvBtn','csv');
+});
+test('journal','JSON import, duplicate merge, invalid file rejection',async p=>{
+ await click(p,'nav .nav-link[data-view="diary"]');
+ const entry={id:'qa-unique-0001',date:'2026-12-07',site:'測試匯入綠島',region:'綠島',type:'岸潛',depth:12,duration:38,note:'重新匯入',animals:['海龜'],mood:'開心'};
+ const body=Buffer.from(JSON.stringify({app:'Dive Notes',records:[entry]}),'utf8');
+ p.once('dialog',async d=>{await d.accept()});
+ await p.locator('#importFile').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:body});
+ await p.waitForFunction(()=>document.querySelectorAll('#logGrid .log-card').length===1);
+ p.once('dialog',async d=>{await d.accept()});
+ await p.locator('#importFile').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:body});
+ await sleep(250);
+ assert((await count(p,'#logGrid .log-card'))===1,'same-ID import duplicated entries');
+ await p.locator('#importFile').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{"broken":true}')});
+ await sleep(300);
+ assert((await count(p,'#logGrid .log-card'))===1,'malformed import should not replace data');
+});
+test('voice','Simulated speech recognition callback and finalized note',async(p)=>{
+ assert(await visible(p,'#view-home'),'wrong starting view');
+ await click(p,'.hero-actions [data-action="new"]');
+ assert(await p.locator('#voiceBtn').isEnabled(),'voice mock not enabled');
+ await click(p,'#voiceBtn');
+ await p.waitForFunction(()=>document.querySelector('#logNote').value.includes('今天看見海龜'),null,{timeout:6500});
+ await click(p,'#voiceBtn');
+ await p.waitForFunction(()=>document.querySelector('#voiceBtn').getAttribute('aria-pressed')==='false',{timeout:6500});
+ assert((await p.locator('#logNote').inputValue()).includes('今天看見海龜'),'final voice transcript missing');
+});
+test('trip','Trip recommendations, day cards, safety, month pricing and budgets',async p=>{
+ await tripForm(p);
+ assert((await count(p,'#tripPlanOutput .trip-day-item'))===7,'7 days not shown');
+ assert(await visible(p,'#tripPlanOutput .trip-safety-review'),'safety review missing');
+ const text=await p.locator('.trip-safety-review').innerText();
+ assert(text.includes('證照')&&text.includes('搭機'),'safety rules did not cover qualifications and flying');
+ await click(p,'[data-trip-detail-tab="budget"]');
+ assert(await visible(p,'#trip-detail-panel-budget'),'budget tab failed');
+ assert((await count(p,'.season-month'))===12,'12 seasonal months not shown');
+ assert(await visible(p,'.trip-expense-rows'),'budget breakdown missing');
+ await click(p,'[data-trip-detail-tab="transport"]');
+ assert(await visible(p,'#trip-detail-panel-transport'),'transport tab failed');
+ assert((await count(p,'[data-trip-route]'))>=1,'transport options absent');
+ await click(p,'[data-trip-detail-tab="days"]');
+ assert(await visible(p,'.planner-trip-itinerary'),'daily itinerary not visible');
+});
+test('trip','Saved trips survive reload; rename, PDF Word JSON backups',async p=>{
+ await tripForm(p);
+ await click(p,'#tripPlanOutput [data-trip-save]');
+ await p.waitForFunction(()=>document.querySelectorAll('#tripSavedShelf [data-trip-resume]').length>=1,null,{timeout:7000});
+ assert((await count(p,'#tripSavedShelf [data-trip-resume]'))===1,'trip not saved');
+ await p.reload({waitUntil:'load'});
+ await click(p,'nav .nav-link[data-view="planner"]');
+ await click(p,'[data-planner-mode="trip"]');
+ assert((await count(p,'#tripSavedShelf [data-trip-resume]'))===1,'trip not saved across reload');
+ p.once('dialog',async d=>{await d.accept('QA 驗收旅程')});
+ await click(p,'#tripSavedShelf [data-trip-rename]');
+ assert((await p.locator('#tripSavedShelf').innerText()).includes('QA 驗收旅程'),'rename failed');
+ await downloadCheck(p,'#tripSavedShelf [data-trip-export-pdf]','pdf');
+ await downloadCheck(p,'#tripSavedShelf [data-trip-export-word]','word');
+ await click(p,'#tripSavedShelf .trip-advanced-backup summary');
+ const json=await downloadCheck(p,'#tripSavedShelf [data-trip-backup-export]','json');
+ assert(JSON.parse(json.contents.toString('utf8')).trips.length===1,'trip backup missing trip');
+ await click(p,'#tripSavedShelf [data-trip-resume]');
+ assert(await visible(p,'.trip-safety-review'),'resumed trip did not generate itinerary');
+ await click(p,'#tripSavedShelf [data-trip-remove]');
+ // auto dialog gets dismissed by default: ensure record remains
+ assert((await count(p,'#tripSavedShelf [data-trip-resume]'))===1,'dismissed delete should preserve trip');
+});
+test('trip','Low budget, recommendations and no-certificate policy',async p=>{
+ await click(p,'nav .nav-link[data-view="planner"]');
+ await click(p,'[data-planner-mode="trip"]');
+ await p.locator('#tripStart').fill('2027-04-03');
+ await p.locator('#tripEnd').fill('2027-04-10');
+ await p.locator('#tripBudget').fill('10000');
+ await p.locator('#tripPeople').fill('1');
+ await p.locator('input[name="tripScope"][value="abroad"]').check();
+ await p.locator('#tripCert').selectOption('none');
+ await click(p,'#tripPlanForm .planner-submit');
+ assert((await count(p,'[data-trip-pick]'))>0,'recommendation absent on low budget');
+ await click(p,'[data-trip-pick]');
+ const safety=await p.locator('.trip-safety-review').innerText();
+ assert(safety.includes('未持有水肺證照'),'no-cert warning absent');
+ const records=await p.evaluate(()=>{
+  const plan=window.DivePlanner?.getState?.();
+  return [...document.querySelectorAll('.trip-day-accordion summary strong')].map(x=>x.textContent);
+ });
+ assert(!records.some(x=>/潛水日 ·/.test(x)),'no-cert user received Fun Dive itinerary');
+ await click(p,'[data-trip-detail-tab="budget"]');
+ assert((await count(p,'.season-month'))===12,'season breakdown missing on overseas route');
+ assert(await visible(p,'.trip-expense-rows'),'expense grid missing for low-budget route');
+});
+test('edge','Policy invariants 48 destinations in page engines',async p=>{
+ const result=await p.evaluate(()=>{
+  const all=window.DIVE_DESTINATIONS,season=window.DiveSeasonality,safety=window.DiveTripSafety,price=window.DivePriceResearch;
+  let errors=[],trials=0,adjusted=0;
+  for(const d of all)for(const month of [1,4,7,10])for(const cert of ['none','ow','aow']){
+   const start=`2027-${String(month).padStart(2,'0')}-04`;
+   const plan={scope:d.country==='台灣'?'taiwan':'abroad',start,end:`2027-${String(month).padStart(2,'0')}-10`,
+    month,days:7,people:2,budget:45000,style:'balanced',origin:'taipei',cert,interest:'all',equipment:'rent',pace:2,returnFlight:'yes',transportPref:'auto'};
+   try{
+    const estimate=price.estimate(plan,d),checks=safety.evaluate(plan,d);
+    if(estimate.total!==estimate.list.reduce((sum,x)=>sum+x.value,0))errors.push(d.id+' bad ledger');
+    if(cert==='none'&&checks.dives!==0)errors.push(d.id+' uncertified dives');
+    if(!season.demandFor(d.id))errors.push(d.id+' no month model');
+    if(season.comparison(plan,d,price.estimate).length!==12)errors.push(d.id+' non-annual view');
+    adjusted+=estimate.list.filter(x=>x.seasonCategory).length;
+    trials++;
+   }catch(e){errors.push(d.id+String(e))}
+  }
+  return {destinations:all.length,trials,adjusted,errors:errors.slice(0,8)};
+ });
+ assert(result.destinations===48,'not 48 destinations');
+ assert(result.trials===576,'policy trials incomplete');
+ assert(result.errors.length===0,'policy errors: '+result.errors.join('; '));
+});
+async function launch(){
+ if(group==='voice'){
+  // Inject a deterministic mock: this verifies UI/recognizer callback wiring,
+  // NOT the operating system mic or actual Safari speech service.
+  const original=context;
+  context=original;
+ }
+}
+const opts={headless:true,args:['--no-sandbox']};
+browser=await chromium.launch(opts);
+const selected=cases.filter(x=>group==='all'||x.group===group);
+assert(selected.length>0,'unknown test group '+group);
+try{
+ for(const testCase of selected){
+  const ctx=await browser.newContext({viewport:{width:1280,height:820},acceptDownloads:true});
+  const page=await ctx.newPage();
+  const errs=[];
+  page.on('pageerror',e=>errs.push(String(e.message||e)));
+  page.on('dialog',async d=>{try{await d.dismiss()}catch(e){}});
+  if(testCase.group==='voice'){
+   await page.addInitScript(()=>{
+    window.SpeechRecognition=class{
+     start(){setTimeout(()=>{this.onresult?.({results:[{isFinal:true,0:{transcript:'今天看見海龜'}}]})},150);}
+     stop(){setTimeout(()=>this.onend?.(),20)}
+     abort(){this.onend?.()}
+    };
+   });
+  }
+  try{
+   await page.goto(BASE,{waitUntil:'load',timeout:25000});
+   await page.waitForFunction(()=>!!(window.DivePlanner&&window.DivePriceResearch&&window.DiveTripSafety&&window.DiveJournalExport),null,{timeout:12000});
+   await testCase.fn(page);
+   assert(errs.length===0,'Uncaught browser exceptions: '+errs.join(' / '));
+   passed++;console.log('PASS ['+testCase.group+'] '+testCase.name);
+  }catch(e){
+   failed++;console.error('FAIL ['+testCase.group+'] '+testCase.name+'\n'+(e.stack||e));
+   try{await page.screenshot({path:'/tmp/dive-qa-'+testCase.group+'-'+failed+'.png',fullPage:true,timeout:5000})}catch{}
+  }finally{await ctx.close()}
+ }
+}finally{await browser.close()}
+const summary=`Dive Notes browser QA: ${passed} passed, ${failed} failed. Group=${group}`;
+console.log(summary);
+if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,`\n### ${group}: ${passed} passed / ${failed} failed\n`);
+if(failed)process.exitCode=1;
+})().catch(error=>{console.error(error);process.exitCode=1});

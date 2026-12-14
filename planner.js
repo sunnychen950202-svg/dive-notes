@@ -13,6 +13,7 @@
   let currentSavedTripId=null;
   const savedTrips=()=>window.DiveSavedTrips;
   let tripResultStage='recommendations', tripDetailSection='days';
+  let smartBudgetChoiceId=null;
   let favorites = new Set();
   let initiated=false;
   try {const v=JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');if(Array.isArray(v))favorites=new Set(v.filter(x=>typeof x==='string'));}catch(_){}
@@ -349,7 +350,8 @@
       ['#tripStyle',p.style],['#tripInterest',p.interest],['#tripEquipment',p.equipment],['#tripPace',p.pace],
       ['#tripReturnFlight',p.returnFlight],['#tripTransportPref',p.transportPref]])$(id).value=value;
     $('#tripPlace').value=p.place||'';tripPlaceControls();
-    tripDraft={...p};
+    tripDraft={...p,diveLimit:Number.isInteger(p.diveLimit)?p.diveLimit:null};
+    smartBudgetChoiceId=null;
     chosenTripId=item.selectedId&&find(item.selectedId)?item.selectedId:null;
     tripResultStage=chosenTripId?'details':'recommendations';
     tripDetailSection=item.section||'days';
@@ -460,7 +462,7 @@
       ${chosen?`<div class="planner-trip-itinerary"><div class="planner-trip-itinerary-header"><div><span class="kicker">SAMPLE ITINERARY · FOR DISCUSSION</span><h3>${escapeHTML(chosen.name)} · ${plan.days} 天安排</h3></div><button type="button" class="planner-open-dest" data-atlas-open="${escapeHTML(chosen.id)}">查看潛點詳情 ↗</button></div><ol class="atlas-trip-list">${tripDayRows(chosen,plan)}</ol><p class="atlas-caution">${plan.days<=3?'短天數不一定有合適的安全潛水時段，需依航班時間與最後一次出水時間確認。':'行程僅為彈性草案，實際日期、船班與潛點需向業者核對。'} ${plan.cert==='none'?'沒有證照不能直接以持證 Fun Dive 方式安排。':''}</p><div class="planner-trip-bottom"><button type="button" class="planner-open-dest" id="tripExploreRegion">探索更多${escapeHTML(plan.scope==='taiwan'?'台灣':'國外')}潛點 →</button></div></div>`:`<div class="planner-trip-itinerary"><div class="planner-trip-itinerary-header"><div><span class="kicker">UNVERIFIED PLACE · DRAFT</span><h3>${escapeHTML(plan.place||'待選目的地')} · ${plan.days} 天通用行程</h3></div></div><ol class="atlas-trip-list">${unknownTripDayRows(plan)}</ol><p class="atlas-caution">這份通用行程不代表該地可潛、可預約或符合證照要求。請先查證交通、潛店、海況及是否存在合適的潛點。</p></div>`}`;
     out.insertAdjacentHTML('afterbegin','<div class="trip-drill-backbar"><button type="button" data-trip-back-results>← 返回推薦潛區</button><span>STEP 02 / 02 · '+(chosen?escapeHTML(chosen.name):'通用行程')+'</span></div>');
     out.querySelector('.trip-drill-backbar')?.insertAdjacentHTML('afterend','<div class="trip-save-row"><button type="button" data-trip-save>儲存這趟旅程</button><span id="tripSaveStatus" role="status" aria-live="polite"></span></div>');
-    if(chosen){const notice=document.createElement('p');notice.className='auto-budget-summary';notice.textContent=plan.cert==='none'?`未持有水肺證照，因此沒有安排持證 Fun Dive；請另向潛店詢問體驗潛水費與資格。`:plan.estimate.dives>0?`已安排 ${plan.estimate.dives} 支 Fun Dive，活動公開報價共 ${yuan(plan.estimate.divingCost)}（若需租裝備，另於明細列出）；${plan.estimate.nights} 晚住宿。超支時請查看預算缺口，並向潛店確認實際報價與出海資格。`:plan.estimate.provisionalDives>0?`暫列 ${plan.estimate.provisionalDives} 支 Fun Dive，但目前沒有可核實的潛店費用，價格尚未計入預算；出發前必須另行詢價。`:`因旅行天數與搭機前安全間隔，目前沒有安排水肺潛水。`;$('#tripBudgetOutput')?.append(notice);}
+    if(chosen){const notice=document.createElement('p');notice.className='auto-budget-summary';notice.textContent=plan.cert==='none'?`未持有水肺證照，因此沒有安排持證 Fun Dive；請另向潛店詢問體驗潛水費與資格。`:plan.estimate.dives>0?`已安排 ${plan.estimate.dives} 支 Fun Dive，活動規劃參考費 ${yuan(plan.estimate.divingCost)}（若需租裝備，另於明細列出；未必為即時報價）；${plan.estimate.nights} 晚住宿。超支時請查看預算缺口，並向潛店確認實際報價與出海資格。`:plan.estimate.provisionalDives>0?`暫列 ${plan.estimate.provisionalDives} 支 Fun Dive，潛水預留費 ${yuan(plan.estimate.divingCost)} 已計入總額，但目前沒有可核實的潛店報價；出發前仍須詢價。`:`因旅行天數與搭機前安全間隔，目前沒有安排水肺潛水。`;$('#tripBudgetOutput')?.append(notice);}
     window.DiveTripAdvisor.decorate(out,plan,candidates,chosen,tripDetailSection);
     if(scrollTarget==='tabs'){
       const active=out.querySelector('[data-trip-choose-style="'+plan.style+'"]');
@@ -506,9 +508,9 @@
     else if(!['taiwan','abroad'].includes(scope))message='請選擇台灣或國外。';
     else if(mode==='specific'&&!place)message='你選了指定地點，請填入想去的地方。';
     if(message){error.textContent=message;error.hidden=false;return;}
-    tripDraft={scope,start,end,month:Number(start.slice(5,7)),days,people,budget,costs,place,cert:$('#tripCert').value,interest:$('#tripInterest').value,style:$('#tripStyle').value,
+    tripDraft={scope,start,end,month:Number(start.slice(5,7)),days,people,budget,costs,place,diveLimit:null,cert:$('#tripCert').value,interest:$('#tripInterest').value,style:$('#tripStyle').value,
       origin:$('#tripOrigin').value,equipment:$('#tripEquipment').value,pace:Number($('#tripPace').value),returnFlight:$('#tripReturnFlight').value,transportPref:$('#tripTransportPref').value,routeId:null};
-    chosenTripId=null;tripResultStage='recommendations';tripDetailSection='days';renderTrip();
+    chosenTripId=null;tripResultStage='recommendations';tripDetailSection='days';smartBudgetChoiceId=null;renderTrip();
   }
 
   function init(){
@@ -566,9 +568,51 @@
     });
     $('#tripPlanOutput').addEventListener('click',event=>{
       if(event.target.closest('[data-trip-save]')){saveCurrentTrip();return;}
+      const previewBtn=event.target.closest('[data-budget-preview]');
+      if(previewBtn){
+        if(!tripDraft||!chosenTripId||!window.DiveBudgetOptimizer)return;
+        const dest=find(chosenTripId),panel=$('#tripPlanOutput [data-trip-detail-panel="budget"]');
+        const offered=window.DiveBudgetOptimizer.suggest(tripDraft,dest,data);
+        const options=[...offered.options,...(offered.combo?[offered.combo]:[])];
+        const option=options.find(x=>x.id===previewBtn.dataset.budgetPreview);
+        if(!option||!panel)return;
+        smartBudgetChoiceId=option.id;
+        const existing=panel.querySelector('.smart-budget-panel');
+        if(existing)existing.outerHTML=window.DiveBudgetOptimizer.markup(tripDraft,dest,data,smartBudgetChoiceId);
+        return;
+      }
+      const applyBtn=event.target.closest('[data-budget-apply]');
+      if(applyBtn){
+        if(!tripDraft||!chosenTripId||!window.DiveBudgetOptimizer)return;
+        const current=find(chosenTripId);
+        const offered=window.DiveBudgetOptimizer.suggest(tripDraft,current,data);
+        const options=[...offered.options,...(offered.combo?[offered.combo]:[])];
+        const choice=options.find(x=>x.id===applyBtn.dataset.budgetApply);
+        if(!choice||choice.save<=0)return;
+        const nextDest=find(choice.targetId);
+        if(!nextDest)return;
+        // Only apply recomputed, validated suggestions; never silently save them.
+        tripDraft={...choice.plan};
+        chosenTripId=choice.targetId;
+        if(choice.kind==='place'){
+          const choose=$('input[name="tripPlaceMode"][value="suggest"]');
+          if(choose)choose.checked=true;
+          $('#tripPlace').value='';
+          tripPlaceControls();
+        }
+        $('#tripEnd').value=choice.plan.end;
+        smartBudgetChoiceId=null;
+        tripResultStage='details';tripDetailSection='budget';
+        budgetPreview();
+        renderTrip('detail-tab');
+        $('#tripPlanOutput .smart-budget-panel')?.insertAdjacentHTML('beforebegin',
+          '<p class="smart-budget-applied" role="status">已將方案套用到目前行程，費用與每日安排已重新計算。尚未儲存，請按「儲存這趟旅程」才會保留。</p>');
+        return;
+      }
       const tab=event.target.closest('[data-trip-detail-tab]');
       if(tab){selectTripDetailSection(tab.dataset.tripDetailTab);return;}
       if(event.target.closest('[data-trip-back-results]')){
+        smartBudgetChoiceId=null;
         tripResultStage='recommendations';chosenTripId=null;tripDetailSection='days';renderTrip();
         return;
       }
@@ -583,6 +627,7 @@
         $('#tripStyle').value=style;
         tripDraft.style=style;
         tripDraft.routeId=null; // New style chooses its own appropriate default transport.
+        smartBudgetChoiceId=null;
         renderTrip('tabs');
         return;
       }
@@ -592,10 +637,11 @@
         const possible=window.DiveTransportRoutes?.build({...tripDraft,routeId:null},dest)?.routes||[];
         if(!possible.some(r=>r.id===routeBtn.dataset.tripRoute))return;
         tripDraft.routeId=routeBtn.dataset.tripRoute;
+        smartBudgetChoiceId=null;
         renderTrip('detail-tab');
         return;
       }
-      const pick=event.target.closest('[data-trip-pick]');if(pick){chosenTripId=pick.dataset.tripPick;tripResultStage='details';tripDetailSection='days';tripDraft.routeId=null;renderTrip('details');return;}
+      const pick=event.target.closest('[data-trip-pick]');if(pick){smartBudgetChoiceId=null;chosenTripId=pick.dataset.tripPick;tripResultStage='details';tripDetailSection='days';tripDraft.routeId=null;renderTrip('details');return;}
       const detail=event.target.closest('[data-atlas-open]');if(detail){showDetail(detail.dataset.atlasOpen);return;}
       if(event.target.closest('#tripAdjustBudget')){$('#tripBudget').scrollIntoView({behavior:'smooth',block:'center'});$('#tripBudget').focus({preventScroll:true});return;}
       if(event.target.closest('#tripExploreRegion')){showStage('explore');showScope(tripDraft?.scope||'taiwan');}

@@ -10,6 +10,7 @@
   let currentDetailId = null;
   let toastTimer = null;
   let voiceSession = null;
+  let draftKey=null, draftBaseline='', draftTimer=null, draftDirty=false;
 
   const $ = (selector, base = document) => base.querySelector(selector);
   const $$ = (selector, base = document) => Array.from(base.querySelectorAll(selector));
@@ -195,6 +196,7 @@
       session.final = finalized.join(' ').trim();
       session.interim = pending.join(' ').trim();
       textarea.value = compose([session.final, session.interim].filter(Boolean).join(' ')).slice(0, 3000);
+      scheduleDraft();
       $('#voiceStatus').textContent = session.interim ? '正在辨識：' + session.interim.slice(-70) : '已轉寫到日記欄位，繼續說話即可。';
     };
     recognition.onerror = event => {
@@ -212,6 +214,7 @@
     recognition.onend = () => {
       if (voiceSession !== session) return;
       textarea.value = compose(session.final).slice(0, 3000);
+      scheduleDraft();
       voiceSession = null;
      setVoiceState(false, session.error || (session.final ? '辨識完成，文字已加入潛水日記；可以繼續編輯。' : '辨識結束，沒有新增文字。'));
     };
@@ -237,6 +240,52 @@
       $('#voiceStatus').textContent = '此瀏覽器暫不支援網頁語音辨識，可用鍵盤內建麥克風輸入繁中或英文。';
     }
   }
+  // Drafts are separate from formally saved records. No network requests.
+  const draftFieldNames=['date','site','region','type','depth','duration','temp','visibility','airStart','airEnd','note'];
+  function draftFormSnapshot(){
+    const form=$('#logForm'),fields={};
+    for(const name of draftFieldNames)fields[name]=String(form.elements.namedItem(name)?.value??'');
+    fields.mood=form.querySelector('input[name="mood"]:checked')?.value||'驚喜';
+    fields.animals=$('#animalOptions input:checked').map(el=>el.value);
+    return {fields,photo:selectedPhoto||null};
+  }
+  function draftSignature(){return JSON.stringify(draftFormSnapshot());}
+  function draftStatus(text){const element=$('#diaryDraftStatus');if(element)element.textContent=text;}
+  function flushDraft(){
+    clearTimeout(draftTimer);draftTimer=null;
+    if(!draftKey||$('#editorModal').hidden||!window.DiveDiaryDraft)return;
+    const current=draftFormSnapshot();
+    draftDirty=JSON.stringify(current)!==draftBaseline;
+    if(!draftDirty){window.DiveDiaryDraft.clear(draftKey);draftStatus('未變更內容；不需另存草稿。');return;}
+    const saved=window.DiveDiaryDraft.save(draftKey,current.fields,current.photo);
+    draftStatus(!saved.ok?'無法自動暫存，請先正式儲存或釋出瀏覽器空間。':
+      saved.omittedPhoto?'文字與欄位草稿已暫存；照片未能暫存，正式儲存前請重新加入。':
+      '未完成內容已暫存在此裝置，正式儲存後會自動清除草稿。');
+  }
+  function scheduleDraft(){
+    if(!draftKey||$('#editorModal').hidden)return;
+    draftDirty=draftSignature()!==draftBaseline;
+    clearTimeout(draftTimer);
+    if(!draftDirty){flushDraft();return;}
+    draftStatus('有尚未正式儲存的內容，正在暫存……');
+    draftTimer=setTimeout(flushDraft,420);
+  }
+  function restoreDraft(data){
+    const form=$('#logForm'),fields=data.fields||{};
+    for(const name of draftFieldNames){
+      const el=form.elements.namedItem(name);
+      if(el&&fields[name]!==undefined)el.value=fields[name];
+    }
+    const mood=form.querySelector('input[name="mood"][value="'+String(fields.mood||'驚喜').replace(/[^\w\u4e00-\u9fff]/g,'')+'"]');
+    if(mood)mood.checked=true;
+    const animals=new Set(Array.isArray(fields.animals)?fields.animals:[]);
+    $('#animalOptions input[type="checkbox"]').forEach(el=>el.checked=animals.has(el.value));
+    selectedPhoto=data.photo||null;
+    if(selectedPhoto)showPhoto(selectedPhoto);
+    else{$('#photoPreviewWrap').hidden=true;$('#uploadLabel').textContent='點一下選擇水下照片';}
+    $('#logPhoto').value='';
+    draftStatus(data.omittedPhoto?'已還原文字草稿；照片未能暫存，請重新加入。':'已還原上次未完成的草稿。');
+  }
   function openEditor(id=null) {
     stopSpeech(true);
     setVoiceState(false, SpeechAPI() ? '選擇繁體中文或 English，按麥克風後直接說出你的故事。' : '此瀏覽器不支援網頁語音辨識，可使用鍵盤的麥克風按鈕。');
@@ -250,8 +299,30 @@
       $('#editorTitle').textContent='編輯潛水日誌';$('#saveBtn').innerHTML=icon('check')+' 更新這篇日記';
     } else {$('#editorTitle').textContent='記錄一次潛水';$('#saveBtn').innerHTML=icon('check')+' 儲存這篇日記';}
     showModal($('#editorModal'));$('#editorModal .editor-panel').scrollTop=0;
+    clearTimeout(draftTimer);draftTimer=null;
+    draftKey=id||'new';draftBaseline=draftSignature();draftDirty=false;
+    draftStatus('輸入後會自動暫存未完成內容（僅保存在此裝置）。');
+    const previous=window.DiveDiaryDraft?.load(draftKey);
+    if(previous){
+      const payload={fields:previous.fields,photo:previous.photo};
+      if(JSON.stringify(payload)!==draftBaseline||previous.omittedPhoto){
+        if(confirm('找到上次尚未完成的潛水日誌草稿。是否還原？\n選「取消」會捨棄舊草稿，改用目前正式儲存的內容。')){
+          restoreDraft(previous);
+          draftDirty=draftSignature()!==draftBaseline;
+        }else window.DiveDiaryDraft?.clear(draftKey);
+      }else window.DiveDiaryDraft?.clear(draftKey);
+    }
   }
-  function closeEditor(){stopSpeech(true);hideModal($('#editorModal'));}
+  function closeEditor(force=false){
+    stopSpeech(true);
+    clearTimeout(draftTimer);draftTimer=null;
+    if(!force&&draftKey&&draftSignature()!==draftBaseline){
+      flushDraft();
+      if(!confirm('這篇日誌還有未正式儲存的修改。\n確定離開嗎？已暫存的草稿可在下次開啟時還原。'))return;
+    }
+    hideModal($('#editorModal'));
+    draftKey=null;draftBaseline='';draftDirty=false;
+  }
   function showPhoto(data){$('#photoPreview').src=data;$('#photoPreviewWrap').hidden=false;$('#uploadLabel').textContent='已選擇照片（可重新上傳）';}
   async function processImage(file){
     if(!file)return;
@@ -266,7 +337,7 @@
       let output=canvas.toDataURL('image/jpeg',.68);
       if(output.length>560000){const factor=.68;canvas.width=Math.max(1,Math.round(canvas.width*factor));canvas.height=Math.max(1,Math.round(canvas.height*factor));ctx.drawImage(image,0,0,canvas.width,canvas.height);output=canvas.toDataURL('image/jpeg',.55);}
       if(output.length>900000)throw Error('Image too large');
-      selectedPhoto=output;showPhoto(output);toast('照片已縮小，將與日誌一起儲存');
+      selectedPhoto=output;showPhoto(output);scheduleDraft();toast('照片已縮小，將與日誌一起儲存');
     }catch(e){console.error(e);toast('照片處理失敗，請換一張照片');}
   }
   function saveForm(e){
@@ -284,7 +355,7 @@
       airStart:$('#logAirStart').value,airEnd:$('#logAirEnd').value,mood:f.querySelector('[name="mood"]:checked')?.value||'驚喜',
       animals,coverAnimal,note:$('#logNote').value.trim(),photo:selectedPhoto});
     let next;if(original)next=records.map(v=>v.id===original.id?r:v);else next=[r,...records];
-    if(saveRecords(next)){closeEditor();navigate('diary');toast(original?'日誌更新完成，回憶已珍藏。':'成功儲存！新的一頁海洋故事完成了。');}
+    if(saveRecords(next)){clearTimeout(draftTimer);draftTimer=null;window.DiveDiaryDraft?.clear(draftKey);closeEditor(true);navigate('diary');toast(original?'日誌更新完成，回憶已珍藏。':'成功儲存！新的一頁海洋故事完成了。');}
   }
   function organizeNote(){
     const site=$('#logSite').value.trim()||'今天的潛點';const mood=$('#logForm').querySelector('[name="mood"]:checked')?.value||'特別';
@@ -295,6 +366,7 @@
     const part1=depth?`這次最大深度約 ${depth} 公尺。`:'';
     const part2=animals.length?`在水下看見了${animals.join('、')}，留下了難忘的畫面。`:'';
     note.value=[head,part1,part2,given?`我想記住的是：${given}`:'每一次潛入海中，都有新的發現等待被記錄。'].filter(Boolean).join('\n\n');
+    scheduleDraft();
     toast('已產生本地文字草稿，可自由修改；此功能尚未串接 AI。');
   }
   function showDetail(id){
@@ -342,11 +414,15 @@
       const edit=e.target.closest('[data-edit]');if(edit){if(!$('#detailModal').hidden)closeDetail();openEditor(edit.dataset.edit);return;}
       const del=e.target.closest('[data-delete]');if(del){askDelete(del.dataset.delete);return;}
     });
+    $('#logForm').addEventListener('input',scheduleDraft);
+    $('#logForm').addEventListener('change',scheduleDraft);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)flushDraft();});
+    window.addEventListener('pagehide',flushDraft);
     $('#logForm').addEventListener('submit',saveForm);$('#closeEditor').addEventListener('click',closeEditor);$('#cancelEditor').addEventListener('click',closeEditor);
     $('#organizeBtn').addEventListener('click',organizeNote);
      setupVoice();
     $('#logPhoto').addEventListener('change',e=>processImage(e.target.files?.[0]));
-    $('#removePhoto').addEventListener('click',()=>{selectedPhoto=null;$('#logPhoto').value='';$('#photoPreviewWrap').hidden=true;$('#uploadLabel').textContent='點一下選擇水下照片';});
+    $('#removePhoto').addEventListener('click',()=>{selectedPhoto=null;$('#logPhoto').value='';$('#photoPreviewWrap').hidden=true;$('#uploadLabel').textContent='點一下選擇水下照片';scheduleDraft();});
     $('#exportBtn').addEventListener('click',exportJson);$('#csvBtn').addEventListener('click',exportCsv);
     $('#importBtn').addEventListener('click',()=>$('#importFile').click());
     $('#diaryImportMainBtn').addEventListener('click',()=>$('#importFile').click());

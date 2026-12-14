@@ -269,7 +269,7 @@
         <div class="field"><span>為這一頁加張照片 <small>（選填，單張）</small></span><label class="upload-zone" for="logPhoto"><svg><use href="#i-image"/></svg><span id="uploadLabel">點一下選擇水下照片</span><small>JPG / PNG / WebP · 儲存前自動縮圖</small></label><input type="file" id="logPhoto" accept="image/jpeg,image/png,image/webp" hidden><div id="photoPreviewWrap" class="photo-preview" hidden><img id="photoPreview" alt="待儲存的潛水照片"><button type="button" class="icon-btn remove-photo" id="removePhoto" aria-label="移除照片"><svg><use href="#i-close"/></svg></button></div></div>
         <input type="hidden" name="noteOriginal" id="noteOriginal"><input type="hidden" name="noteOptimized" id="noteOptimized"><input type="hidden" name="noteVersion" id="noteVersion" value="original">
         <div id="aiVersionTools" class="ai-version-tools" hidden><span id="aiVersionLabel"></span><button type="button" class="btn btn-outline" id="aiRestoreOriginal">還原原文</button><button type="button" class="btn btn-outline" id="aiRestoreOptimized">切換 AI 優化版</button></div>
-        <div class="ai-panel" id="aiPanel" hidden><h3>AI 潤飾潛水心得</h3><p>改善文筆與流暢度，不添加未提及的事實。原文不會被覆蓋。</p>
+        <div class="ai-panel" id="aiPanel" hidden><h3>AI 潤飾潛水心得</h3><p>重新組織句子、減少重複，讓心得更自然生動；中文保留繁體中文，英文保留英文，不會自行翻譯或添加未提及的事實。原文不會被覆蓋。</p>
           <p>不需登入或申請金鑰；服務有每日使用上限，暫停時仍可儲存原文。</p>
           <p class="ai-privacy">按下生成即同意將本篇心得文字傳送給 AI 服務；照片與其他欄位不會傳送。請勿送出不想分享的資訊。</p>
           <div class="ai-actions"><button type="button" class="btn btn-primary" id="aiGenerate">傳送心得並生成／重新生成</button><button type="button" class="btn btn-outline" id="aiDismiss">取消優化，保留目前內容</button></div>
@@ -299,7 +299,7 @@
   <script src="journal-export.js?v=3.2" defer></script>
   <script src="diary-draft.js?v=3.9" defer></script>
   <script src="ai-config.js?v=4.0.1" defer></script>
-  <script src="diary-ai.js?v=4.0.2" defer></script>
-  <script src="app.js?v=4.0" defer></script>
+  <script src="diary-ai.js?v=4.0.4" defer></script>
+  <script src="app.js?v=4.0.4" defer></script>
 </body>
 </html>

@@ -46,3 +46,21 @@ test('upstream error returns safe diagnostic code, not key or upstream body',asy
  assert.equal(response.status,502);
  assert.deepEqual(await response.json(),{error:'AI unavailable',code:'GEMINI_AUTH',upstreamStatus:401});
 });
+
+test('bilingual rewrite explicitly preserves English and Traditional Chinese and requests substantive editing',async t=>{
+ const samples=[
+  ['Today I went diving. I was nervous and it was really nice.','English'],
+  ['今天去潛水，一開始很緊張，後來很開心。','Traditional Chinese (zh-TW)']
+ ];
+ const env={GEMINI_API_KEY:'fake',QUOTA:{idFromName:()=>1,get:()=>({fetch:async()=>new Response(null,{status:200})})}};
+ let i=0;
+ t.mock.method(globalThis,'fetch',async(url,options)=>{
+  const body=JSON.parse(options.body),[note,language]=samples[i++];
+  assert.equal(body.contents[0].parts[0].text,note);
+  assert.ok(body.system_instruction.parts[0].text.includes('Required output language: '+language));
+  assert.ok(body.system_instruction.parts[0].text.includes('substantive improvement'));
+  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:note==='今天去潛水，一開始很緊張，後來很開心。'?'今天的潛水從緊張開始，最後卻讓我感到很開心。':'I felt nervous at first, but diving turned out to be a lovely experience.'}]}}]});
+ });
+ for(const [note] of samples){const r=await worker.fetch(req({note}),env);assert.equal(r.status,200);assert.notEqual((await r.json()).text,note);}
+ assert.equal(i,2);
+});

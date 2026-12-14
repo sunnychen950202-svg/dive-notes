@@ -422,7 +422,7 @@
       if($('#logNote').value!==before||voiceSession){$('#aiStatus').textContent='心得已修改，請重新生成。';return;}
       aiSource=source;aiBefore=before;
       $('#aiOriginalPreview').textContent=source;$('#aiPreview').value=result;
-      $('#aiPreviewArea').hidden=false;$('#aiStatus').textContent='請核對事實，可直接修改優化版再採用。';
+      $('#aiPreviewArea').hidden=false;$('#aiStatus').textContent=result.trim()===source.trim()?'這次 AI 未改動原文；可點重新生成，或手動調整後再採用。':'請核對事實，可直接修改優化版再採用。';
     }catch(e){if(epoch===aiEpoch)$('#aiStatus').textContent=e.name==='AbortError'?'AI 請求已取消或逾時；原文未變更。':e.message;}
     finally{clearTimeout(timer);if(epoch===aiEpoch){aiPending=false;aiController=null;$('#aiGenerate').disabled=false;$('#aiAdopt').disabled=false;}}
   }

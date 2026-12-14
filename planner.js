@@ -693,5 +693,11 @@
     $('#tripSavedShelf')?.scrollIntoView({behavior:'smooth',block:'start'});
     return true;
   }
-  window.DivePlanner={init,render,openSavedTrip,openSavedTrips,getDestinations:()=>data.map(d=>({...d})),getState:()=>({...state,interests:[...state.interests]})};
+  // Home-page Explore shortcut opens the actual explore flow, not the planner landing.
+  function openExplore(){
+    if(!initiated)init();
+    showStage('explore');
+    return true;
+  }
+  window.DivePlanner={init,render,openExplore,openSavedTrip,openSavedTrips,getDestinations:()=>data.map(d=>({...d})),getState:()=>({...state,interests:[...state.interests]})};
 })();

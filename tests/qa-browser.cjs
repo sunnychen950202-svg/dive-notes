@@ -35,7 +35,7 @@ const tripForm=async p=>{
  await click(p,'#tripPlanForm .planner-submit');
  await p.locator('#tripPlanOutput [data-trip-pick]').first().waitFor({state:'visible',timeout:15000});
  await click(p,'#tripPlanOutput [data-trip-pick]');
- await p.locator('#tripPlanOutput .trip-safety-review').waitFor({state:'visible',timeout:10000});
+ await p.locator('#tripPlanOutput section.trip-safety-review').waitFor({state:'visible',timeout:10000});
 };
 async function downloadCheck(p,selector,checkType){
  const pending=p.waitForEvent('download',{timeout:20000});
@@ -122,7 +122,7 @@ test('journal','Create, edit, search, sort, persisted record and delete',async p
  await click(p,'#saveBtn');
  assert(await visible(p,'#editorModal'),'invalid air pressure did not block save');
  await p.locator('#logAirEnd').fill('80');
- await p.locator('#animalOptions input[value="海龜"]').check();
+ await p.locator('#animalOptions label').filter({has:p.locator('input[value="海龜"]')}).click();
  await click(p,'#saveBtn');
  assert(!(await visible(p,'#editorModal')),'form not closed after save');
  await click(p,'nav .nav-link[data-view="diary"]');
@@ -221,8 +221,8 @@ test('voice','Simulated speech recognition callback and finalized note',async(p)
 test('trip','Trip recommendations, day cards, safety, month pricing and budgets',async p=>{
  await tripForm(p);
  assert((await count(p,'#tripPlanOutput .trip-day-item'))===7,'7 days not shown');
- assert(await visible(p,'#tripPlanOutput .trip-safety-review'),'safety review missing');
- const text=await p.locator('.trip-safety-review').innerText();
+ assert(await visible(p,'#tripPlanOutput section.trip-safety-review'),'safety review missing');
+ const text=await p.locator('section.trip-safety-review').innerText();
  assert(text.includes('證照')&&text.includes('搭機'),'safety rules did not cover qualifications and flying');
  await click(p,'[data-trip-detail-tab="budget"]');
  assert(await visible(p,'#trip-detail-panel-budget'),'budget tab failed');
@@ -252,7 +252,7 @@ test('trip','Saved trips survive reload; rename, PDF Word JSON backups',async p=
  const json=await downloadCheck(p,'#tripSavedShelf [data-trip-backup-export]','json');
  assert(JSON.parse(json.contents.toString('utf8')).trips.length===1,'trip backup missing trip');
  await click(p,'#tripSavedShelf [data-trip-resume]');
- assert(await visible(p,'.trip-safety-review'),'resumed trip did not generate itinerary');
+ assert(await visible(p,'section.trip-safety-review'),'resumed trip did not generate itinerary');
  await click(p,'#tripSavedShelf [data-trip-remove]');
  // auto dialog gets dismissed by default: ensure record remains
  assert((await count(p,'#tripSavedShelf [data-trip-resume]'))===1,'dismissed delete should preserve trip');
@@ -269,7 +269,7 @@ test('trip','Low budget, recommendations and no-certificate policy',async p=>{
  await click(p,'#tripPlanForm .planner-submit');
  assert((await count(p,'[data-trip-pick]'))>0,'recommendation absent on low budget');
  await click(p,'[data-trip-pick]');
- const safety=await p.locator('.trip-safety-review').innerText();
+ const safety=await p.locator('section.trip-safety-review').innerText();
  assert(safety.includes('未持有水肺證照'),'no-cert warning absent');
  const records=await p.evaluate(()=>{
   const plan=window.DivePlanner?.getState?.();

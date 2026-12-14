@@ -1,0 +1,206 @@
+/* Dive Notes V3.3 – clean ocean surface experiment.
+   Watercolors remain ONLY in illustrative media (reef, ocean creatures, coral art).
+   No paper image is used as a UI, form, card or page background.
+   This separate stylesheet makes the theme fully reversible. */
+:root{
+  --ink:#284d5a;
+  --ink-soft:#607c86;
+  --navy:#23546a;
+  --blue:#367f98;
+  --blue2:#4d96a5;
+  --teal:#4b9995;
+  --aqua-pale:#eef7f7;
+  --paper:#f4f8fa;
+  --ui-paper:#ffffff;
+  --white:#ffffff;
+  --line:#d9e6e9;
+  --shadow:0 7px 24px rgba(34,80,96,.075);
+  --hand:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;
+  --body-font:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;
+}
+html{background:#f4f8fa}
+body{
+  background-color:#f4f8fa!important;
+  background-image:none!important;
+  background-size:auto!important;
+  color:#284d5a;
+}
+/* Edge coral remains an illustration, no watercolor wash underneath. */
+body::before,body::after{opacity:.19!important}
+body::after{opacity:.15!important}
+.site-shell{background:transparent}
+.topbar{border-bottom:1px solid #dce8ea;background:transparent}
+.topbar::after{display:none}
+.main-nav{background:#eaf3f4;box-shadow:none}
+
+/* All primary interface panels share one clean flat treatment.
+   Intentional illustrated covers and location maps are NOT selected below. */
+:is(
+ .stat-card,.recent-card,.log-card,.toolbar,.journal-note,.feature-grid>div,
+ .planner-details,.empty-state,.recent-section,.home-saved-trips,
+ .planner-teaser,.diary-organize-card,.diary-journal-entry,
+ .editor-panel,.detail-panel,.detail-main,.detail-note,.detail-data,
+ .confirm-dialog,.voice-field,.upload-zone,.preview-steps>div,
+ .atlas-paper,.atlas-map-paper,.atlas-dest-card,.atlas-detail-panel,
+ .planner-path-card,.planner-zone-card,.planner-trip-paper,.planner-trip-output,
+ .trip-analysis-paper,.trip-saved-drawer,.trip-saved-item,
+ .planner-extra-preferences,.planner-auto-note,.verified-budget-box,
+ .trip-document-tools,.trip-advanced-backup,.trip-saved-content,
+ .diary-advanced-backup,.smart-budget-panel,.smart-budget-preview,
+ .smart-budget-choice,.smart-budget-amounts>span
+){
+  background-color:#ffffff!important;
+  background-image:none!important;
+  background-size:auto!important;
+  border-color:#dce8ea!important;
+  border-radius:17px!important;
+  box-shadow:0 6px 22px rgba(39,83,96,.065)!important;
+}
+/* Some wrappers are sections rather than raised cards: keep clear hierarchy. */
+:is(.planner-details,.trip-saved-content,.smart-budget-preview){
+  box-shadow:none!important;
+}
+:is(.detail-note,.detail-data,.trip-saved-item,.trip-document-tools,
+    .trip-advanced-backup,.diary-advanced-backup,.planner-extra-preferences,
+    .planner-auto-note,.smart-budget-choice,.smart-budget-amounts>span,
+    .smart-budget-preview){
+  background-color:#f4f9fa!important;
+  border-color:#dfebec!important;
+  box-shadow:none!important;
+}
+:is(.planner-trip-paper,.planner-trip-output,.atlas-paper,.atlas-map-paper,
+    .editor-panel,.atlas-detail-panel,.home-saved-trips,.diary-organize-card,
+    .recent-section){
+  background-color:#ffffff!important;
+  border-color:#d7e6e9!important;
+}
+:is(.journal-note,.diary-journal-entry){
+  background-color:#f0f8f8!important;
+  border-color:#d6e7e7!important;
+}
+/* Neutralize paper-image pseudo-elements and painted/card-edge imitation. */
+:is(.atlas-paper,.atlas-map-paper,.planner-path-card,.planner-zone-card,
+    .planner-trip-paper,.planner-trip-output)::before{
+  content:none!important;
+  background:none!important;
+}
+.journal-note::before,.stat-card::after{content:none!important;display:none!important}
+.journal-paper-lines{
+  background-image:none!important;
+  background-color:transparent!important;
+}
+.journal-paper-lines span{border-bottom:1px solid #d9e9e9;padding-bottom:6px}
+:is(.planner-path-card,.planner-zone-card):hover{
+  transform:translateY(-2px)!important;
+  box-shadow:0 9px 22px rgba(34,83,94,.105)!important;
+}
+/* All controls feel like one product; no simulated notebook surface. */
+:is(
+ .search-wrap input,.select-wrap select,
+ .field input:not([type=checkbox]):not([type=radio]):not([type=file]),
+ .field select,.field textarea,
+ .atlas-field select,.planner-trip-grid input,.planner-trip-grid select,
+ .planner-trip-grid textarea,.voice-lang-label select,
+ .icon-btn,.small-icon-btn,.view-btn,
+ .mood-options label>span,.animal-options label>span,.tool-btn,
+ .trip-saved-actions button,.trip-saved-backups button,
+ .diary-doc-btn,.diary-advanced-backup .tool-btn
+){
+  background-color:#ffffff!important;
+  background-image:none!important;
+  border-color:#d4e5e8!important;
+  box-shadow:none!important;
+}
+:is(input,select,textarea){color:#284d5a}
+:is(input,select,textarea):focus-visible{
+  outline-color:#54a0a4;
+}
+/* Keep action buttons discernible after removing paper-coloured fills. */
+:is(.btn-primary,.smart-budget-apply,.trip-document-actions button,
+    .trip-save-row button){
+  background:#347f8b!important;
+  background-image:none!important;
+  border-color:#347f8b!important;
+  color:#ffffff!important;
+}
+:is(.btn-primary,.smart-budget-apply,.trip-document-actions button,
+    .trip-save-row button):hover{background:#266b79!important}
+:is(.diary-doc-btn,.trip-saved-actions [data-trip-export-pdf],
+    .trip-saved-actions [data-trip-export-word]){
+  background:#eaf5f5!important;
+  border-color:#b4d7d8!important;
+  color:#2f7380!important;
+}
+.diary-doc-import{background:#f3f8f9!important;color:#486a73!important}
+:is(.log-card-foot,.diary-organize-card .toolbar){
+  background-image:none!important;
+  background-color:#f8fbfc!important;
+}
+.view-diary .diary-organize-card .toolbar{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+/* Refine small internal tabs, chips and price sections. */
+:is(.trip-detail-tabs,.trip-saved-drawer>summary,.trip-style-tab-panel,
+    .trip-analysis-choices,.planner-scope-choices span,
+    .trip-style-tab[aria-selected="true"],.trip-detail-tab[aria-selected="true"]){
+  background-image:none!important;
+}
+.trip-detail-tabs{background:#eef5f6!important;border-color:#d8e9e9!important}
+.trip-detail-tab[aria-selected="true"],.trip-style-tab[aria-selected="true"]{
+  background-color:#ffffff!important;
+  color:#2e7380!important;
+}
+.planner-scope-choices span{background:#f3f8f9!important;border-color:#d5e4e7!important}
+.planner-scope-choices input:checked+span{
+  background:#e1f2f1!important;
+  border-color:#67a9ae!important;
+}
+/* Typography uses neutral dark teal; avoid yellow/brown paper-writing tint. */
+:is(.page-heading h1,.section-intro h2,.journal-note h3,
+    .diary-organize-heading h2,.diary-results-heading h2,
+    .home-saved-heading h3,.recent-title,.log-card-title,
+    .planner-choice-heading h2,.planner-choice-heading h3,
+    .planner-form-head h3,.trip-drill-heading h2,
+    .atlas-section-title h2,.atlas-result-heading h2){
+  color:#2c5663!important;
+}
+:is(.recent-date,.recent-meta,.log-card-note,.page-heading p,
+    .planner-choice-heading p,.diary-organize-heading p){
+  color:#69828b!important;
+}
+:is(.stat-label,.stat-number){color:#315f6b!important}
+.kicker{color:#538d91!important}
+:is(.planner-step-num,.stat-icon,.note-illustration){box-shadow:none!important}
+/* Editor and detail overlays keep real user photos and painted cover art. */
+.editor-head{
+  background:#eff7f8!important;
+  background-image:none!important;
+  border-color:#dce8ea!important;
+}
+.editor-form{background:transparent!important}
+.detail-main{background-color:#ffffff!important;background-image:none!important}
+.atlas-detail-panel{background:#ffffff!important}
+.atlas-detail-main{background:#ffffff!important;background-image:none!important}
+/* Remove paper-edge highlights but preserve actual illustrated media. */
+.detail-cover::after{box-shadow:none!important}
+:is(.recent-thumb,.log-cover,.detail-cover,.hero-scene,
+    .planner-illustration,.atlas-hero,.atlas-detail-cover,
+    .planner-path-illustration img,.planner-zone-card>img,
+    .atlas-map-inner){
+  /* Deliberately no background override: these are pictures or maps. */
+}
+/* Quiet, flat status panels — keep their semantic colours legible. */
+:is(.trip-budget-summary,.trip-expense-card,.trip-day-accordion,
+    .trip-compact-compare,.trip-compact-choice,.atlas-guidance){
+  background-image:none!important;
+}
+@media(max-width:700px){
+  body::before,body::after{opacity:.10!important}
+  :is(.stat-card,.recent-card,.log-card,.home-saved-trips,
+      .diary-organize-card,.diary-journal-entry,.planner-trip-paper,
+      .planner-trip-output,.atlas-paper,.atlas-map-paper){
+    border-radius:15px!important;
+  }
+}

@@ -1250,3 +1250,42 @@ body::after{opacity:.53}
   .trip-document-tools{padding:12px}
   .trip-saved-actions [data-trip-export-pdf],.trip-saved-actions [data-trip-export-word]{min-width:63px}
 }
+
+
+/* Dive Notes V3.0 — budget-relief panel, scoped to an over-budget trip's cost tab. */
+.smart-budget-panel{margin:20px 0 13px;padding:20px;border:1px solid rgba(126,173,163,.48);border-radius:18px;background:linear-gradient(138deg,rgba(246,253,248,.95),rgba(234,246,243,.9));box-shadow:0 6px 20px rgba(78,123,116,.06);min-width:0}
+.smart-budget-header small{font:700 11px/1.6 var(--hand);letter-spacing:.08em;color:#598b85}
+.smart-budget-header h3{margin:7px 0 6px;font:700 clamp(20px,2vw,26px)/1.45 var(--hand);color:#336c76}
+.smart-budget-header p{font:13px/1.75 var(--hand);color:#526e70;margin:0 0 16px}
+.smart-budget-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.smart-budget-choice{min-width:0;text-align:left;display:flex;flex-direction:column;gap:7px;padding:15px 13px;
+  border:1px solid rgba(144,188,181,.63);border-radius:13px;background:rgba(255,252,247,.9);
+  color:#3d6b71;cursor:pointer;font:13px/1.55 var(--hand);transition:background .15s,border-color .15s}
+.smart-budget-choice:hover,.smart-budget-choice:focus-visible{border-color:#468d8e;outline-color:#468d8e;background:rgba(237,251,246,.96)}
+.smart-budget-choice.is-selected{border-color:#428d8b;background:rgba(222,242,238,.86);box-shadow:0 2px 10px rgba(73,129,126,.11)}
+.smart-budget-choice>small{font:11px/1.5 var(--hand);color:#658780}
+.smart-budget-choice>strong{font:700 16px/1.45 var(--hand);color:#315f68;overflow-wrap:anywhere}
+.smart-budget-choice>span{font:13px/1.65 var(--hand)}
+.smart-budget-choice>span:first-of-type{font-weight:700;color:#276e6e}
+.smart-budget-choice>em{font:700 12px/1.5 var(--hand);color:#267582;margin-top:auto;font-style:normal}
+.smart-budget-combo{margin:12px 0 0;border-top:1px dashed rgba(122,167,162,.45);padding-top:10px}
+.smart-budget-combo>summary{cursor:pointer;font:700 13px/1.7 var(--hand);color:#427b82;margin:0 0 10px}
+.smart-budget-combo .smart-budget-choice{max-width:420px;width:100%}
+.smart-budget-preview{border-top:1px solid rgba(130,172,168,.45);padding-top:15px;margin-top:17px;min-width:0}
+.smart-budget-preview h4{font:700 18px/1.45 var(--hand);color:#376a73;margin:0 0 5px}
+.smart-budget-preview p{font:13px/1.75 var(--hand);color:#587278;margin:8px 0}
+.smart-budget-amounts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.smart-budget-amounts>span{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid rgba(161,196,180,.5);background:rgba(255,254,250,.9);border-radius:10px;min-width:0}
+.smart-budget-amounts small{font:12px/1.45 var(--hand);color:#617c7d}
+.smart-budget-amounts strong{font:700 clamp(15px,1.7vw,19px)/1.4 var(--hand);color:#2d6975;overflow-wrap:anywhere}
+.smart-budget-delta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 17px;margin:12px 0}
+.smart-budget-delta>div{display:flex;justify-content:space-between;align-items:baseline;gap:9px;border-bottom:1px dashed rgba(136,169,165,.4);padding:7px 2px;font:12px/1.65 var(--hand);color:#61757a}
+.smart-budget-delta strong{color:#3a737b;white-space:nowrap}
+.smart-budget-preview .smart-budget-status{font-weight:700;color:#7d584a}
+.smart-budget-preview .smart-budget-disclaimer{background:rgba(248,244,226,.72);border-radius:9px;padding:11px;color:#6e7167;font-size:12px}
+.smart-budget-apply{cursor:pointer;background:#367f89;color:#fff;border:0;border-radius:10px;padding:13px 17px;min-height:45px;font:700 13px/1.4 var(--hand);margin:8px 0}
+.smart-budget-apply:hover,.smart-budget-apply:focus-visible{background:#286a75}
+.smart-budget-preview>small{display:block;color:#6a7e7d;font:12px/1.5 var(--hand);margin:5px 0}
+.smart-budget-applied{padding:12px 15px;background:rgba(225,243,235,.86);border-left:3px solid #5a9a90;color:#356d73;border-radius:8px;font:13px/1.7 var(--hand);margin:12px 0}
+@media(max-width:1000px){.smart-budget-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:660px){.smart-budget-panel{padding:15px}.smart-budget-options{grid-template-columns:1fr}.smart-budget-amounts{grid-template-columns:1fr}.smart-budget-delta{grid-template-columns:1fr}.smart-budget-choice{min-height:105px}.smart-budget-apply{width:100%}}

@@ -119,7 +119,7 @@
     let list = records.filter(r=>[r.site,r.region,r.note,r.mood,r.type,...r.animals].join(' ').toLowerCase().includes(query));
     list.sort((a,b)=>sort==='deep'?(b.depth??-1)-(a.depth??-1):sort==='oldest'?a.date.localeCompare(b.date):b.date.localeCompare(a.date));
     $('#countText').textContent = query ? `搜尋結果：${list.length} 篇` : `所有日誌 · ${records.length} 篇`;
-    $('#logGrid').innerHTML = list.length ? list.map(r=>`<article class="log-card"><div class="log-cover">${useCover(r)}<span class="log-cover-badge">${esc(r.type)}</span><span class="log-cover-date">${esc(dateLabel(r.date))}</span></div><div class="log-card-body"><h3 class="log-card-title">${esc(r.site)}</h3><div class="log-card-place">${icon('pin')}${esc(r.region||'未填地區')}</div><p class="log-card-note">${esc(r.note||'還沒有寫下心得，點擊編輯為這次潛水留下一點回憶。')}</p><div class="log-measures"><div class="log-measure">${icon('depth')}${r.depth===null?'—':esc(r.depth)+' m'}</div><div class="log-measure">${icon('clock')}${r.duration===null?'—':esc(r.duration)+' 分'}</div><div class="log-measure">${icon('heart')}${esc(r.mood)}</div></div></div><div class="log-card-foot"><span class="log-mood">${esc(r.animals.slice(0,3).join(' · ')||'一頁海洋回憶')}</span><div class="log-buttons"><button type="button" class="view-btn" data-detail="${esc(r.id)}">查看</button><button type="button" class="small-icon-btn" data-edit="${esc(r.id)}" title="編輯" aria-label="編輯 ${esc(r.site)}">${icon('pencil')}</button><button type="button" class="small-icon-btn delete" data-delete="${esc(r.id)}" title="刪除" aria-label="刪除 ${esc(r.site)}">${icon('trash')}</button></div></div></article>`).join('') : `<div class="empty-state"><div class="empty-icon">${icon('search')}</div><h3>${query?'找不到符合的日誌':'還沒有潛水紀錄'}</h3><p>${query?'試試其他地點、海洋生物或心得關鍵字。':'按下新增日誌，寫下你在水下的第一個故事。'}</p>${query?'<button type="button" class="btn btn-outline" id="clearSearch">清除搜尋</button>':''}</div>`;
+    $('#logGrid').innerHTML = list.length ? list.map(r=>`<article class="log-card"><div class="log-cover">${useCover(r)}<span class="log-cover-badge">${esc(r.type)}</span><span class="log-cover-date">${esc(dateLabel(r.date))}</span></div><div class="log-card-body"><h3 class="log-card-title">${esc(r.site)}</h3><div class="log-card-place">${icon('pin')}${esc(r.region||'未填地區')}</div><p class="log-card-note">${esc(r.note||'還沒有寫下心得，點擊編輯為這次潛水留下一點回憶。')}</p><div class="log-measures"><div class="log-measure">${icon('depth')}${r.depth===null?'—':esc(r.depth)+' m'}</div><div class="log-measure">${icon('clock')}${r.duration===null?'—':esc(r.duration)+' 分'}</div><div class="log-measure">${icon('heart')}${esc(r.mood)}</div></div></div><div class="log-card-foot"><span class="log-mood">${esc(r.animals.slice(0,3).join(' · ')||'一頁海洋回憶')}</span><div class="log-buttons"><button type="button" class="view-btn" data-detail="${esc(r.id)}">查看</button><button type="button" class="diary-single-pdf" data-entry-export="pdf" data-record-id="${esc(r.id)}" title="只下載這篇 PDF" aria-label="下載 ${esc(r.site)} 這篇日誌的 PDF">PDF</button><button type="button" class="small-icon-btn" data-edit="${esc(r.id)}" title="編輯" aria-label="編輯 ${esc(r.site)}">${icon('pencil')}</button><button type="button" class="small-icon-btn delete" data-delete="${esc(r.id)}" title="刪除" aria-label="刪除 ${esc(r.site)}">${icon('trash')}</button></div></div></article>`).join('') : `<div class="empty-state"><div class="empty-icon">${icon('search')}</div><h3>${query?'找不到符合的日誌':'還沒有潛水紀錄'}</h3><p>${query?'試試其他地點、海洋生物或心得關鍵字。':'按下新增日誌，寫下你在水下的第一個故事。'}</p>${query?'<button type="button" class="btn btn-outline" id="clearSearch">清除搜尋</button>':''}</div>`;
     $('#clearSearch')?.addEventListener('click',()=>{$('#searchInput').value='';renderDiary();});
   }
   function renderAll() {renderStats();renderHome();renderDiary();}
@@ -132,7 +132,15 @@
     if(headerNew)headerNew.hidden=target!=='home';
     if(target==='home')renderHomeSavedTrips();
     if(target==='planner' && window.DivePlanner) window.DivePlanner.render();
-    $$('.view').forEach(el => el.hidden = el.id!==`view-${target}`);
+    // Strict route isolation: inactive chapters cannot be reached by scrolling,
+    // swiping, tabbing or screen-reader navigation. Only nav buttons change views.
+    $('.view').forEach(el => {
+      const active=el.id===`view-${target}`;
+      el.hidden=!active;
+      el.inert=!active;
+      el.setAttribute('aria-hidden',String(!active));
+      el.classList.toggle('is-current-view',active);
+    });
     $$('[data-view]').forEach(el=>{el.classList.toggle('is-active',el.dataset.view===target);if(el.classList.contains('nav-link')||el.closest('.mobile-bottom-nav')){if(el.dataset.view===target)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');}});
     if(location.hash!==`#${target}`) history.replaceState(null,'',`#${target}`);
     window.scrollTo({top:0,behavior:'auto'});
@@ -376,8 +384,37 @@
   function showDetail(id){
     const r=records.find(v=>v.id===id);if(!r)return;currentDetailId=id;
     const detail=(label,val)=>`<div class="detail-data"><span>${label}</span><strong>${esc(val)}</strong></div>`;
-    $('#detailContent').innerHTML=`<div class="detail-cover">${useCover(r)}<button type="button" class="icon-btn detail-close" id="closeDetail" aria-label="關閉詳細內容">${icon('close')}</button></div><div class="detail-main"><span class="kicker">MY DIVE JOURNAL</span><h2 id="detailTitle" class="detail-title">${esc(r.site)}</h2><div class="detail-region">${icon('pin')}${esc(r.region||'未填地區')} · ${esc(dateLabel(r.date))} · ${esc(r.type)}</div><div class="detail-grid">${detail('最大深度',r.depth===null?'未記錄':r.depth+' m')}${detail('潛水時間',r.duration===null?'未記錄':r.duration+' 分')}${detail('水溫',r.temp===null?'未記錄':r.temp+' °C')}${detail('能見度',r.visibility===null?'未記錄':r.visibility+' m')}${detail('起始壓力',r.airStart===null?'未記錄':r.airStart+' bar')}${detail('結束壓力',r.airEnd===null?'未記錄':r.airEnd+' bar')}</div><span class="kicker">UNDERWATER MEMORIES · 潛水心得</span><div class="detail-note">${esc(r.note||'這篇日記還沒有心得。')}</div><div class="detail-tags"><span>心情 · ${esc(r.mood)}</span>${r.animals.map(a=>`<span>${esc(a)}</span>`).join('')}</div><div class="detail-footer"><button type="button" class="btn btn-outline" data-delete="${esc(r.id)}">${icon('trash')} 刪除</button><button type="button" class="btn btn-primary" data-edit="${esc(r.id)}">${icon('pencil')} 編輯日記</button></div></div>`;
+    $('#detailContent').innerHTML=`<div class="detail-cover">${useCover(r)}<button type="button" class="icon-btn detail-close" id="closeDetail" aria-label="關閉詳細內容">${icon('close')}</button></div><div class="detail-main"><span class="kicker">MY DIVE JOURNAL</span><h2 id="detailTitle" class="detail-title">${esc(r.site)}</h2><div class="detail-region">${icon('pin')}${esc(r.region||'未填地區')} · ${esc(dateLabel(r.date))} · ${esc(r.type)}</div><div class="detail-grid">${detail('最大深度',r.depth===null?'未記錄':r.depth+' m')}${detail('潛水時間',r.duration===null?'未記錄':r.duration+' 分')}${detail('水溫',r.temp===null?'未記錄':r.temp+' °C')}${detail('能見度',r.visibility===null?'未記錄':r.visibility+' m')}${detail('起始壓力',r.airStart===null?'未記錄':r.airStart+' bar')}${detail('結束壓力',r.airEnd===null?'未記錄':r.airEnd+' bar')}</div><span class="kicker">UNDERWATER MEMORIES · 潛水心得</span><div class="detail-note">${esc(r.note||'這篇日記還沒有心得。')}</div><div class="detail-tags"><span>心情 · ${esc(r.mood)}</span>${r.animals.map(a=>`<span>${esc(a)}</span>`).join('')}</div><div class="detail-export-tools" aria-label="下載這篇潛水日誌"><button type="button" class="btn btn-outline" data-entry-export="pdf" data-record-id="${esc(r.id)}">${icon('download')} 下載這篇 PDF</button><button type="button" class="btn btn-outline" data-entry-export="word" data-record-id="${esc(r.id)}">${icon('download')} 下載這篇 Word</button></div><div class="detail-footer"><button type="button" class="btn btn-outline" data-delete="${esc(r.id)}">${icon('trash')} 刪除</button><button type="button" class="btn btn-primary" data-edit="${esc(r.id)}">${icon('pencil')} 編輯日記</button></div></div>`;
     showModal($('#detailModal'));
+  }
+  async function exportOneDiary(id,format,button){
+    const record=records.find(r=>r.id===id);
+    if(!record){toast('找不到這篇日誌，請重新開啟。');return;}
+    if(!window.DiveJournalExport){toast('文件匯出工具尚未載入，請重新整理頁面。');return;}
+    if(button.disabled)return;
+    const originalLabel=button.innerHTML;
+    button.disabled=true;
+    button.setAttribute('aria-busy','true');
+    try{
+      // The existing document generator accepts record arrays. Supplying only
+      // this saved record exports just one diary, including its photo and note.
+      const type=format==='word'?'word':'pdf';
+      const bytes=type==='word'
+        ? await window.DiveJournalExport.createWord([record])
+        : await window.DiveJournalExport.createPDF([record]);
+      const safeSite=String(record.site||'未命名潛點').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'-').slice(0,48).trim()||'未命名潛點';
+      const safeDate=/^\d{4}-\d{2}-\d{2}$/.test(record.date||'')?record.date:todayLocal();
+      downloadFile(bytes,`潛水日誌_${safeDate}_${safeSite}.${type==='word'?'docx':'pdf'}`,
+        type==='word'?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':'application/pdf');
+      toast(`「${record.site}」的${type==='word'?' Word':' PDF'} 已產生（只包含這一篇）。`);
+    }catch(error){
+      console.error('Single diary export failed:',error);
+      toast('單篇文件匯出失敗：'+String(error?.message||'請稍後重試').slice(0,75));
+    }finally{
+      button.disabled=false;
+      button.removeAttribute('aria-busy');
+      button.innerHTML=originalLabel;
+    }
   }
   function closeDetail(){hideModal($('#detailModal'));currentDetailId=null;}
   function askDelete(id){const r=records.find(v=>v.id===id);if(!r)return;deleteTarget=id;$('#confirmText').textContent=`「${r.site}」刪除後無法復原，建議先匯出備份。`;showModal($('#confirmModal'));}
@@ -414,6 +451,12 @@
       const nav=e.target.closest('[data-view]');if(nav){e.preventDefault();navigate(nav.dataset.view);return;}
       const link=e.target.closest('[data-link]');if(link){e.preventDefault();navigate(link.dataset.link);return;}
       if(e.target.closest('[data-action="new"]')){openEditor();return;}
+      const single=e.target.closest('[data-entry-export][data-record-id]');
+      if(single){
+        e.preventDefault();
+        exportOneDiary(single.dataset.recordId,single.dataset.entryExport,single);
+        return;
+      }
       const item=e.target.closest('[data-detail]');if(item){showDetail(item.dataset.detail);return;}
       const edit=e.target.closest('[data-edit]');if(edit){if(!$('#detailModal').hidden)closeDetail();openEditor(edit.dataset.edit);return;}
       const del=e.target.closest('[data-delete]');if(del){askDelete(del.dataset.delete);return;}

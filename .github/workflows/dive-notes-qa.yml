@@ -92,6 +92,14 @@ jobs:
         id: tlow
         if: success() || failure()
         run: node tests/qa-browser.cjs trip Low
+      - name: Budget optimizer preview apply and undo
+        id: toptimizer
+        if: success() || failure()
+        run: node tests/qa-browser.cjs trip Optimizer
+      - name: Travel backup export delete import and all documents
+        id: tbackup
+        if: success() || failure()
+        run: node tests/qa-browser.cjs trip Backup
       - name: Cross-destination price and safety invariants
         id: edge
         if: success() || failure()
@@ -109,6 +117,8 @@ jobs:
           echo "tplan: ${{ steps.tplan.outcome }}"
           echo "tsaved: ${{ steps.tsaved.outcome }}"
           echo "tlow: ${{ steps.tlow.outcome }}"
+          echo "toptimizer: ${{ steps.toptimizer.outcome }}"
+          echo "tbackup: ${{ steps.tbackup.outcome }}"
           echo "edge: ${{ steps.edge.outcome }}"
           test "${{ steps.nav.outcome }}" = success &&
           test "${{ steps.explore.outcome }}" = success &&
@@ -120,4 +130,6 @@ jobs:
           test "${{ steps.tplan.outcome }}" = success &&
           test "${{ steps.tsaved.outcome }}" = success &&
           test "${{ steps.tlow.outcome }}" = success &&
+          test "${{ steps.toptimizer.outcome }}" = success &&
+          test "${{ steps.tbackup.outcome }}" = success &&
           test "${{ steps.edge.outcome }}" = success

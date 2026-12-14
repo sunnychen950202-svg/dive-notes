@@ -306,3 +306,36 @@ body::after{opacity:.15!important}
   .planner-trip-output .trip-safety-review{padding:13px}
   .trip-safety-list{grid-template-columns:1fr}
 }
+
+
+/* V3.8 · Diary/Travel chapters stay isolated; only navigation swaps sections.
+   No page is rendered beneath another chapter while scrolling. */
+main > .view[hidden],
+main > .view[aria-hidden="true"],
+main > .view:not(.is-current-view){display:none!important;visibility:hidden!important}
+main > .view.is-current-view:not([hidden]){display:block;visibility:visible}
+.view-diary .log-buttons{flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.view-diary .diary-single-pdf{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:32px;min-width:41px;padding:7px 9px;border:1px solid #b8d8da;
+  border-radius:9px;background:#edf6f6;color:#357784;
+  font:700 11px/1.35 var(--hand);white-space:nowrap;cursor:pointer;
+}
+.view-diary .diary-single-pdf:hover,.view-diary .diary-single-pdf:focus-visible{
+  background:#dceeed;border-color:#7daeb3;
+}
+.view-diary .diary-single-pdf:disabled{opacity:.55;cursor:wait}
+#detailModal .detail-export-tools{
+  margin-top:24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;
+}
+#detailModal .detail-export-tools .btn{
+  width:100%;min-height:43px;justify-content:center;
+  background:#edf7f6!important;border:1px solid #b8d9d8!important;color:#337680!important;
+  padding:10px 12px;font:700 12px/1.4 var(--hand);white-space:normal;
+}
+#detailModal .detail-export-tools .btn:hover{background:#dfeeed!important}
+#detailModal .detail-footer{flex-wrap:wrap}
+@media(max-width:450px){
+  #detailModal .detail-export-tools{grid-template-columns:1fr}
+  .view-diary .log-buttons{gap:5px}
+}

@@ -7,7 +7,7 @@
   <meta name="description" content="潛水員的日記：收藏每一次下潛的感動，記錄深度、時間、海洋生物與心得。">
   <title>潛水員的日記｜Dive Notes</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=3.1">
+  <link rel="stylesheet" href="styles.css?v=3.2">
 </head>
 <body>
   <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
@@ -38,7 +38,7 @@
   <div class="site-shell">
     <header class="topbar">
       <a class="brand" href="#home" data-link="home" aria-label="潛水員的日記，回到首頁">
-        <span class="brand-sketch"><img src="assets/fish-sketch.svg" alt=""></span>
+        <span class="brand-sketch"><img src="assets/shell-pencil.svg" alt=""></span>
         <span><strong>潛水員的日記</strong><small>—— Dive Notes ——</small></span>
       </a>
       <nav class="main-nav" aria-label="主要導覽">
@@ -91,7 +91,7 @@
         </div>
         <div class="diary-workspace-grid">
           <div class="journal-note diary-journal-entry">
-              <img class="journal-fish" src="assets/fish-sketch.svg" alt="" aria-hidden="true">
+              <img class="journal-fish" src="assets/coral-pencil.svg" alt="" aria-hidden="true">
               <span class="kicker">MY DIVE JOURNAL</span>
               <h3>寫下一篇水下故事</h3>
               <div class="journal-paper-lines" aria-hidden="true"><span>寫下這次潛水的經歷、看到的生物、</span><span>水下的感受，或任何想記錄的故事……</span></div>
@@ -99,8 +99,21 @@
               <div class="sea-lines" aria-hidden="true">〜〜〜</div>
             </div>
           <section class="diary-organize-card" aria-labelledby="diaryOrganizeTitle">
-            <div class="diary-organize-heading"><span class="kicker">ORGANIZE YOUR DIVE NOTES</span><h2 id="diaryOrganizeTitle">尋找與整理紀錄</h2><p>搜尋過去的潛點、生物與故事，也可以在這裡備份收藏。</p></div>
-            <div class="toolbar"><label class="search-wrap"><svg><use href="#i-search"/></svg><input type="search" id="searchInput" placeholder="搜尋潛點、地區、海洋生物或心得..." aria-label="搜尋潛水日誌"></label><label class="select-wrap"><svg><use href="#i-filter"/></svg><select id="sortSelect" aria-label="排序"><option value="newest">日期：最新優先</option><option value="oldest">日期：最舊優先</option><option value="deep">最深紀錄優先</option></select></label><div class="tools-group"><button type="button" class="tool-btn" id="exportBtn" title="匯出 JSON 備份"><svg><use href="#i-download"/></svg><span>匯出備份</span></button><button type="button" class="tool-btn" id="csvBtn" title="匯出 CSV"><svg><use href="#i-download"/></svg><span>CSV</span></button><button type="button" class="tool-btn" id="importBtn" title="匯入 JSON 備份"><svg><use href="#i-upload"/></svg><span>匯入備份</span></button><input type="file" accept="application/json,.json" id="importFile" hidden></div></div>
+            <div class="diary-organize-heading"><span class="kicker">ORGANIZE YOUR DIVE NOTES</span><h2 id="diaryOrganizeTitle">整理我的潛水日誌</h2><p>搜尋過去的潛水回憶，也可以將日誌整理成文件保存。</p></div>
+            <div class="toolbar"><label class="search-wrap"><svg><use href="#i-search"/></svg><input type="search" id="searchInput" placeholder="搜尋潛點、地區、海洋生物或心得..." aria-label="搜尋潛水日誌"></label><label class="select-wrap"><svg><use href="#i-filter"/></svg><select id="sortSelect" aria-label="排序"><option value="newest">日期：最新優先</option><option value="oldest">日期：最舊優先</option><option value="deep">最深紀錄優先</option></select></label></div>
+            <div class="diary-document-tools" aria-label="下載與匯入日誌">
+              <div class="diary-document-actions">
+                <button type="button" class="diary-doc-btn" id="diaryPdfBtn"><svg><use href="#i-download"/></svg>下載全部 PDF</button>
+                <button type="button" class="diary-doc-btn" id="diaryWordBtn"><svg><use href="#i-download"/></svg>下載全部 Word</button>
+                <button type="button" class="diary-doc-btn diary-doc-import" id="diaryImportMainBtn"><svg><use href="#i-upload"/></svg>匯入舊日誌</button>
+              </div>
+            </div>
+            <details class="diary-advanced-backup">
+              <summary>進階：資料備份與還原</summary>
+              <p>PDF／Word 適合閱讀與分享；JSON 備份可匯回網站繼續編輯。CSV 適合用試算表整理，不包含照片。</p>
+              <div class="tools-group"><button type="button" class="tool-btn" id="exportBtn" title="下載完整 JSON 資料備份"><svg><use href="#i-download"/></svg><span>下載 JSON 備份</span></button><button type="button" class="tool-btn" id="csvBtn" title="下載 CSV 紀錄表"><svg><use href="#i-download"/></svg><span>下載 CSV 紀錄表</span></button><button type="button" class="tool-btn" id="importBtn" title="匯入 JSON 舊日誌"><svg><use href="#i-upload"/></svg><span>匯入 JSON 備份</span></button><input type="file" accept="application/json,.json" id="importFile" hidden></div>
+            </details>
+            <p class="diary-doc-note" id="diaryDocumentStatus" role="status" aria-live="polite"></p>
             <div class="log-count"><div class="count-left"><span id="countText">所有紀錄</span></div><span class="data-tip"><svg><use href="#i-shield"/></svg> 本機儲存，建議定期匯出備份</span></div>
           </section>
         </div>
@@ -268,6 +281,7 @@
   <script src="trip-saved.js?v=3.0" defer></script>
   <script src="trip-export.js?v=2.9" defer></script>
   <script src="planner.js?v=3.1" defer></script>
-  <script src="app.js?v=2.6" defer></script>
+  <script src="journal-export.js?v=3.2" defer></script>
+  <script src="app.js?v=3.2" defer></script>
 </body>
 </html>

@@ -150,7 +150,7 @@ test('explore','Favorites and qualification controls',async p=>{
 });
 
 test('journal','AI preview, cancel, save, restore and failure protection',async p=>{
- const original='海龜游過，我很開心。',polished='海龜悠然游過，我感到十分開心。';
+ const original='今天潛水時看見海龜從我身旁游過，我很開心。',polished='今天潛水時，海龜從我身旁悠然游過，讓我感到十分開心。';
  let calls=0;
  await p.addInitScript(()=>{window.addEventListener('DOMContentLoaded',()=>{window.DIVE_DIARY_AI_ENDPOINT='https://ai.example.test/polish';});});
  await p.evaluate(()=>{window.DIVE_DIARY_AI_ENDPOINT='https://ai.example.test/polish';});
@@ -312,8 +312,9 @@ test('journal','Mood multi-select, old data, draft, export and viewport bounds',
  await click(p,'#moodOptions label:has(input[value="開心"])');
  await click(p,'#moodOptions label:has(input[value="驚喜"])');
  assert(await p.locator('#moodOptions input:checked').count()===3,'moods are not independent');
+ await p.waitForTimeout(250);
  const colors=await p.locator('#moodOptions input:checked + span').evaluateAll(els=>els.map(el=>getComputedStyle(el).backgroundColor));
- assert(colors.every(c=>c==='rgb(52, 127, 139)'),'selected mood not visibly filled');
+ assert(colors.length===3&&colors.every(c=>c==='rgb(52, 127, 139)'),'selected mood not visibly filled: '+JSON.stringify(colors));
  for(const width of [390,820,1024,1280]){
   await p.setViewportSize({width,height:900});await p.waitForTimeout(300);
   const b=await p.evaluate(()=>{const panel=document.querySelector('#editorModal .editor-panel');const r=panel.getBoundingClientRect();return {left:r.left,right:r.right,scroll:panel.scrollWidth,client:panel.clientWidth,doc:document.documentElement.scrollWidth,w:innerWidth};});

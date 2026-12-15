@@ -180,7 +180,7 @@
    // A dive trip should not quietly drop every dive just to match a budget.
    // Keep one quoted dive outing if safe days exist, and show any cost shortfall.
    let plannedDives=0,provisionalDives=0;
-   const effectiveFlight=plan.returnFlight!=='no'||Boolean(transport?.selected?.requiresFlight);
+   const effectiveFlight=window.DiveTransportRoutes.needsFlight(plan,d);
    const maxDiveDays=Math.max(0,days-(effectiveFlight?3:2));
    // If the return mode is not confirmed, keep the conservative preflight rest day.
    const pace=Math.max(1,Math.min(3,Number(plan.pace)||2));

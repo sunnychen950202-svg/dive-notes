@@ -8,7 +8,7 @@
   <title>潛水員的日記｜Dive Notes</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css?v=4.0.11">
-  <link rel="stylesheet" href="clean-ocean.css?v=4.0.8">
+  <link rel="stylesheet" href="clean-ocean.css?v=4.0.12">
 </head>
 <body>
   <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
@@ -67,6 +67,7 @@
           <div class="hero-bottom-wave" aria-hidden="true"></div>
         </div>
 
+        <div class="project-positioning">為剛取得證照的潛水員與海洋愛好者打造：規劃下一趟旅程，也記住每一潛。</div>
         <div class="section-intro stats-intro"><div><span class="kicker">MY OCEAN FOOTPRINTS</span><h2>我的海底足跡 <span class="decor-waves">〜</span></h2><p>每一個數字，都是與海洋相遇的證明。</p></div><button type="button" class="text-link" data-view="diary">查看所有紀錄 <svg><use href="#i-arrow"/></svg></button></div>
         <div class="stats-grid" id="statsGrid" aria-live="polite"></div>
 
@@ -74,6 +75,8 @@
           <section class="recent-section" aria-labelledby="recentTitle">
             <div class="section-intro section-intro-narrow"><div><span class="kicker">CHAPTERS OF THE BLUE</span><h2 id="recentTitle">最近的潛水日記</h2><p>把那些水下的片刻，再看一遍。</p></div><button type="button" class="text-link" data-view="diary">全部日誌 <svg><use href="#i-arrow"/></svg></button></div>
             <div id="homeLogs" class="recent-list"></div>
+            <button type="button" class="btn btn-outline sample-toggle" aria-expanded="false" aria-controls="sampleDiaries" id="sampleToggle">載入範例日誌（預覽）</button>
+            <section id="sampleDiaries" hidden class="sample-diaries" aria-label="範例日誌"><p>以下為虛構展示範例，不計入個人統計、不會寫入或匯出你的日誌。</p><article class="sample-diary"><img src="assets/animal-watercolors/turtle.webp" alt="海龜水彩插畫"><div><small>範例 · 小琉球 · 岸潛</small><h3>與海龜相遇</h3><p>今天在小琉球看見海龜從身旁游過，心情十分開心。這次的下潛讓我很想再次回來。</p></div></article><article class="sample-diary"><img src="assets/animal-watercolors/coral.webp" alt="珊瑚水彩插畫"><div><small>範例 · 綠島 · 岸潛</small><h3>珊瑚礁的藍色時光</h3><p>沿著礁坡慢慢前進，觀察珊瑚與魚群，享受這段平靜的水下時光。</p></div></article></section>
           </section>
           <aside class="home-side">
             <section class="home-saved-trips" aria-labelledby="homeSavedTripTitle">
@@ -177,7 +180,7 @@
         <div id="plannerTripFlow" class="planner-flow" hidden>
           <section id="tripSavedShelf" class="trip-saved-shelf" aria-labelledby="savedTripHeading"></section>
           <div class="planner-choice-heading"><span class="kicker">CHAPTER 02 · YOUR NEXT DIVE TRIP</span><h2>規劃你的潛水旅行</h2><p>只要提供目的地、旅行日期和每人總預算，就由網站替你安排交通、住宿、潛水活動、餐飲及預備金的分配。</p></div>
-          <form id="tripPlanForm" class="planner-trip-paper">
+          <form id="tripPlanForm" class="planner-trip-paper" novalidate>
             <div class="planner-form-head"><span class="planner-step-num">01</span><div><h3>從哪裡開始？</h3><p>國內小旅行，或去國外追尋下一片海。</p></div></div>
             <fieldset class="planner-scope-choices"><legend>旅行區域</legend><label><input type="radio" name="tripScope" value="taiwan" checked><span>台灣</span></label><label><input type="radio" name="tripScope" value="abroad"><span>國外</span></label></fieldset>
             <div class="planner-form-head"><span class="planner-step-num">02</span><div><h3>有沒有想去的地方？</h3><p>可以指定想去的潛區，或交給系統依季節及偏好推薦。</p></div></div>
@@ -224,9 +227,9 @@
       <option value="3">密集：最多 3 支／日（需評估氮負荷）</option>
     </select><small>只作為規劃上限，仍需依訓練、海況與潛水電腦調整。</small></label>
     <label class="atlas-field">回程會搭飛機嗎？<select id="tripReturnFlight" name="returnFlight">
-      <option value="unknown" selected>還不確定（先保守預留 24 小時）</option>
+      <option value="unknown" selected>依所選交通自動判斷（未知路線保守預留）</option>
       <option value="yes">會搭飛機</option><option value="no">不搭飛機（陸路／搭船）</option>
-    </select><small>搭機會保留前一日不潛水；仍須確認起飛時間與最後出水時間。</small></label>
+    </select><small>若所選路線含飛機或交通未確認，保守預留飛行前休息日；確認不搭機的路線則不強制安排。</small></label>
   </div>
 </details>
 <p class="trip-next-step-hint">下一步先推薦四個適合的潛區；選定後再展開每日行程、交通與完整費用。不需要自己填每項支出。</p>
@@ -247,7 +250,7 @@
       </section>
     </main>
 
-    <footer class="footer"><div class="footer-brand"><span class="brand-mark brand-mark-small"><svg viewBox="0 0 24 24"><use href="#i-waves"/></svg></span><span><strong>潛水員的日記</strong><small>Made for ocean lovers</small></span></div><div class="footer-middle">讓每一次下潛，都有一頁值得珍藏。</div><div class="footer-meta">DIVE NOTES © <span id="year"></span> · Prototype v2.5</div></footer>
+    <footer class="footer"><div class="footer-brand"><span class="brand-mark brand-mark-small"><svg viewBox="0 0 24 24"><use href="#i-waves"/></svg></span><span><strong>潛水員的日記</strong><small>Made for ocean lovers</small></span></div><div class="footer-middle">讓每一次下潛，都有一頁值得珍藏。</div><div class="footer-meta">DIVE NOTES © <span id="year"></span> · V4.0.12</div></footer>
   </div>
 
   <div class="modal-backdrop" id="editorModal" hidden>
@@ -268,7 +271,7 @@
         <div class="field"><span>為這一頁加張照片 <small>（選填，單張）</small></span><label class="upload-zone" for="logPhoto"><svg><use href="#i-image"/></svg><span id="uploadLabel">點一下選擇水下照片</span><small>JPG / PNG / WebP · 儲存前自動縮圖</small></label><input type="file" id="logPhoto" accept="image/jpeg,image/png,image/webp" hidden><div id="photoPreviewWrap" class="photo-preview" hidden><img id="photoPreview" alt="待儲存的潛水照片"><button type="button" class="icon-btn remove-photo" id="removePhoto" aria-label="移除照片"><svg><use href="#i-close"/></svg></button></div></div>
         <input type="hidden" name="noteOriginal" id="noteOriginal"><input type="hidden" name="noteOptimized" id="noteOptimized"><input type="hidden" name="noteVersion" id="noteVersion" value="original">
         <div id="aiVersionTools" class="ai-version-tools" hidden><span id="aiVersionLabel"></span><button type="button" class="btn btn-outline" id="aiRestoreOriginal">還原原文</button><button type="button" class="btn btn-outline" id="aiRestoreOptimized">切換 AI 優化版</button></div>
-        <div class="ai-panel" id="aiPanel" hidden><h3>AI 潤飾潛水心得</h3><p>重新組織句子、減少重複，讓心得更自然生動；中文保留繁體中文，英文保留英文，不會自行翻譯或添加未提及的事實。原文不會被覆蓋。</p>
+        <div class="ai-panel" id="aiPanel" hidden><h3>AI 潤飾潛水心得</h3><p>心得至少約 15 個中文字或 8 個英文單字才送出 AI。重新組織句子、減少重複，讓心得更自然生動；中文保留繁體中文，英文保留英文，不會自行翻譯或添加未提及的事實。原文不會被覆蓋。</p>
           <p>不需登入或申請金鑰；服務有每日使用上限，暫停時仍可儲存原文。</p>
           <p class="ai-privacy">按下生成即同意將本篇心得文字傳送給 Gemini AI；若服務不可用，將改由 Cloudflare 託管的 Gemma AI 潤飾。照片與其他欄位不會傳送。請勿送出不想分享的資訊。</p>
           <div class="ai-actions"><button type="button" class="btn btn-primary" id="aiGenerate">傳送心得並生成／重新生成</button><button type="button" class="btn btn-outline" id="aiDismiss">取消優化，保留目前內容</button></div>
@@ -287,18 +290,18 @@
   <nav class="mobile-bottom-nav" aria-label="手機導覽"><button type="button" data-view="home" class="is-active"><svg><use href="#i-waves"/></svg>首頁</button><button type="button" data-view="diary"><svg><use href="#i-book"/></svg>潛水日誌</button><button type="button" data-view="planner"><svg><use href="#i-compass"/></svg>規劃潛旅</button></nav>
   <script src="destinations.js?v=2.5" defer></script>
   <script src="seasonal-pricing.js?v=3.6" defer></script>
-  <script src="transport-routes.js?v=3.6" defer></script>
-  <script src="price-research.js?v=3.6" defer></script>
-  <script src="trip-safety.js?v=3.7" defer></script>
-  <script src="trip-advisor.js?v=3.7" defer></script>
+  <script src="transport-routes.js?v=4.0.12" defer></script>
+  <script src="price-research.js?v=4.0.12" defer></script>
+  <script src="trip-safety.js?v=4.0.12" defer></script>
+  <script src="trip-advisor.js?v=4.0.12" defer></script>
   <script src="budget-optimizer.js?v=3.1" defer></script>
   <script src="trip-saved.js?v=3.0" defer></script>
   <script src="trip-export.js?v=2.9" defer></script>
-  <script src="planner.js?v=4.0.11" defer></script>
+  <script src="planner.js?v=4.0.12" defer></script>
   <script src="journal-export.js?v=4.0.6" defer></script>
   <script src="diary-draft.js?v=3.9" defer></script>
   <script src="ai-config.js?v=4.0.1" defer></script>
-  <script src="diary-ai.js?v=4.0.10" defer></script>
-  <script src="app.js?v=4.0.10" defer></script>
+  <script src="diary-ai.js?v=4.0.12" defer></script>
+  <script src="app.js?v=4.0.12" defer></script>
 </body>
 </html>

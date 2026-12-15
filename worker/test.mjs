@@ -28,21 +28,21 @@ test('relay sends note only, enforces quota before Gemini, never returns key',as
  t.mock.method(globalThis,'fetch',async(url,options)=>{
   calls++;assert.match(url,/generativelanguage.googleapis.com/);
   assert.equal(options.headers['x-goog-api-key'],'fake');
-  assert.equal(JSON.parse(options.body).contents[0].parts[0].text,'海龜游過。');
-  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:'海龜悠然游過。'}]}}]});
+  assert.equal(JSON.parse(options.body).contents[0].parts[0].text,'今天在小琉球潛水看見海龜從旁邊游過。');
+  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:'在小琉球潛水時，我看見海龜從身旁悠然游過。'}]}}]});
  });
  let allowed=true;
  const env={GEMINI_API_KEY:'fake',QUOTA:{idFromName:()=>1,get:()=>({fetch:async()=>new Response(null,{status:allowed?200:429})})}};
- const response=await worker.fetch(req({note:'海龜游過。'}),env);
- assert.equal(response.status,200);assert.deepEqual(await response.json(),{text:'海龜悠然游過。'});
- allowed=false;assert.equal((await worker.fetch(req({note:'海龜游過。'}),env)).status,429);
+ const response=await worker.fetch(req({note:'今天在小琉球潛水看見海龜從旁邊游過。'}),env);
+ assert.equal(response.status,200);assert.deepEqual(await response.json(),{text:'在小琉球潛水時，我看見海龜從身旁悠然游過。'});
+ allowed=false;assert.equal((await worker.fetch(req({note:'今天在小琉球潛水看見海龜從旁邊游過。'}),env)).status,429);
  assert.equal(calls,1);
 });
 
 test('upstream error returns safe diagnostic code, not key or upstream body',async t=>{
  t.mock.method(globalThis,'fetch',async()=>Response.json({error:{message:'secret detail'}},{status:401}));
  const env={GEMINI_API_KEY:'fake',QUOTA:{idFromName:()=>1,get:()=>({fetch:async()=>new Response(null,{status:200})})}};
- const response=await worker.fetch(req({note:'測試'}),env);
+ const response=await worker.fetch(req({note:'今天在小琉球潛水看見海龜從旁邊游過。'}),env);
  assert.equal(response.status,502);
  assert.deepEqual(await response.json(),{error:'AI unavailable',code:'GEMINI_AUTH',upstreamStatus:401});
 });
@@ -69,17 +69,17 @@ test('upstream 400 key and project errors are classified without sensitive detai
  let body={error:{status:'INVALID_ARGUMENT',message:'API key not valid. private content',details:[{reason:'API_KEY_INVALID'}]}};
  t.mock.method(globalThis,'fetch',async()=>Response.json(body,{status:400}));
  const env={GEMINI_API_KEY:'fake',QUOTA:{idFromName:()=>1,get:()=>({fetch:async()=>new Response(null,{status:200})})}};
- let response=await worker.fetch(req({note:'測試'}),env);
+ let response=await worker.fetch(req({note:'今天在小琉球潛水看見海龜從旁邊游過。'}),env);
  assert.deepEqual(await response.json(),{error:'AI unavailable',code:'GEMINI_AUTH',upstreamStatus:400,upstreamType:'INVALID_ARGUMENT'});
  body={error:{status:'FAILED_PRECONDITION',message:'not supported in region'}};
- response=await worker.fetch(req({note:'測試'}),env);
+ response=await worker.fetch(req({note:'今天在小琉球潛水看見海龜從旁邊游過。'}),env);
  assert.equal((await response.json()).code,'GEMINI_REGION');
 });
 
 test('Gemini precondition or outage invokes one real-model binding and preserves one quota charge',async t=>{
  let status=400,primaryCalls=0,backupCalls=0,quotaCalls=0;
  t.mock.method(globalThis,'fetch',async()=>{primaryCalls++;return Response.json({error:{status:status===400?'FAILED_PRECONDITION':'UNAVAILABLE',message:'unavailable'}},{status});});
- const note='今天海龜游過，我很開心。';
+ const note='今天潛水時看見海龜從我旁邊游過，我很開心。';
  const env={GEMINI_API_KEY:'fake',QUOTA:{idFromName:()=>1,get:()=>({fetch:async()=>{quotaCalls++;return new Response(null,{status:200})}})},AI:{run:async(model,opts)=>{backupCalls++;assert.equal(model,'@cf/google/gemma-4-26b-a4b-it');assert.equal(opts.messages[1].content,note);assert.equal(opts.store,false);assert.equal(opts.chat_template_kwargs.enable_thinking,false);assert.match(opts.messages[0].content,/Traditional Chinese/);return {choices:[{finish_reason:'stop',message:{content:'今天看見海龜悠然游過，讓我感到十分開心。'}}]};}}};
  for(const s of [400,503]){status=s;const r=await worker.fetch(req({note}),env);assert.equal(r.status,200);assert.equal((await r.json()).provider,'cloudflare-gemma');}
  assert.equal(primaryCalls,2);assert.equal(backupCalls,2);assert.equal(quotaCalls,2);
@@ -88,22 +88,32 @@ test('backup is not called for safety-blocked Gemini output or site quota, and d
  let mode='safety',backupCalls=0,allow=true;
  t.mock.method(globalThis,'fetch',async()=>mode==='safety'?Response.json({candidates:[{finishReason:'SAFETY'}]}):Response.json({error:{status:'UNAVAILABLE'}},{status:503}));
  const env={GEMINI_API_KEY:'fake',QUOTA:{idFromName:()=>1,get:()=>({fetch:async()=>new Response(null,{status:allow?200:429})})},AI:{run:async()=>{backupCalls++;throw Error('unavailable');}}};
- assert.equal((await worker.fetch(req({note:'測試'}),env)).status,502);assert.equal(backupCalls,0);
- allow=false;assert.equal((await worker.fetch(req({note:'測試'}),env)).status,429);assert.equal(backupCalls,0);
- allow=true;mode='unavailable';const r=await worker.fetch(req({note:'測試'}),env);assert.equal(r.status,503);assert.equal((await r.json()).code,'AI_BOTH_UNAVAILABLE');assert.equal(backupCalls,1);
+ assert.equal((await worker.fetch(req({note:'今天在小琉球潛水看見海龜從旁邊游過。'}),env)).status,502);assert.equal(backupCalls,0);
+ allow=false;assert.equal((await worker.fetch(req({note:'今天在小琉球潛水看見海龜從旁邊游過。'}),env)).status,429);assert.equal(backupCalls,0);
+ allow=true;mode='unavailable';const r=await worker.fetch(req({note:'今天在小琉球潛水看見海龜從旁邊游過。'}),env);assert.equal(r.status,503);assert.equal((await r.json()).code,'AI_BOTH_UNAVAILABLE');assert.equal(backupCalls,1);
 });
 
 test('backup reports quota safely without revealing provider message or private text',async t=>{
  t.mock.method(globalThis,'fetch',async()=>Response.json({error:{status:'FAILED_PRECONDITION',message:'User location is not supported for the API use.'}},{status:400}));
  const env={GEMINI_API_KEY:'fake',QUOTA:{idFromName:()=>1,get:()=>({fetch:async()=>new Response(null,{status:200})})},AI:{run:async()=>{throw Error('AI Error 3036: private detail');}}};
- const r=await worker.fetch(req({note:'測試'}),env);
+ const r=await worker.fetch(req({note:'今天在小琉球潛水看見海龜從旁邊游過。'}),env);
  assert.deepEqual(await r.json(),{error:'AI temporarily unavailable',code:'AI_BOTH_UNAVAILABLE',primaryCode:'GEMINI_REGION',backupCode:'CF_FREE_QUOTA',upstreamStatus:400});
 });
 test('synthetic backup probe exercises real binding path without allowing arbitrary probe text',async t=>{
  let calls=0,quota=0;
  const env={GEMINI_API_KEY:'fake',QUOTA:{idFromName:()=>1,get:()=>({fetch:async()=>{quota++;return new Response(null,{status:200})}})},AI:{run:async()=>{calls++;return {choices:[{finish_reason:'stop',message:{content:'潛水時看見海龜，讓我十分開心。'}}]};}}};
  const probe=note=>new Request('https://example.test/polish?probe=backup',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'},body:JSON.stringify({note})});
- assert.equal((await worker.fetch(probe('任意內容'),env)).status,400);
- const r=await worker.fetch(probe('今天潛水看見海龜，覺得很開心。'),env);
+ assert.equal((await worker.fetch(probe('今天在小琉球潛水看到一群小丑魚從身旁游過。'),env)).status,400);
+ const r=await worker.fetch(probe('今天潛水時看見一隻海龜從旁邊游過，我覺得很開心。'),env);
  assert.equal(r.status,200);assert.equal((await r.json()).provider,'cloudflare-gemma');assert.equal(calls,1);assert.equal(quota,2);
+});
+
+test('sparse notes and unsupported added details are rejected',async t=>{
+ let calls=0,quota=0;
+ t.mock.method(globalThis,'fetch',async()=>{calls++;return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:'今天在海邊浮潛，看見美麗的海龜。教練很有耐心。'}]}}]});});
+ const env={GEMINI_API_KEY:'fake',QUOTA:{idFromName:()=>1,get:()=>({fetch:async()=>{quota++;return new Response(null,{status:200})}})}};
+ for(const note of ['浮潛','snorkeling','!!!']){const r=await worker.fetch(req({note}),env);assert.equal(r.status,400);assert.equal((await r.json()).code,'NOTE_TOO_SHORT');}
+ assert.equal(calls,0);assert.equal(quota,0);
+ const r=await worker.fetch(req({note:'今天去海邊浮潛，水面很平靜，我覺得很開心。'}),env);
+ assert.equal(r.status,422);assert.equal((await r.json()).code,'AI_UNSUPPORTED_DETAILS');
 });

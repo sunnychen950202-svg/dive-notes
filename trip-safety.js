@@ -12,7 +12,7 @@ function evaluate(plan,dest){
  const count=(quote?.plannedDives||0)+(quote?.provisionalDives||0);
  const pace=Math.min(3,Math.max(1,Number(plan.pace)||2));
  const days=Math.max(1,Number(plan.days)||1);
- const hasFlight=plan.returnFlight!=='no'||!!route?.selected?.requiresFlight;
+ const hasFlight=window.DiveTransportRoutes.needsFlight(plan,dest);
  const lastDiveDay=count?1+Math.ceil(count/pace):null;
  const items=[];
  const flag=(level,title,detail)=>items.push({level,title,detail});

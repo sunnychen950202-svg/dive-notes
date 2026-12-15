@@ -347,12 +347,12 @@
     refreshAIVersionControls();
     draftStatus(data.omittedPhoto?'已還原文字草稿；照片未能暫存，請重新加入。':'已還原上次未完成的草稿。');
   }
-  function openEditor(id=null) {
+  function openEditor(id=null,prefill=null) {
     resetAIEditor();
     setSaveStatus('');
     stopSpeech(true);
     setVoiceState(false, SpeechAPI() ? '選擇繁體中文或 English，按麥克風後直接說出你的故事。' : '此瀏覽器不支援網頁語音辨識，可使用鍵盤的麥克風按鈕。');
-     const f=$('#logForm');f.reset();$('#noteOriginal').value='';$('#noteOptimized').value='';$('#noteVersion').value='original';selectedPhoto=null;$('#logId').value='';$('#logDate').value=todayLocal();$('#logDate').max='';$('#photoPreviewWrap').hidden=true;$('#uploadLabel').textContent='點一下選擇水下照片';$('#logPhoto').value='';
+     const f=$('#logForm');f.reset();$('#noteOriginal').value='';$('#noteOptimized').value='';$('#noteVersion').value='original';selectedPhoto=null;$('#logId').value='';$('#logDate').value=todayLocal();$('#logDate').max=todayLocal();$('#photoPreviewWrap').hidden=true;$('#uploadLabel').textContent='點一下選擇水下照片';$('#logPhoto').value='';
     if(id){const r=records.find(v=>v.id===id);if(!r){toast('找不到這篇日誌');return;}
       $('#logId').value=r.id;
       ['date','site','region','type','depth','duration','temp','visibility','airStart','airEnd','note','noteOriginal','noteOptimized','noteVersion'].forEach(k=>{const input=f.elements.namedItem(k); if(input)input.value=r[k]??'';});
@@ -361,10 +361,11 @@
       selectedPhoto=r.photo||null;if(selectedPhoto)showPhoto(selectedPhoto);
       $('#editorTitle').textContent='編輯潛水日誌';$('#saveBtn').innerHTML=icon('check')+' 更新這篇日記';
     } else {$('#editorTitle').textContent='記錄一次潛水';$('#saveBtn').innerHTML=icon('check')+' 儲存這篇日記';}
+    if(prefill&&!id){$('#logDate').value=prefill.date;$('#logSite').value=prefill.site;$('#logRegion').value=prefill.region||'';}
     refreshAIVersionControls();
     showModal($('#editorModal'));$('#editorModal .editor-panel').scrollTop=0;
     clearTimeout(draftTimer);draftTimer=null;
-    draftKey=id||'new';draftBaseline=draftSignature();draftDirty=false;
+    draftKey=id||(prefill?'trip-'+prefill.tripId:'new');draftBaseline=draftSignature();draftDirty=false;
     draftStatus('輸入後會自動暫存未完成內容（僅保存在此裝置）。');
     const previous=window.DiveDiaryDraft?.load(draftKey);
     if(previous){
@@ -377,6 +378,7 @@
       }else window.DiveDiaryDraft?.clear(draftKey);
     }
   }
+  window.DiveOpenTripDiary=info=>{if(!info||!info.site||info.date>todayLocal())return false;navigate('diary');openEditor(null,info);return true;};
   function closeEditor(force=false){
     stopSpeech(true);
     clearTimeout(draftTimer);draftTimer=null;
@@ -423,6 +425,7 @@
   function validateDiary(){
     const date=$('#logDate'),site=$('#logSite');
     if(!date.value||!/^(19|20)\d{2}-\d{2}-\d{2}$/.test(date.value)||!date.validity.valid)return saveProblem('請填寫正確的潛水日期。',date);
+    if(date.value>todayLocal())return saveProblem('潛水日誌不可使用未來日期。',date);
     if(!site.value.trim())return saveProblem('請填寫潛點名稱後再儲存。',site);
     for(const field of $$('#logForm input[type="number"]')){
       if(!field.validity.valid){const label=field.closest('label')?.querySelector('span')?.textContent||'數值';return saveProblem('請確認「'+label+'」的數值及允許範圍。',field);}
@@ -486,6 +489,7 @@
     if(aiPending||voiceSession)return;
     const source=$('#noteOriginal').value.trim()&&$('#noteOptimized').value.trim()&&$('#noteVersion').value==='ai'?$('#noteOriginal').value:$('#logNote').value;
     if(!source.trim()){toast('請先輸入心得。');return;}
+    if(!window.DiveDiaryAI.enoughDetail(source)){$('#aiPreviewArea').hidden=true;$('#aiStatus').textContent='心得太短，請再多寫一點（中文約 15 字或英文 8 個單字），或直接儲存原文。';return;}
     const before=$('#logNote').value,epoch=++aiEpoch,controller=new AbortController();
     aiController=controller;aiPending=true;
     $('#aiGenerate').disabled=true;$('#aiAdopt').disabled=true;$('#aiPreviewArea').hidden=true;
@@ -627,6 +631,7 @@
     $('#organizeBtn').addEventListener('click',organizeNote);
     $('#aiOpen').addEventListener('click',openAIPanel);
     $('#aiGenerate').addEventListener('click',generateAI);
+    $('#sampleToggle').addEventListener('click',()=>{const el=$('#sampleDiaries'),button=$('#sampleToggle');el.hidden=!el.hidden;button.setAttribute('aria-expanded',String(!el.hidden));button.textContent=el.hidden?'載入範例日誌（預覽）':'收起範例日誌';});
     $('#aiAdopt').addEventListener('click',adoptAI);
     $('#aiDismiss').addEventListener('click',resetAIEditor);
     $('#aiRestoreOriginal').addEventListener('click',()=>switchEditorVersion('original'));

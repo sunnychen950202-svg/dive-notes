@@ -309,6 +309,7 @@
         return '<article class="trip-saved-item"><div><strong>'+escapeHTML(item.title)+'</strong>'+
           '<small>'+escapeHTML(item.plan.start)+' 至 '+escapeHTML(item.plan.end)+' · 每人 '+yuan(item.plan.budget)+' · 更新 '+stamp+'</small></div>'+
           '<div class="trip-saved-actions"><button type="button" data-trip-resume="'+escapeHTML(item.id)+'">繼續規劃</button>'+
+          '<button type="button" data-trip-diary="'+escapeHTML(item.id)+'" '+(item.plan.end>localDate()?'disabled title="旅程結束後才能建立日誌"':'')+'>完成旅程，寫成日誌</button>'+
           '<button type="button" data-trip-export-pdf="'+escapeHTML(item.id)+'" title="將這趟旅程整理為 PDF">匯出 PDF</button><button type="button" data-trip-export-word="'+escapeHTML(item.id)+'" title="將這趟旅程整理為可編輯 Word">匯出 Word</button><button type="button" data-trip-rename="'+escapeHTML(item.id)+'">命名</button>'+
           '<button type="button" data-trip-remove="'+escapeHTML(item.id)+'">刪除</button></div></article>';
       }).join('')+'</div>':'<p class="trip-saved-empty">目前還沒有已保存的旅程。完成推薦後按「儲存這趟旅程」，下次就能繼續修改。</p>')+
@@ -365,6 +366,8 @@
     const shelf=$('#tripSavedShelf');
     if(!shelf)return;
     shelf.addEventListener('click',async e=>{
+      const diary=e.target.closest('[data-trip-diary]');
+      if(diary){const item=(savedTrips()?.load()||[]).find(x=>x.id===diary.dataset.tripDiary);if(!item||item.plan.end>localDate())return;const dest=find(item.selectedId);const site=dest?.name||item.plan.place;if(!site){savedMessage('請先選擇旅程目的地，再建立日誌。');return;}window.DiveOpenTripDiary?.({tripId:item.id,date:item.plan.end,site,region:dest?.country||''});return;}
       const resume=e.target.closest('[data-trip-resume]');
       if(resume){const item=(savedTrips()?.load()||[]).find(x=>x.id===resume.dataset.tripResume);if(item)restoreTrip(item);return;}
       const name=e.target.closest('[data-trip-rename]');
@@ -435,7 +438,7 @@
     if(tripResultStage==='recommendations'){
       chosenTripId=null;
       out.innerHTML='<div class="trip-drill-heading"><span class="kicker">STEP 01 / 02 · 先挑選一個目的地</span>'+
-        '<h2>這幾個潛區，哪個比較適合你？</h2>'+
+        '<h2>'+(candidates.length&&candidates.every(x=>window.DivePriceResearch.estimate(plan,x.d).gap>0)?'目前預算不足，以下是最接近的選擇':'這幾個潛區，哪個比較適合你？')+'</h2>'+
         '<p>'+readableDate(plan.start)+' – '+readableDate(plan.end)+' · '+plan.days+' 天 · 每人上限 '+yuan(plan.budget)+
         '。先比較季節、特色與預算，點選想去的潛區，再看逐日行程與費用。</p></div>'+
         window.DiveTripAdvisor.comparison(plan,candidates.map(x=>x.d),null)+
@@ -493,6 +496,8 @@
     });
     root.querySelector('.trip-detail-tabs')?.scrollIntoView({behavior:'smooth',block:'nearest'});
   }
+  const localDate=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');};
+  function syncTripDates(){const start=$('#tripStart'),end=$('#tripEnd');start.min=localDate();end.min=start.value>=start.min?start.value:start.min;}
   function generateTrip(ev){
     ev.preventDefault();const f=ev.currentTarget;
     const scope=f.elements.tripScope.value;
@@ -504,7 +509,8 @@
     const place=mode==='specific'?$('#tripPlace').value.trim():'';
     const error=$('#tripPlanError');error.hidden=true;error.textContent='';
     let message='';
-    if(!days)message='請確認出發與結束日期，並將旅行天數設定在 1～31 天內。';
+    if(start&&start<localDate())message='出發日期不可早於今天，請重新選擇。';
+    else if(!days)message='請確認出發與結束日期，並將旅行天數設定在 1～31 天內。';
     else if(!Number.isInteger(people)||people<1||people>20)message='旅行人數請填寫 1～20 人。';
     else if(budget===null||Number.isNaN(budget)||budget<=0)message='請填寫有效的每人總預算，讓系統自動安排交通、住宿及潛水。';
     else if(Object.values(costs).some(Number.isNaN))message='請檢查每人費用，金額不可為負或超過單項上限。';
@@ -533,6 +539,7 @@
     document.querySelectorAll('[data-planner-scope]').forEach(b=>b.addEventListener('click',()=>showScope(b.dataset.plannerScope)));
     document.querySelectorAll('[data-planner-back]').forEach(b=>b.addEventListener('click',()=>backStage(b.dataset.plannerBack)));
     $('#tripPlanForm').addEventListener('submit',generateTrip);
+    syncTripDates();$('#tripStart').addEventListener('input',syncTripDates);
     document.querySelectorAll('input[name="tripPlaceMode"]').forEach(input=>input.addEventListener('change',tripPlaceControls));
     const populatePlaces=()=>{
       const selected=$('input[name="tripScope"]:checked')?.value||'taiwan';

@@ -401,3 +401,18 @@ main > .view.is-current-view:not([hidden]){display:block;visibility:visible}
 #editorModal #saveBtn{touch-action:manipulation;min-height:44px;position:relative}
 #diarySaveStatus{flex:1 0 100%;margin:0;padding:8px 10px;border:1px solid #d6a792;border-radius:8px;background:#fff5ef;color:#8a4030;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
 #diarySaveStatus[hidden]{display:none!important}
+
+/* V4.0.12 — consistent gutters and sample previews */
+#view-planner,#plannerTripFlow,#tripPlanForm,#tripPlanOutput,#tripSavedShelf,.footer{box-sizing:border-box;width:100%;max-width:100%;min-width:0}
+#view-planner #plannerTripFlow{margin-inline:0;padding-inline:0}
+#view-planner :is(.planner-trip-paper,.planner-trip-output,.trip-saved-drawer){margin-inline:0;max-width:100%;min-width:0}
+#view-planner :is(.planner-trip-grid,.atlas-field,.trip-saved-content,.trip-saved-item,.trip-analysis-paper,.trip-detail-panel){min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+#view-planner :is(input,select,textarea,button){min-width:0;max-width:100%}
+#view-planner :is(.trip-saved-actions,.trip-document-actions,.trip-saved-backups){flex-wrap:wrap}
+.footer{padding:18px clamp(12px,2vw,28px);gap:12px;flex-wrap:wrap;overflow-wrap:anywhere}
+.project-positioning{padding:14px 4px 0;color:#426e76;font-size:14px;line-height:1.7}
+.sample-toggle{margin-top:14px}.sample-diaries{margin-top:12px;border-top:1px solid #dce8ea;padding-top:12px;color:#426a75}
+.sample-diaries>p{font-size:12px;line-height:1.7}.sample-diary{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #dce8ea}
+.sample-diary img{width:85px;height:75px;object-fit:cover;border-radius:9px}.sample-diary div{min-width:0}.sample-diary h3{font-size:15px;margin:4px 0}.sample-diary p{font-size:13px;line-height:1.6;margin:4px 0}.sample-diary small{font-size:11px}
+#editorModal #moodOptions label input:checked+span{background:#347f8b!important;transition:none!important}
+@media(max-width:600px){#view-planner .planner-trip-grid{grid-template-columns:minmax(0,1fr)}.footer{padding-inline:12px}}

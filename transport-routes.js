@@ -100,7 +100,7 @@
    const save=route('hsr-ferry','高鐵至嘉義＋布袋客輪','economy',[...main,bus,boat],{
      transfers:2,brief:'以西部鐵路到嘉義，再經布袋搭船往澎湖',limitations:['布袋－馬公船航季與天候限制，非全年保證','需確認高鐵至布袋的接駁班次和費用']});
    const air=route('domestic-air','本島機場直飛馬公','comfort',[
-     unquoted(`${cities[origin]}出發－澎湖來回機票（待查價）`,'需先確認出發城市是否有當季直飛馬公的定期航班；票價／空位未知',SOURCES.googleFlights),
+     {...unquoted(`${cities[origin]}出發－澎湖來回機票（待查價）`,'需先確認出發城市是否有當季直飛馬公的定期航班；票價／空位未知',SOURCES.googleFlights),mode:'air'},
      allowance('往返機場與機場－住宿接駁預留',1100,'建議的交通額度，不是可購買的票價')],{
      transfers:1,brief:'優先比較飛馬公的國內航班，若所在城市無直飛，須先移動至有航班的機場',
      limitations:['國內線是否直飛與特定日期的票價、空位尚未確認','未找到票價，不能當成免費機票']});
@@ -151,6 +151,7 @@
   });
  });
 }
+ function needsFlight(plan,d){const route=build(plan,d);return plan.returnFlight==='yes'||route.unavailable||!route.selected||!!route.selected.requiresFlight;}
  function build(plan,d){
    const origin=plan.origin||'unknown',id=d?.id||'';
    let routes=plan.scope==='abroad' ? abroad(origin,plan,d) :
@@ -197,5 +198,5 @@
    if(pref==='air' && !selected.requiresFlight)warning='目的地沒有可用的航空路線資料，不應假設可搭飛機直達。';
    return {selected,routes,warning,unavailable:false,originName:cities[origin]||'未指定出發城市'};
  }
- window.DiveTransportRoutes=Object.freeze({build,cities,SOURCES,reviewed:'2026-12-13'});
+ window.DiveTransportRoutes=Object.freeze({needsFlight,build,cities,SOURCES,reviewed:'2026-12-13'});
 })();

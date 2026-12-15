@@ -11,7 +11,7 @@
   const styleLabels = Object.freeze({value:'高 CP 值',balanced:'均衡舒適',luxury:'舒適奢華'});
   const originLabels = Object.freeze({unknown:'未指定',taipei:'台北',taoyuan:'桃園',hsinchu:'新竹',taichung:'台中',tainan:'台南',kaohsiung:'高雄',hualien:'花蓮',taitung:'台東',other:'其他地區'});
   const dateAt = (start,offset) => new Date(Date.parse(start+'T00:00:00Z')+offset*86400000).toISOString().slice(0,10);
-  const flightMode = (plan,d) => (plan.returnFlight==='no'&&!window.DiveTransportRoutes?.build(plan,d)?.selected?.requiresFlight)?'no':'yes'; // Actual route flight overrides stated 'no flight'.
+  const flightMode = (plan,d) => window.DiveTransportRoutes.needsFlight(plan,d)?'yes':'no'; // Actual route flight overrides stated 'no flight'.
   const divesPerDay = plan => Math.max(1, Math.min(3, Number(plan.pace) || 2));
   const diveDaysAvailable = (plan,d) => Math.max(0,Number(plan.days) - (flightMode(plan,d)==='no'?2:3));
 
@@ -77,7 +77,7 @@
         x.quote.known>0?'有部分公開價目；其餘待查':'缺少完整潛店與住宿報價';
       const duration=x.d.days>plan.days?'建議停留 '+x.d.days+' 天，現有天數較短':'交通與海況仍須確認';
       return '<button type="button" class="trip-analysis-choice trip-compact-choice'+(chosen?' is-selected':'')+'" data-trip-pick="'+h(x.d.id)+'" aria-pressed="'+chosen+'">'+
-        '<span class="trip-analysis-topline">'+(i===0?'優先推薦':'參考目的地 '+(i+1))+' <span>'+h(season)+'</span></span>'+
+        '<span class="trip-analysis-topline">'+(x.quote.gap>0?'超出預算的參考方案':i===0?'優先推薦':'參考目的地 '+(i+1))+' <span>'+h(season)+'</span></span>'+
         '<strong>'+h(x.d.name)+'</strong><span class="trip-analysis-sub">'+h(x.d.subtitle)+'</span>'+
         '<span class="trip-analysis-detail">'+h(matched)+' · '+h(dive)+'</span>'+
         '<span class="trip-compact-price">'+h(estimate)+'</span>'+

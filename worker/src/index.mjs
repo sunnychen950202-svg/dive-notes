@@ -11,6 +11,33 @@ function sourceLanguage(note){
 function rewriteInstruction(note){
  return SYSTEM+'\nRequired output language: '+sourceLanguage(note)+'.\nRewrite the source as a complete, more expressive diary. Keep its meaning, but make a substantive improvement in wording and sentence structure. Do not echo a rough draft verbatim.';
 }
+const BACKUP_MODEL='@cf/google/gemma-4-26b-a4b-it';
+async function backupPolish(env,note){
+ if(!env.AI||typeof env.AI.run!=='function')return null;
+ let timer;
+ try{
+  const result=await Promise.race([
+   env.AI.run(BACKUP_MODEL,{
+    messages:[{role:'system',content:rewriteInstruction(note)+'\nReturn only the final polished diary. Do not include reasoning or analysis.'},{role:'user',content:note}],
+    max_completion_tokens:3072,temperature:0.7,store:false,stream:false
+   }),
+   new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('backup timeout')),18000);})
+  ]);
+  const choice=result?.choices?.[0];
+  if(choice?.finish_reason&&choice.finish_reason!=='stop')return null;
+  const output=typeof choice?.message?.content==='string'?choice.message.content:typeof result?.response==='string'?result.response:'';
+  const clean=output.trim();
+  if(!clean||clean.length>3000||/<think>|<\/think>|<\|channel\|>/i.test(clean))return null;
+  if(sourceLanguage(note)==='English'&&/\p{Script=Han}/u.test(clean))return null;
+  console.info('AI generation provider','cloudflare-gemma');
+  return clean;
+ }catch{console.warn('AI backup unavailable');return null;}
+ finally{clearTimeout(timer);}
+}
+async function backupResponse(env,note,cors){
+ const output=await backupPolish(env,note);
+ return output?json({text:output,provider:'cloudflare-gemma'},200,cors):null;
+}
 const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers}});
 const bounded=(v,fallback,max)=>{const n=Number(v);return Number.isSafeInteger(n)&&n>0?Math.min(n,max):fallback;};
 async function readBody(request){
@@ -45,7 +72,7 @@ export default {
   const origin=request.headers.get('Origin'),allowed=env.ALLOWED_ORIGIN||'https://sunnychen950202-svg.github.io';
   const cors=origin===allowed?{'Access-Control-Allow-Origin':allowed,'Vary':'Origin'}:{};
   const url=new URL(request.url);
-  if(url.pathname==='/health'&&request.method==='GET')return json({ready:!!(env.GEMINI_API_KEY&&env.QUOTA),model:env.GEMINI_MODEL||'gemini-3.5-flash-lite',revision:'4.0.7'},200,cors);
+  if(url.pathname==='/health'&&request.method==='GET')return json({ready:!!(env.GEMINI_API_KEY&&env.QUOTA),model:env.GEMINI_MODEL||'gemini-3.5-flash-lite',revision:'4.0.9',backup:!!env.AI,backupModel:BACKUP_MODEL},200,cors);
   if(url.pathname!=='/polish')return json({error:'Not found'},404,cors);
   if(origin!==allowed)return json({error:'Origin not allowed'},403,cors);
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...cors,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600'}});
@@ -67,7 +94,7 @@ export default {
    const model=env.GEMINI_MODEL||'gemini-3.5-flash-lite';if(!/^[a-z0-9.-]+$/.test(model))return json({error:'Service unavailable'},503,cors);
    const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{
     method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
-    body:JSON.stringify({system_instruction:{parts:[{text:rewriteInstruction(data.note)}]},contents:[{role:'user',parts:[{text:data.note}]}],generationConfig:{maxOutputTokens:4096}}),signal:AbortSignal.timeout(25000)
+    body:JSON.stringify({system_instruction:{parts:[{text:rewriteInstruction(data.note)}]},contents:[{role:'user',parts:[{text:data.note}]}],generationConfig:{maxOutputTokens:4096}}),signal:AbortSignal.timeout(env.AI?10000:25000)
    });
    if(!response.ok){
     const status=response.status;
@@ -81,12 +108,21 @@ export default {
     else if(err.status==='FAILED_PRECONDITION')code='GEMINI_PRECONDITION';
     const safeStatus=['INVALID_ARGUMENT','FAILED_PRECONDITION','UNAUTHENTICATED','PERMISSION_DENIED','NOT_FOUND','RESOURCE_EXHAUSTED','UNAVAILABLE','INTERNAL'].includes(err.status)?err.status:undefined;
     console.warn('AI upstream status',status,code,safeStatus||'');
+    // Fail over only for availability, account prerequisites or quota, never a content-safety refusal.
+    if(['GEMINI_PRECONDITION','GEMINI_BILLING','GEMINI_RATE_LIMIT','GEMINI_UPSTREAM','GEMINI_MODEL'].includes(code)){
+      const fallback=await backupResponse(env,data.note,cors);
+      if(fallback)return fallback;
+      if(env.AI)return json({error:'AI temporarily unavailable',code:'AI_BOTH_UNAVAILABLE',primaryCode:code,upstreamStatus:status},503,cors);
+    }
     return json({error:'AI unavailable',code,upstreamStatus:status,...(safeStatus?{upstreamType:safeStatus}:{})},status===429?429:502,cors);
    }
    const result=await response.json(),candidate=result.candidates?.[0];
    const output=candidate?.content?.parts?.filter(p=>!p.thought).map(p=>p.text||'').join('').trim();
    if(candidate?.finishReason!=='STOP'||!output||output.length>3000)return json({error:'Invalid AI response',code:'GEMINI_INVALID_OUTPUT'},502,cors);
    return json({text:output},200,cors);
-  }catch(e){const code=stage==='quota'?'QUOTA_UNAVAILABLE':e?.name==='TimeoutError'||e?.name==='AbortError'?'GEMINI_TIMEOUT':'GEMINI_TRANSPORT';console.warn('AI relay stage',code);return json({error:'Service unavailable',code},503,cors);}
+  }catch(e){const code=stage==='quota'?'QUOTA_UNAVAILABLE':e?.name==='TimeoutError'||e?.name==='AbortError'?'GEMINI_TIMEOUT':'GEMINI_TRANSPORT';console.warn('AI relay stage',code);
+    if(stage==='gemini'&&env.AI){const fallback=await backupResponse(env,data.note,cors);if(fallback)return fallback;return json({error:'AI temporarily unavailable',code:'AI_BOTH_UNAVAILABLE',primaryCode:code},503,cors);}
+    return json({error:'Service unavailable',code},503,cors);
+  }
  }
 };

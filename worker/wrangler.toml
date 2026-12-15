@@ -13,3 +13,6 @@ class_name = "DailyQuota"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["DailyQuota"]
+
+[ai]
+binding = "AI"

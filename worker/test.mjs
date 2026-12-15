@@ -75,3 +75,20 @@ test('upstream 400 key and project errors are classified without sensitive detai
  response=await worker.fetch(req({note:'測試'}),env);
  assert.equal((await response.json()).code,'GEMINI_PRECONDITION');
 });
+
+test('Gemini precondition or outage invokes one real-model binding and preserves one quota charge',async t=>{
+ let status=400,primaryCalls=0,backupCalls=0,quotaCalls=0;
+ t.mock.method(globalThis,'fetch',async()=>{primaryCalls++;return Response.json({error:{status:status===400?'FAILED_PRECONDITION':'UNAVAILABLE',message:'unavailable'}},{status});});
+ const note='今天海龜游過，我很開心。';
+ const env={GEMINI_API_KEY:'fake',QUOTA:{idFromName:()=>1,get:()=>({fetch:async()=>{quotaCalls++;return new Response(null,{status:200})}})},AI:{run:async(model,opts)=>{backupCalls++;assert.equal(model,'@cf/google/gemma-4-26b-a4b-it');assert.equal(opts.messages[1].content,note);assert.equal(opts.store,false);assert.match(opts.messages[0].content,/Traditional Chinese/);return {choices:[{finish_reason:'stop',message:{content:'今天看見海龜悠然游過，讓我感到十分開心。'}}]};}}};
+ for(const s of [400,503]){status=s;const r=await worker.fetch(req({note}),env);assert.equal(r.status,200);assert.equal((await r.json()).provider,'cloudflare-gemma');}
+ assert.equal(primaryCalls,2);assert.equal(backupCalls,2);assert.equal(quotaCalls,2);
+});
+test('backup is not called for safety-blocked Gemini output or site quota, and dual outage is honest',async t=>{
+ let mode='safety',backupCalls=0,allow=true;
+ t.mock.method(globalThis,'fetch',async()=>mode==='safety'?Response.json({candidates:[{finishReason:'SAFETY'}]}):Response.json({error:{status:'UNAVAILABLE'}},{status:503}));
+ const env={GEMINI_API_KEY:'fake',QUOTA:{idFromName:()=>1,get:()=>({fetch:async()=>new Response(null,{status:allow?200:429})})},AI:{run:async()=>{backupCalls++;throw Error('unavailable');}}};
+ assert.equal((await worker.fetch(req({note:'測試'}),env)).status,502);assert.equal(backupCalls,0);
+ allow=false;assert.equal((await worker.fetch(req({note:'測試'}),env)).status,429);assert.equal(backupCalls,0);
+ allow=true;mode='unavailable';const r=await worker.fetch(req({note:'測試'}),env);assert.equal(r.status,503);assert.equal((await r.json()).code,'AI_BOTH_UNAVAILABLE');assert.equal(backupCalls,1);
+});

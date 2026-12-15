@@ -7,6 +7,7 @@ on:
       - '.github/workflows/ai-live-smoke.yml'
       - 'ai-config.js'
       - 'worker/src/index.mjs'
+      - 'worker/wrangler.toml'
 permissions:
   contents: read
 jobs:
@@ -19,7 +20,7 @@ jobs:
           node-version: '22'
       - name: Install browser driver
         run: npm install --no-save --no-audit --no-fund playwright-core@1.56.1
-      - name: Real visitor UI tests deployed Gemini generation and reversible save
+      - name: Real visitor UI tests deployed AI generation and reversible save
         run: |
           node --input-type=module <<'JS'
           import {chromium} from 'playwright-core';
@@ -35,20 +36,20 @@ jobs:
                 const response=await page.goto(base+'/health',{waitUntil:'domcontentloaded',timeout:12000});
                 const health=JSON.parse(await page.locator('body').innerText());
                 console.log('Health',response.status(),JSON.stringify(health));
-                if(response.ok()&&health.ready&&health.revision==='4.0.7'&&health.model==='gemini-3.5-flash-lite'){ready=true;break;}
+                if(response.ok()&&health.ready&&health.revision==='4.0.9'&&health.backup===true){ready=true;break;}
               }catch(e){console.log('Health retry',e.message.slice(0,150));}
               await new Promise(r=>setTimeout(r,6000));
             }
             assert.ok(ready,'New Worker revision not yet ready');
             for(const {lang,original} of samples){
-            await page.goto('https://sunnychen950202-svg.github.io/dive-notes/?v=4.0.7',{waitUntil:'load',timeout:30000});
+            await page.goto('https://sunnychen950202-svg.github.io/dive-notes/?v=4.0.9',{waitUntil:'load',timeout:30000});
             await page.locator('.hero-actions [data-action="new"]').first().click();
             await page.locator('#logSite').fill('QA live test '+lang);
             await page.locator('#logDate').fill('2026-12-14');
             await page.locator('#logNote').fill(original);
             await page.locator('#aiOpen').click();
             assert.equal(await page.locator('#aiKey').count(),0);
-            const pending=page.waitForResponse(r=>r.url()===base+'/polish'&&r.request().method()==='POST',{timeout:40000});
+            const pending=page.waitForResponse(r=>r.url()===base+'/polish'&&r.request().method()==='POST',{timeout:45000});
             await page.locator('#aiGenerate').click();
             const result=await pending;
             const body=await result.json();

@@ -617,6 +617,78 @@ test('edge','Policy invariants 48 destinations in page engines',async p=>{
  assert(result.trials===576,'policy trials incomplete');
  assert(result.errors.length===0,'policy errors: '+result.errors.join('; '));
 });
+
+test('final','Short notes block AI, dates reject future, samples never touch storage',async p=>{
+ assert(!(await visible(p,'#sampleDiaries')),'Samples shown without consent');
+ await click(p,'#sampleToggle');assert(await visible(p,'#sampleDiaries'),'Sample preview missing');
+ assert(await count(p,'#sampleDiaries article')===2,'Sample count wrong');
+ assert(await p.evaluate(()=>JSON.parse(localStorage.getItem('dive-notes-records-v1')||'[]').length===0),'Samples contaminated actual diary');
+ await click(p,'#sampleToggle');assert(!(await visible(p,'#sampleDiaries')),'Cannot hide samples');
+ assert((await p.locator('.footer-meta').innerText()).includes('V4.0.12'),'Incorrect version');
+ let requests=0;await p.route('**/polish',async route=>{requests++;await route.abort();});
+ await click(p,'.hero-actions [data-action="new"]');
+ await p.locator('#logSite').fill('短文測試');
+ await p.locator('#logNote').fill('浮潛');
+ await click(p,'#aiOpen');await click(p,'#aiGenerate');
+ assert((await p.locator('#aiStatus').innerText()).includes('心得太短'),'Sparse Chinese not blocked');
+ await p.locator('#logNote').fill('snorkeling');await click(p,'#aiGenerate');
+ assert((await p.locator('#aiStatus').innerText()).includes('心得太短'),'Sparse English not blocked');
+ assert(requests===0,'Short diary reached external AI');
+ await p.locator('#logDate').fill('2030-01-01');await click(p,'#saveBtn');
+ assert(await visible(p,'#editorModal'),'Future diary saved');
+ assert((await p.locator('#diarySaveStatus').innerText()).includes('未來'),'Missing date warning');
+ const today=await p.evaluate(()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')});
+ await p.locator('#logDate').fill(today);await p.locator('#logNote').fill('浮潛');
+ await click(p,'#saveBtn');await p.locator('#editorModal').waitFor({state:'hidden'});
+ assert(await p.evaluate(()=>JSON.parse(localStorage.getItem('dive-notes-records-v1'))[0].note==='浮潛'),'Short raw note failed save');
+});
+test('final','Trip form gutters, dates, budget wording, completed trip opens a real diary',async p=>{
+ await click(p,'nav .nav-link[data-view="planner"]');
+ await click(p,'[data-planner-mode="trip"]');
+ for(const width of [390,820,1024,1280]){
+  await p.setViewportSize({width,height:900});
+  const b=await p.evaluate(()=>{
+   const heading=document.querySelector('#view-planner'),form=document.querySelector('#tripPlanForm'),footer=document.querySelector('.footer');
+   const r=form.getBoundingClientRect(),v=heading.getBoundingClientRect(),f=footer.getBoundingClientRect();
+   return {width:innerWidth,doc:document.documentElement.scrollWidth,left:r.left,right:r.right,sectionLeft:v.left,sectionRight:v.right,footerLeft:f.left,footerRight:f.right,nested:heading.contains(form)&&document.querySelector('.site-shell').contains(footer)};
+  });
+  assert(b.nested&&b.left>=10&&b.right<=width-10&&Math.abs(b.left-b.sectionLeft)<=2&&Math.abs(b.right-b.sectionRight)<=2&&Math.abs(b.footerLeft-b.sectionLeft)<=2&&b.doc<=width+2,'Trip page gutters wrong '+JSON.stringify(b));
+ }
+ await p.locator('#tripStart').fill('2020-01-01');await p.locator('#tripEnd').fill('2020-01-05');await p.locator('#tripBudget').fill('1');
+ await click(p,'#tripPlanForm .planner-submit');
+ assert((await p.locator('#tripPlanError').innerText()).includes('不可早於今天'),'Past trip allowed');
+ await p.locator('#tripStart').fill('2027-07-10');await p.locator('#tripEnd').fill('2027-07-16');
+ await click(p,'#tripPlanForm .planner-submit');
+ assert((await p.locator('#tripPlanOutput h2').first().innerText()).includes('預算不足'),'Low budget misleading');
+ await p.locator('#tripBudget').fill('65000');await click(p,'#tripPlanForm .planner-submit');await click(p,'#tripPlanOutput [data-trip-pick]');
+ await click(p,'#tripPlanOutput [data-trip-save]');
+ await p.locator('#tripSavedShelf [data-trip-diary]').first().waitFor({state:'visible'});
+ assert(await p.locator('#tripSavedShelf [data-trip-diary]').first().isDisabled(),'Future trip incorrectly marked completed');
+ const seed=await p.evaluate(()=>{
+  const item=window.DiveSavedTrips.load()[0],d=window.DIVE_DESTINATIONS.find(d=>d.id===item.selectedId);
+  const changed={...item,id:'qa-completed-trip',plan:{...item.plan,start:'2026-12-01',end:'2026-12-07',month:12}};
+  const result=window.DiveSavedTrips.save(changed);return {ok:result.ok,site:d.name};
+ });
+ assert(seed.ok,'Could not create test trip');
+ await p.reload();await click(p,'nav .nav-link[data-view="planner"]');await click(p,'[data-planner-mode="trip"]');
+ await click(p,'[data-trip-diary="qa-completed-trip"]');
+ assert(await visible(p,'#view-diary')&&await visible(p,'#editorModal'),'Trip diary did not open');
+ assert(await p.locator('#logSite').inputValue()===seed.site&&await p.locator('#logDate').inputValue()==='2026-12-07','Trip prefill wrong');
+ assert(await p.locator('#logNote').inputValue()==='','Trip fabricated diary experience');
+ await p.locator('#logNote').fill('完成旅程，今天記下真實的潛水心得。');await click(p,'#saveBtn');await p.locator('#editorModal').waitFor({state:'hidden'});
+ assert(await p.evaluate(()=>JSON.parse(localStorage.getItem('dive-notes-records-v1'))[0].date==='2026-12-07'),'Trip diary not saved');
+});
+test('final','Flight day rules follow selected route across price and safety engines',async p=>{
+ const checks=await p.evaluate(()=>{
+ const all=window.DIVE_DESTINATIONS,t=window.DiveTransportRoutes,a=window.DiveTripAdvisor,s=window.DiveTripSafety;
+ const base={scope:'taiwan',start:'2027-07-10',end:'2027-07-16',month:7,days:7,people:1,budget:90000,style:'value',origin:'taipei',cert:'aow',interest:'all',equipment:'rent',pace:2,returnFlight:'unknown',transportPref:'auto'};
+ const get=id=>all.find(d=>d.id===id);
+ const cases=[{p:{...base,routeId:'train-shuttle-boat'},d:get('tw-liuqiu'),flight:false},{p:{...base,routeId:'rail-ferry'},d:get('tw-green'),flight:false},{p:{...base,routeId:'rail-air',returnFlight:'no'},d:get('tw-green'),flight:true},{p:{...base,routeId:'domestic-air'},d:get('tw-penghu'),flight:true},{p:{...base,scope:'abroad'},d:get('moalboal'),flight:true},{p:{...base,routeId:'rail-ferry',returnFlight:'yes'},d:get('tw-green'),flight:true}];
+ return cases.map(({p,d,flight})=>({id:d.id,expected:flight,actual:t.needsFlight(p,d),safety:s.evaluate(p,d).flight,days:a.diveDaysAvailable(p,d),rest:a.dayRows(p,d).includes('飛行前休息日、海岸與文化探索')}));
+ });
+ assert(checks.every(x=>x.actual===x.expected&&x.safety===x.expected&&x.days===(x.expected?4:5)&&x.rest===x.expected),'Flight rules inconsistent '+JSON.stringify(checks));
+});
+
 async function launch(){
  if(group==='voice'){
   // Inject a deterministic mock: this verifies UI/recognizer callback wiring,

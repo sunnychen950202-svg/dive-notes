@@ -59,7 +59,7 @@
     if(flightMode(plan,d)!=='no')cautions.push('所選交通包含搭機，或返程方式尚不確定：已保留潛水後至少一天不安排潛水；仍須核對最後出水到起飛是否達 24 小時。');
     return {d,quote,rank,reasons,cautions,season,coverage,quoted,afford:aff,diveCount:recommendedDives,qualified,matched:matches};
   }
-  function order(plan,list){return list.map(x=>examine(plan,x.d||x)).sort((a,b)=>b.rank-a.rank||String(a.d.name).localeCompare(String(b.d.name),'zh-Hant'));}
+  function order(plan,list){return list.map(x=>examine(plan,x.d||x)).sort((a,b)=>Number(a.quote.gap>0)-Number(b.quote.gap>0)||(a.quote.gap>0&&b.quote.gap>0?a.quote.gap-b.quote.gap:0)||b.rank-a.rank||String(a.d.name).localeCompare(String(b.d.name),'zh-Hant'));}
   function comparison(plan,candidates,selected){
     const items=order(plan,candidates).slice(0,4);
     if(!items.length)return '<section class="trip-analysis-paper"><h3>目前沒有可比較的潛區</h3><p>可調整出發月份、資格或目的地；目前不會自動安排不合資格的水肺潛水。</p></section>';
@@ -157,7 +157,7 @@
         arr=[`建議路線：${route?.label||d.access||'依出發城市及目的地確認交通'}`,...(outbound.length?outbound:['尚未有可核對的逐段交通資料，請先確認轉乘位置。']),`當地最後一段交通與港口／機場：${d.access||'請與潛店確認'}`,`抵達${d.name}，辦理住宿、潛店報到及裝備確認。`,'以上列出去程順序；機票若標示來回，金額已包含往返。出發日期的確切車班／船班／航班仍待確認，抵達當天不安排水肺潛水。'];
       }else if(i===plan.days){
         title='退房、交通與返程';
-        arr=[`退房前核對交通：${d.access||'依實際路線返程'}`, '預留搭船、陸路與機場轉乘的延誤緩衝；確認行李與裝備托運。','不安排水肺潛水。','如要搭機，實際最後一次出水至起飛的間隔需至少 24 小時（保守規劃），並以潛水電腦及現場專業指示為準。'];
+        arr=[`退房前核對交通：${d.access||'依實際路線返程'}`, '預留搭船、陸路與機場轉乘的延誤緩衝；確認行李與裝備托運。','不安排水肺潛水。',flightMode(plan,d)==='yes'?'如要搭機，實際最後一次出水至起飛的間隔需至少 24 小時（保守規劃），並以潛水電腦及現場專業指示為準。':'所選路線不含飛機，不額外強制飛行休息日；若臨時搭機或經高海拔山區，仍須重新確認等待時間。'];
       }else if(i>capDay && flightMode(plan,d)==='yes'){
         title='飛行前休息日、海岸與文化探索';
         arr=['今天不安排水肺潛水，避免重複潛水後直接搭機。','可選海岸觀景、紀念品、文化景點、休息或不增加減壓負擔的活動。','需核對真正的最後出水時間與航班時間，保守維持至少 24 小時間隔。'];

@@ -378,7 +378,7 @@
       }else window.DiveDiaryDraft?.clear(draftKey);
     }
   }
-  window.DiveOpenTripDiary=info=>{if(!info||!info.site||info.date>todayLocal())return false;navigate('diary');openEditor(null,info);return true;};
+  window.DiveOpenTripDiary=info=>{if(!info||!info.site||info.date>todayLocal())return false;navigate('diary');openEditor(null,info);toast('已帶入旅程結束日期與潛區，請修改為實際下潛日期、地點及心得。');return true;};
   function closeEditor(force=false){
     stopSpeech(true);
     clearTimeout(draftTimer);draftTimer=null;
@@ -424,8 +424,8 @@
   }
   function validateDiary(){
     const date=$('#logDate'),site=$('#logSite');
-    if(!date.value||!/^(19|20)\d{2}-\d{2}-\d{2}$/.test(date.value)||!date.validity.valid)return saveProblem('請填寫正確的潛水日期。',date);
     if(date.value>todayLocal())return saveProblem('潛水日誌不可使用未來日期。',date);
+    if(!date.value||!/^(19|20)\d{2}-\d{2}-\d{2}$/.test(date.value)||!date.validity.valid)return saveProblem('請填寫正確的潛水日期。',date);
     if(!site.value.trim())return saveProblem('請填寫潛點名稱後再儲存。',site);
     for(const field of $$('#logForm input[type="number"]')){
       if(!field.validity.valid){const label=field.closest('label')?.querySelector('span')?.textContent||'數值';return saveProblem('請確認「'+label+'」的數值及允許範圍。',field);}

@@ -348,7 +348,7 @@
     const scope=$('input[name="tripScope"][value="'+p.scope+'"]');if(scope){scope.checked=true;scope.dispatchEvent(new Event('change',{bubbles:true}));}
     const placeMode=$('input[name="tripPlaceMode"][value="'+(p.place?'specific':'suggest')+'"]');
     if(placeMode)placeMode.checked=true;
-    $('#tripStart').value=p.start;$('#tripEnd').value=p.end;
+    $('#tripStart').value=p.start;$('#tripEnd').value=p.end;syncTripDates();
     for(const [id,value] of [['#tripPeople',p.people],['#tripBudget',p.budget],['#tripOrigin',p.origin],['#tripCert',p.cert],
       ['#tripStyle',p.style],['#tripInterest',p.interest],['#tripEquipment',p.equipment],['#tripPace',p.pace],
       ['#tripReturnFlight',p.returnFlight],['#tripTransportPref',p.transportPref]])$(id).value=value;
@@ -414,7 +414,7 @@
         currentSavedTripId=null;tripDraft=null;chosenTripId=null;
         tripResultStage='recommendations';tripDetailSection='days';
         $('#tripPlanOutput').hidden=true;
-        $('#tripPlanForm').reset();tripPlaceControls();budgetPreview();
+        $('#tripPlanForm').reset();syncTripDates();tripPlaceControls();budgetPreview();
         $('#tripStart').scrollIntoView({behavior:'smooth',block:'center'});
         savedMessage('已開始新的旅程，不會修改先前儲存的資料。');return;
       }

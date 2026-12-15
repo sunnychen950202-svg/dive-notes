@@ -135,6 +135,10 @@ jobs:
         id: edge
         if: success() || failure()
         run: node tests/qa-browser.cjs edge
+      - name: Final rubric regression (AI grounding, date, layout, trip linking, flight)
+        id: finalrubric
+        if: success() || failure()
+        run: node tests/qa-browser.cjs final
       - name: Enforce acceptance checklist
         if: always()
         run: |
@@ -173,4 +177,5 @@ jobs:
           test "${{ steps.tlow.outcome }}" = success &&
           test "${{ steps.toptimizer.outcome }}" = success &&
           test "${{ steps.tbackup.outcome }}" = success &&
-          test "${{ steps.edge.outcome }}" = success
+          test "${{ steps.edge.outcome }}" = success &&
+          test "${{ steps.finalrubric.outcome }}" = success

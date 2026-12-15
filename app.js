@@ -349,6 +349,7 @@
   }
   function openEditor(id=null) {
     resetAIEditor();
+    setSaveStatus('');
     stopSpeech(true);
     setVoiceState(false, SpeechAPI() ? '選擇繁體中文或 English，按麥克風後直接說出你的故事。' : '此瀏覽器不支援網頁語音辨識，可使用鍵盤的麥克風按鈕。');
      const f=$('#logForm');f.reset();$('#noteOriginal').value='';$('#noteOptimized').value='';$('#noteVersion').value='original';selectedPhoto=null;$('#logId').value='';$('#logDate').value=todayLocal();$('#logDate').max='';$('#photoPreviewWrap').hidden=true;$('#uploadLabel').textContent='點一下選擇水下照片';$('#logPhoto').value='';
@@ -407,13 +408,38 @@
       selectedPhoto=output;showPhoto(output);scheduleDraft();toast('照片已縮小，將與日誌一起儲存');
     }catch(e){console.error(e);toast('照片處理失敗，請換一張照片');}
   }
-  function saveForm(e){
-         e.preventDefault();if(voiceSession){toast('請先按「完成語音輸入」，確認轉寫內容後再儲存。');return;}const f=e.target;const oldId=$('#logId').value;const original=records.find(r=>r.id===oldId);
-    if($('#noteOriginal').value&&$('#noteOptimized').value&&!$('#logNote').value.trim()){toast('目前日誌保有兩個版本，請勿將使用中的心得清空；可還原另一版本。');return;}
-    const site=String($('#logSite').value).trim();const date=$('#logDate').value;
-    if(!site||!/^(19|20)\d{2}-\d{2}-\d{2}$/.test(date)){toast('請填寫正確的日期和潛點名稱');return;}
+  // Explicit save action, shared by the original and adopted AI version.
+  // No native submit dispatch, network request or completed AI result is required.
+  function setSaveStatus(message){
+    const status=$('#diarySaveStatus');
+    status.textContent=message;
+    status.hidden=!message;
+  }
+  function saveProblem(message,field){
+    setSaveStatus(message);toast(message);
+    if(field){field.scrollIntoView({block:'center',behavior:'auto'});try{field.focus({preventScroll:true});}catch{field.focus();}}
+    return false;
+  }
+  function validateDiary(){
+    const date=$('#logDate'),site=$('#logSite');
+    if(!date.value||!/^(19|20)\d{2}-\d{2}-\d{2}$/.test(date.value)||!date.validity.valid)return saveProblem('請填寫正確的潛水日期。',date);
+    if(!site.value.trim())return saveProblem('請填寫潛點名稱後再儲存。',site);
+    for(const field of $$('#logForm input[type="number"]')){
+      if(!field.validity.valid){const label=field.closest('label')?.querySelector('span')?.textContent||'數值';return saveProblem('請確認「'+label+'」的數值及允許範圍。',field);}
+    }
     const airStart=num($('#logAirStart').value,0,400),airEnd=num($('#logAirEnd').value,0,400);
-    if(airStart!==null&&airEnd!==null&&airEnd>airStart){toast('結束氣瓶壓力不應高於起始壓力，請檢查數值');return;}
+    if(airStart!==null&&airEnd!==null&&airEnd>airStart)return saveProblem('結束氣瓶壓力不可高於起始壓力，請檢查數值。',$('#logAirEnd'));
+    return true;
+  }
+  function saveForm(e){
+    e?.preventDefault();
+    if($('#editorModal').hidden)return false;
+    setSaveStatus('');
+    if(voiceSession)return saveProblem('請先按「完成語音輸入」，確認轉寫內容後再儲存。',$('#voiceBtn'));
+    if(!validateDiary())return false;
+    if($('#noteOriginal').value&&$('#noteOptimized').value&&!$('#logNote').value.trim())return saveProblem('目前日誌保有兩個版本，請勿將使用中的心得清空；可還原另一版本。',$('#logNote'));
+    const oldId=$('#logId').value;const original=records.find(r=>r.id===oldId);
+    const site=$('#logSite').value.trim(),date=$('#logDate').value;
     const animals=$$('#animalOptions input:checked').map(x=>x.value);
     const sameSelection=original && animals.length===original.animals.length && animals.every(a=>original.animals.includes(a));
     const coverAnimal=sameSelection && original.coverAnimal && animals.includes(original.coverAnimal)
@@ -423,7 +449,10 @@
       airStart:$('#logAirStart').value,airEnd:$('#logAirEnd').value,moods:selectedMoods(),
       animals,coverAnimal,note:$('#logNote').value,...window.DiveDiaryAI.versions(draftFormSnapshot().fields),photo:selectedPhoto});
     let next;if(original)next=records.map(v=>v.id===original.id?r:v);else next=[r,...records];
-    if(saveRecords(next)){resetAIEditor();clearTimeout(draftTimer);draftTimer=null;window.DiveDiaryDraft?.clear(draftKey);closeEditor(true);navigate('diary');toast(original?'日誌更新完成，回憶已珍藏。':'成功儲存！新的一頁海洋故事完成了。');}
+    if(!saveRecords(next))return saveProblem('無法寫入裝置儲存空間。原文仍保留，請先備份或移除過大的照片後重試。');
+    resetAIEditor();clearTimeout(draftTimer);draftTimer=null;window.DiveDiaryDraft?.clear(draftKey);
+    closeEditor(true);navigate('diary');toast(original?'日誌更新完成，回憶已珍藏。':'成功儲存！新的一頁海洋故事完成了。');
+    return true;
   }
   function resetAIEditor(){
     aiEpoch++;aiController?.abort();aiController=null;aiPending=false;aiSource='';aiBefore='';
@@ -476,10 +505,11 @@
     const value=$('#aiPreview').value.trim();
     if(aiPending||voiceSession||!aiSource.trim()||!value||value.length>3000){toast('請先完成優化並確認文字。');return;}
     if($('#logNote').value!==aiBefore){toast('心得已變更，請重新生成。');return;}
+    if(!validateDiary())return;
     $('#noteOriginal').value=aiSource;$('#noteOptimized').value=value;
     $('#noteVersion').value='ai';$('#logNote').value=value;
     $('#aiPanel').hidden=true;refreshAIVersionControls();scheduleDraft();
-    $('#logForm').requestSubmit($('#saveBtn'));
+    saveForm();
   }
   function switchSavedVersion(id,version){
     const record=records.find(r=>r.id===id);
@@ -592,6 +622,7 @@
       const label=field.closest('label')?.querySelector('span')?.textContent?.trim()||'欄位';
       toast('請確認「'+label+'」：'+field.validationMessage);
     },true);
+    $('#saveBtn').addEventListener('click',saveForm);
     $('#logForm').addEventListener('submit',saveForm);$('#closeEditor').addEventListener('click',closeEditor);$('#cancelEditor').addEventListener('click',closeEditor);
     $('#organizeBtn').addEventListener('click',organizeNote);
     $('#aiOpen').addEventListener('click',openAIPanel);

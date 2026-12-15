@@ -395,3 +395,9 @@ main > .view.is-current-view:not([hidden]){display:block;visibility:visible}
 #logGrid .log-measures{flex-wrap:wrap}
 #logGrid .log-measure{min-width:0;overflow-wrap:anywhere}
 @media(max-width:600px){#editorModal .editor-panel{width:100%;flex-basis:100%} .view-diary .diary-search-form button{padding-inline:9px}}
+
+/* V4.0.8: reachable, independent local-save action on narrow/touch displays. */
+#editorModal .editor-actions{position:sticky;bottom:0;z-index:3;background:#fff;padding-bottom:max(14px,env(safe-area-inset-bottom));}
+#editorModal #saveBtn{touch-action:manipulation;min-height:44px;position:relative}
+#diarySaveStatus{flex:1 0 100%;margin:0;padding:8px 10px;border:1px solid #d6a792;border-radius:8px;background:#fff5ef;color:#8a4030;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+#diarySaveStatus[hidden]{display:none!important}

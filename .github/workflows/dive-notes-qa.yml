@@ -83,6 +83,10 @@ jobs:
         id: jdirect
         if: success() || failure()
         run: node tests/qa-browser.cjs journal Save
+      - name: Direct save validation and touch regression
+        id: jtouch
+        if: success() || failure()
+        run: node tests/qa-browser.cjs journal Direct
       - name: AI journal versions, reversible editing and request failures (mock API)
         id: jai
         if: success() || failure()
@@ -157,6 +161,7 @@ jobs:
           test "${{ steps.jsearch.outcome }}" = success &&
           test "${{ steps.jmood.outcome }}" = success &&
           test "${{ steps.jdirect.outcome }}" = success &&
+          test "${{ steps.jtouch.outcome }}" = success &&
           test "${{ steps.jai.outcome }}" = success &&
           test "${{ steps.jdraft.outcome }}" = success &&
           test "${{ steps.jexport.outcome }}" = success &&

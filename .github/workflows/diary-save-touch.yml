@@ -1,0 +1,41 @@
+name: Diary save touch acceptance
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/diary-save-touch.yml'
+      - 'app.js'
+      - 'index.html'
+      - 'clean-ocean.css'
+      - 'tests/qa-browser.cjs'
+permissions:
+  contents: read
+jobs:
+  direct-save:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      QA_BROWSER: ${{ matrix.browser }}
+      QA_TOUCH: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-audit --no-fund playwright-core@1.56.1
+      - if: matrix.browser == 'webkit'
+        run: npx playwright-core install --with-deps webkit
+      - run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/diary-server.log 2>&1 &
+          for n in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8765/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/qa-browser.cjs journal Direct
+          node tests/qa-browser.cjs journal Save
+          node tests/qa-browser.cjs journal AI

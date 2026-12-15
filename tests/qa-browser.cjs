@@ -1,6 +1,6 @@
 (async function qaRunner(){
 'use strict';
-const {chromium}=require('playwright-core');
+const {chromium,webkit}=require('playwright-core');
 const fs=require('node:fs');
 const BASE='http://127.0.0.1:8765/';
 const group=process.argv[2]||'all';
@@ -351,6 +351,42 @@ test('journal','Save without AI even when service is offline or returns HTTP 502
  assert(after.note===saved.note&&after.moods.length===2,'failed optimization prevented save');
 });
 
+
+test('journal','Direct touch save, visible validation, pending AI and reload',async p=>{
+ const touch=process.env.QA_TOUCH==='1';
+ const press=async s=>{const el=p.locator(s).first();await el.scrollIntoViewIfNeeded();if(touch)await el.tap();else await el.click();};
+ let postCalls=0;
+ await p.route('**/polish',async route=>{
+  if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'content-type'}});
+  postCalls++;
+  await new Promise(r=>setTimeout(r,3500));
+  try{await route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({text:'不應覆蓋已儲存原文'})});}catch{}
+ });
+ await press('.hero-actions [data-action="new"]');
+ const original='今天天氣很好 有一隻很大隻的海龜從我旁邊游過 非常開心';
+ await p.locator('#logNote').fill(original);
+ await press('#saveBtn');
+ assert((await p.locator('#diarySaveStatus').innerText()).includes('潛點名稱'),'missing field feedback absent');
+ assert(await p.locator('#logNote').inputValue()===original,'invalid form lost draft');
+ await p.locator('#logSite').fill('iPad 直接儲存驗收');
+ await p.locator('#logDepth').fill('12.5');
+ await press('#moodOptions label:has(input[value="開心"]) span');
+ await press('#saveBtn');
+ await p.locator('#editorModal').waitFor({state:'hidden'});
+ let records=await p.evaluate(()=>JSON.parse(localStorage.getItem('dive-notes-records-v1')));
+ assert(records.length===1&&records[0].note===original&&records[0].moods.includes('開心')&&!records[0].noteOptimized&&postCalls===0,'raw save not independent');
+ await p.reload();
+ await press('#logGrid [data-edit]');
+ assert(await p.locator('#logNote').inputValue()===original,'reload lost source');
+ await p.evaluate(()=>{window.DIVE_DIARY_AI_ENDPOINT='https://ai.example.test/polish';});
+ await press('#aiOpen');await press('#aiGenerate');
+ await p.waitForFunction(()=>document.querySelector('#aiStatus').textContent.includes('正在'));
+ await press('#saveBtn');
+ await p.locator('#editorModal').waitFor({state:'hidden'});
+ records=await p.evaluate(()=>JSON.parse(localStorage.getItem('dive-notes-records-v1')));
+ assert(records.length===1&&records[0].note===original&&!records[0].noteOptimized,'pending AI blocked or modified save');
+});
+
 test('journal','Draft autosave, restore, close and cancel confirmation',async p=>{
  await click(p,'.hero-actions [data-action="new"]');
  await p.locator('#logSite').fill('草稿潛點');
@@ -576,13 +612,14 @@ async function launch(){
 }
 const opts={headless:true,args:['--no-sandbox']};
 const executablePath=['/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/opt/google/chrome/chrome','/usr/bin/chromium'].find(p=>fs.existsSync(p));
-if(!executablePath)throw Error('No preinstalled Chrome/Chromium available for functional QA');
-browser=await chromium.launch({...opts,executablePath});
+if(process.env.QA_BROWSER==='webkit')browser=await webkit.launch({headless:true});
+else{if(!executablePath)throw Error('No preinstalled Chrome/Chromium available for functional QA');browser=await chromium.launch({...opts,executablePath});}
 const selected=cases.filter(x=>(group==='all'||x.group===group)&&(!process.argv[3]||x.name.startsWith(process.argv[3])));
 assert(selected.length>0,'unknown test group '+group);
 try{
  for(const testCase of selected){
-  const ctx=await browser.newContext({viewport:{width:1280,height:820},acceptDownloads:true});
+  const touch=process.env.QA_TOUCH==='1';
+  const ctx=await browser.newContext({viewport:touch?{width:820,height:1180}:{width:1280,height:820},hasTouch:touch,isMobile:touch,acceptDownloads:true});
   const page=await ctx.newPage();
   const errs=[];
   page.on('pageerror',e=>errs.push(String(e.message||e)));

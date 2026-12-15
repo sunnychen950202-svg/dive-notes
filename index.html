@@ -8,7 +8,7 @@
   <title>潛水員的日記｜Dive Notes</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css?v=3.2">
-  <link rel="stylesheet" href="clean-ocean.css?v=4.0.6">
+  <link rel="stylesheet" href="clean-ocean.css?v=4.0.8">
 </head>
 <body>
   <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
@@ -253,7 +253,7 @@
   <div class="modal-backdrop" id="editorModal" hidden>
     <section class="editor-panel" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
       <div class="editor-head"><div><span class="kicker">A NEW CHAPTER UNDERWATER</span><h2 id="editorTitle">記錄一次潛水</h2><p>寫下數據，也寫下水下的小小感動。</p></div><button type="button" class="icon-btn" id="closeEditor" aria-label="關閉編輯視窗"><svg><use href="#i-close"/></svg></button></div>
-      <form id="logForm" class="editor-form">
+      <form id="logForm" class="editor-form" novalidate>
         <p class="diary-draft-status" id="diaryDraftStatus" role="status" aria-live="polite">輸入後會自動暫存未完成內容（僅保存在此裝置）。</p>
         <input type="hidden" name="id" id="logId">
         <div class="form-section-label"><span>01</span> 這次去了哪裡？</div>
@@ -275,7 +275,7 @@
           <p id="aiStatus" role="status" aria-live="polite"></p>
           <div id="aiPreviewArea" hidden><details open><summary>原始版本</summary><p id="aiOriginalPreview"></p></details><label for="aiPreview">AI 優化版本（可直接修改）</label><textarea id="aiPreview" rows="6" maxlength="3000"></textarea><button type="button" class="btn btn-primary" id="aiAdopt">採用 AI 版本並儲存</button></div>
         </div>
-        <div class="editor-actions"><button type="button" class="btn btn-outline" id="cancelEditor">取消</button><button type="submit" class="btn btn-outline" id="saveBtn"><svg><use href="#i-check"/></svg> 儲存原文</button><button type="button" class="btn btn-primary" id="aiOpen"><svg><use href="#i-spark"/></svg> AI 優化</button></div>
+        <div class="editor-actions"><p id="diarySaveStatus" role="alert" hidden></p><button type="button" class="btn btn-outline" id="cancelEditor">取消</button><button type="button" class="btn btn-outline" id="saveBtn"><svg><use href="#i-check"/></svg> 儲存原文</button><button type="button" class="btn btn-primary" id="aiOpen"><svg><use href="#i-spark"/></svg> AI 優化</button></div>
       </form>
     </section>
   </div>
@@ -299,6 +299,6 @@
   <script src="diary-draft.js?v=3.9" defer></script>
   <script src="ai-config.js?v=4.0.1" defer></script>
   <script src="diary-ai.js?v=4.0.7" defer></script>
-  <script src="app.js?v=4.0.7" defer></script>
+  <script src="app.js?v=4.0.8" defer></script>
 </body>
 </html>

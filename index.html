@@ -270,9 +270,8 @@
         <div class="field"><span>為這一頁加張照片 <small>（選填，單張）</small></span><label class="upload-zone" for="logPhoto"><svg><use href="#i-image"/></svg><span id="uploadLabel">點一下選擇水下照片</span><small>JPG / PNG / WebP · 儲存前自動縮圖</small></label><input type="file" id="logPhoto" accept="image/jpeg,image/png,image/webp" hidden><div id="photoPreviewWrap" class="photo-preview" hidden><img id="photoPreview" alt="待儲存的潛水照片"><button type="button" class="icon-btn remove-photo" id="removePhoto" aria-label="移除照片"><svg><use href="#i-close"/></svg></button></div></div>
         <input type="hidden" name="noteOriginal" id="noteOriginal"><input type="hidden" name="noteOptimized" id="noteOptimized"><input type="hidden" name="noteVersion" id="noteVersion" value="original">
         <div id="aiVersionTools" class="ai-version-tools" hidden><span id="aiVersionLabel"></span><button type="button" class="btn btn-outline" id="aiRestoreOriginal">還原原文</button><button type="button" class="btn btn-outline" id="aiRestoreOptimized">切換 AI 優化版</button></div>
-        <div class="ai-panel" id="aiPanel" hidden><h3>AI 潤飾潛水心得</h3><p>心得至少約 15 個中文字或 8 個英文單字才送出 AI。重新組織句子、減少重複，讓心得更自然生動；中文保留繁體中文，英文保留英文，不會自行翻譯或添加未提及的事實。原文不會被覆蓋。</p>
-          <p>不需登入或申請金鑰；服務有每日使用上限，暫停時仍可儲存原文。</p>
-          <p class="ai-privacy">按下生成即同意將本篇心得文字傳送給 Gemini AI；若服務不可用，將改由 Cloudflare 託管的 Gemma AI 潤飾。照片與其他欄位不會傳送。請勿送出不想分享的資訊。</p>
+        <div class="ai-panel" id="aiPanel" hidden><h3>AI 潤飾潛水心得</h3><p>心得至少需有約 15 個中文字或 8 個英文單字。</p>
+          <p class="ai-privacy">生成時僅將心得文字傳送至 Gemini 或 Gemma AI，照片及其他資料不會傳送。請勿輸入敏感資訊。</p>
           <div class="ai-actions"><button type="button" class="btn btn-primary" id="aiGenerate">傳送心得並生成／重新生成</button><button type="button" class="btn btn-outline" id="aiDismiss">取消優化，保留目前內容</button></div>
           <p id="aiStatus" role="status" aria-live="polite"></p>
           <div id="aiPreviewArea" hidden><details open><summary>原始版本</summary><p id="aiOriginalPreview"></p></details><label for="aiPreview">AI 優化版本（可直接修改）</label><textarea id="aiPreview" rows="6" maxlength="3000"></textarea><button type="button" class="btn btn-primary" id="aiAdopt">採用 AI 版本並儲存</button></div>

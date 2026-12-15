@@ -204,9 +204,9 @@ test('journal','Create, edit, search, sort, persisted record and delete',async p
  await click(p,'nav .nav-link[data-view="diary"]');
  assert((await count(p,'#logGrid .log-card'))===1,'Saved log absent');
  await p.locator('#searchInput').fill('不存在的名稱');
- assert((await count(p,'#logGrid .log-card'))===0,'search filter broken');
+ assert((await count(p,'#logGrid .search-match'))===0&&await visible(p,'#clearSearch'),'no-match search broken');
  await p.locator('#searchInput').fill('海龜');
- assert((await count(p,'#logGrid .log-card'))===1,'search marine life broken');
+ assert((await count(p,'#logGrid .search-match'))===1,'search marine life broken');
  await p.locator('#sortSelect').selectOption('deep');
  await click(p,'#logGrid [data-detail]');
  assert(await visible(p,'#detailModal'),'detail popup absent');
@@ -243,7 +243,9 @@ test('journal','Search multiple records, both versions, bilingual keywords and t
  const search=p.locator('#searchInput'),cards=p.locator('#logGrid .log-card-title');
  const check=async(q,expected)=>{
    await search.fill(q);
-   const got=await cards.allTextContents();
+   const got=await p.locator('#logGrid .search-match .log-card-title').allTextContents();
+   assert(await cards.count()===4,'Search must preserve all records');
+   assert(JSON.stringify((await cards.allTextContents()).slice(0,expected.length))===JSON.stringify(expected),'Matching records not first');
    assert(JSON.stringify(got)===JSON.stringify(expected),'Search '+q+': '+JSON.stringify(got));
  };
  await check('海龜',['小琉球花瓶岩','Dahab']);
@@ -258,15 +260,67 @@ test('journal','Search multiple records, both versions, bilingual keywords and t
  await click(p,'#clearSearch');assert(await cards.count()===4,'Clear empty results failed');
  await p.setViewportSize({width:820,height:1050});
  await search.evaluate(el=>{el.value='海龜';el.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:'海龜'}));});
- assert(await cards.count()===2,'IME search did not update');
+ assert(await p.locator('#logGrid .search-match').count()===2,'IME search did not update');
  assert((await p.locator('#countText').innerText()).includes('2／4'),'Search count wrong');
  await click(p,'#diarySearchForm button[type="submit"]');
- assert(await cards.count()===2,'Submit changed filter');
- assert((await p.locator('#diaryResultsTitle').innerText())==='搜尋結果','Filtered heading missing');
+ assert(await p.locator('#logGrid .search-match').count()===2&&await cards.count()===4,'Submit changed ranking');
+ assert((await p.locator('#diaryResultsTitle').innerText())==='搜尋結果（符合優先）','Ranked heading missing');
  await click(p,'#diaryClearSearch');assert(await cards.count()===4,'Clear search failed');
  assert((await p.locator('#diaryResultsTitle').innerText())==='全部潛水紀錄','Clear heading wrong');
  assert(await visible(p,'#view-diary [data-action="new"]'),'Diary new-entry shortcut missing');
  assert(await p.evaluate(()=>JSON.parse(localStorage.getItem('dive-notes-records-v1')).length)===4,'Search mutated records');
+});
+
+
+test('journal','Mood multi-select, old data, draft, export and viewport bounds',async p=>{
+ const legacy={id:'legacy-mood',site:'舊日誌',region:'台灣',date:'2026-12-10',type:'岸潛',animals:['海龜'],mood:'平靜',note:'舊心得'};
+ await p.evaluate(r=>localStorage.setItem('dive-notes-records-v1',JSON.stringify([r])),legacy);
+ await p.reload();
+ await click(p,'nav .nav-link[data-view="diary"]');
+ const search=p.locator('#searchInput');
+ for(const width of [390,820,1024,1100,1280,1366]){
+  await p.setViewportSize({width,height:900});
+  await search.fill('海龜');
+  await p.waitForTimeout(80);
+  const bounds=await p.evaluate(()=>{
+   const form=document.querySelector('#diarySearchForm'),card=document.querySelector('.diary-organize-card');
+   const c=card.getBoundingClientRect(),r=form.getBoundingClientRect();
+   return {w:innerWidth,doc:document.documentElement.scrollWidth,formRight:r.right,cardRight:c.right,buttons:[...form.querySelectorAll('button')].filter(b=>!b.hidden).map(b=>b.getBoundingClientRect().right)};
+  });
+  assert(bounds.doc<=width+2&&bounds.formRight<=bounds.cardRight+1&&bounds.buttons.every(x=>x<=bounds.formRight+1),'search overflow '+width+' '+JSON.stringify(bounds));
+ }
+ await click(p,'#diaryClearSearch');
+ await click(p,'#logGrid [data-edit]');
+ assert(await p.locator('#moodOptions input[value="平靜"]').isChecked(),'legacy mood lost');
+ await click(p,'#moodOptions label:has(input[value="開心"])');
+ await click(p,'#moodOptions label:has(input[value="驚喜"])');
+ assert(await p.locator('#moodOptions input:checked').count()===3,'moods are not independent');
+ const colors=await p.locator('#moodOptions input:checked + span').evaluateAll(els=>els.map(el=>getComputedStyle(el).backgroundColor));
+ assert(colors.every(c=>c==='rgb(52, 127, 139)'),'selected mood not visibly filled');
+ for(const width of [390,820,1024,1280]){
+  await p.setViewportSize({width,height:900});await p.waitForTimeout(300);
+  const b=await p.evaluate(()=>{const panel=document.querySelector('#editorModal .editor-panel');const r=panel.getBoundingClientRect();return {left:r.left,right:r.right,scroll:panel.scrollWidth,client:panel.clientWidth,doc:document.documentElement.scrollWidth,w:innerWidth};});
+  assert(b.left>=-1&&b.right<=width+1&&b.scroll<=b.client+2&&b.doc<=width+2,'editor overflow '+width+' '+JSON.stringify(b));
+ }
+ await p.waitForTimeout(650);
+ const draft=await p.evaluate(()=>JSON.parse(localStorage.getItem('dive-notes-editor-draft-v1:legacy-mood')));
+ assert(draft.fields.mood==='驚喜、平靜、開心','draft lost selected moods');
+ await click(p,'#saveBtn');
+ const stored=await p.evaluate(()=>JSON.parse(localStorage.getItem('dive-notes-records-v1'))[0]);
+ assert(JSON.stringify(stored.moods)===JSON.stringify(['驚喜','平靜','開心'])&&stored.mood==='驚喜、平靜、開心','saved moods incorrect');
+ await p.reload();await p.locator('#searchInput').fill('開心');
+ assert(await p.locator('#logGrid .search-match').count()===1,'secondary mood not searchable');
+ await click(p,'#logGrid [data-detail]');
+ assert((await p.locator('.detail-tags').innerText()).includes('驚喜、平靜、開心'),'detail missing moods');
+ await click(p,'#detailContent [data-edit]');
+ assert(await p.locator('#moodOptions input:checked').count()===3,'multi-mood reload lost selections');
+ await click(p,'#moodOptions label:has(input[value="驚喜"])');
+ assert(await p.locator('#moodOptions input:checked').count()===2,'cannot deselect');
+ await click(p,'#saveBtn');
+ await click(p,'#diaryClearSearch');
+ await click(p,'#logGrid [data-detail]');
+ const doc=await downloadCheck(p,'#detailContent [data-entry-export="word"]','word');
+ assert(doc.contents.length>100,'mood document export failed');
 });
 
 test('journal','Draft autosave, restore, close and cancel confirmation',async p=>{

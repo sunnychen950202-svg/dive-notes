@@ -23,7 +23,7 @@
           '　｜　水溫：'+number(r.temp)+(r.temp!=null?' °C':'')});
       out.push({type:'para',text:'能見度：'+number(r.visibility)+(r.visibility!=null?' m':'')+
           '　｜　氣瓶壓力：'+number(r.airStart)+' → '+number(r.airEnd)+' bar'});
-      out.push({type:'para',text:'心情：'+(r.mood||'未填寫')+'　｜　海洋生物：'+(Array.isArray(r.animals)&&r.animals.length?r.animals.join('、'):'未記錄')});
+      out.push({type:'para',text:'心情：'+((Array.isArray(r.moods)?r.moods.join('、'):r.mood)||'未填寫')+'　｜　海洋生物：'+(Array.isArray(r.animals)&&r.animals.length?r.animals.join('、'):'未記錄')});
       if(r.photo&&/^data:image\/(jpeg|png|webp);base64,/.test(r.photo))
         out.push({type:'photo',text:'水下照片',src:r.photo});
       out.push({type:'heading',text:'這次的水下故事'});

@@ -361,3 +361,37 @@ main > .view.is-current-view:not([hidden]){display:block;visibility:visible}
 .diary-search-clear[hidden]{display:none!important}
 #diaryResultsTitle{scroll-margin-top:20px}
 @media(max-width:600px){.diary-search-form{gap:5px}.diary-search-btn,.diary-search-clear{padding:0 9px;font-size:12px}}
+
+/* V4.0.6 — intrinsic sizing, ranked results and clear selected moods. */
+.view-diary .diary-organize-card .diary-search-form{
+ display:flex;flex-wrap:nowrap;align-items:stretch;min-width:0;max-width:100%;width:100%;box-sizing:border-box;
+}
+.view-diary .diary-organize-card .diary-search-form .search-wrap{
+ flex:1 1 0%;width:auto;min-width:0;max-width:100%;box-sizing:border-box;
+}
+.view-diary .diary-organize-card .diary-search-form .search-wrap input{
+ width:100%;min-width:0;max-width:100%;box-sizing:border-box;
+}
+.view-diary .diary-organize-card .diary-search-form button{flex:0 0 auto;min-width:0;max-width:100%;box-sizing:border-box}
+.view-diary .diary-organize-card .select-wrap select{min-height:44px;line-height:1.4;padding-top:8px;padding-bottom:8px;box-sizing:border-box}
+.view-diary .log-grid.is-searching{grid-auto-rows:auto}
+.diary-other-heading{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 0 2px;border-top:1px solid #dce9ea;color:#426a75}
+.diary-other-heading h3{margin:0;font-size:17px}.diary-other-heading span{font-size:12px;color:#607c86}
+#logGrid .search-match{border-color:#83b7bd!important}
+#editorModal{position:fixed;inset:0;width:100%;max-width:100vw;box-sizing:border-box;overflow:hidden}
+#editorModal .editor-panel{width:min(610px,100%);flex:0 1 610px;min-width:0;max-width:100%;box-sizing:border-box;overflow-x:hidden;overflow-y:auto}
+#editorModal .editor-head,#editorModal .editor-form,#editorModal .field,#editorModal .voice-field,#editorModal .form-grid{min-width:0;max-width:100%;box-sizing:border-box}
+#editorModal .form-grid:not(.form-grid-3){grid-template-columns:repeat(2,minmax(0,1fr))}
+#editorModal .field input:not([type=checkbox]):not([type=radio]):not([type=file]),#editorModal .field select,#editorModal .field textarea{min-width:0;max-width:100%;box-sizing:border-box}
+#editorModal .mood-options,#editorModal .animal-options{max-width:100%;min-width:0;flex-wrap:wrap}
+#editorModal .mood-options label,#editorModal .animal-options label{max-width:100%;min-width:0;position:relative}
+#editorModal .mood-options label>span,#editorModal .animal-options label>span{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#editorModal .mood-options label input:checked+span,#editorModal .animal-options label input:checked+span{
+ background:#347f8b!important;background-image:none!important;border-color:#286a77!important;color:#fff!important;font-weight:700;
+}
+#editorModal .mood-options label input:checked+span::after{content:"✓";margin-left:7px;font-weight:800}
+#editorModal .animal-cover-hint{overflow-wrap:anywhere}
+#editorModal .editor-actions{max-width:100%;min-width:0;flex-wrap:wrap}
+#logGrid .log-measures{flex-wrap:wrap}
+#logGrid .log-measure{min-width:0;overflow-wrap:anywhere}
+@media(max-width:600px){#editorModal .editor-panel{width:100%;flex-basis:100%} .view-diary .diary-search-form button{padding-inline:9px}}

@@ -72,7 +72,13 @@ jobs:
         if: success() || failure()
         run: node tests/qa-browser.cjs journal Create
       - name: Multi-record diary search and IME
+        id: jsearch
+        if: success() || failure()
         run: node tests/qa-browser.cjs journal Search
+      - name: Mood multi-select and viewport bounds
+        id: jmood
+        if: success() || failure()
+        run: node tests/qa-browser.cjs journal Mood
       - name: AI journal versions, reversible editing and request failures (mock API)
         id: jai
         if: success() || failure()
@@ -127,6 +133,8 @@ jobs:
           echo "nav: ${{ steps.nav.outcome }}"
           echo "explore: ${{ steps.explore.outcome }}"
           echo "jcrud: ${{ steps.jcrud.outcome }}"
+          echo "jsearch: ${{ steps.jsearch.outcome }}"
+          echo "jmood: ${{ steps.jmood.outcome }}"
           echo "jai: ${{ steps.jai.outcome }}"
           echo "jdraft: ${{ steps.jdraft.outcome }}"
           echo "jexport: ${{ steps.jexport.outcome }}"
@@ -142,6 +150,8 @@ jobs:
           test "${{ steps.nav.outcome }}" = success &&
           test "${{ steps.explore.outcome }}" = success &&
           test "${{ steps.jcrud.outcome }}" = success &&
+          test "${{ steps.jsearch.outcome }}" = success &&
+          test "${{ steps.jmood.outcome }}" = success &&
           test "${{ steps.jai.outcome }}" = success &&
           test "${{ steps.jdraft.outcome }}" = success &&
           test "${{ steps.jexport.outcome }}" = success &&

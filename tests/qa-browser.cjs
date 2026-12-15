@@ -249,6 +249,9 @@ test('journal','Search multiple records, both versions, bilingual keywords and t
    assert(JSON.stringify(got)===JSON.stringify(expected),'Search '+q+': '+JSON.stringify(got));
  };
  await check('海龜',['小琉球花瓶岩','Dahab']);
+ await click(p,'#logGrid .search-match [data-detail]');
+ assert(await visible(p,'#detailModal'),'Clicking a result after typing did not open detail');
+ await click(p,'#closeDetail');
  await check('海龟',['小琉球花瓶岩','Dahab']);
  await check('SEA TURTLE',['小琉球花瓶岩','Dahab']);
  await check('緊張',['小琉球花瓶岩']);

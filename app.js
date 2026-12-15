@@ -149,11 +149,16 @@
     })));
     return matches(query)||terms.every(matches);
   }
+  let lastRenderedQuery=null;
+  function syncDiarySearch(){
+    if(normalizeSearch($('#searchInput')?.value)!==lastRenderedQuery)renderDiary();
+  }
   function clearDiarySearch(){
     $('#searchInput').value='';renderDiary();
   }
   function renderDiary() {
     const query=normalizeSearch($('#searchInput')?.value);
+    lastRenderedQuery=query;
     const sort = $('#sortSelect')?.value || 'newest';
     const list=[...records];
     $('#diaryResultsTitle').textContent=query?'搜尋結果（符合優先）':'全部潛水紀錄';
@@ -619,11 +624,11 @@
     $('#diaryPdfBtn').addEventListener('click',()=>exportDiaryDocument('pdf'));
     $('#diaryWordBtn').addEventListener('click',()=>exportDiaryDocument('word'));
     const diarySearch=$('#searchInput');
-    diarySearch.addEventListener('input',e=>{if(!e.isComposing)renderDiary();});
-    ['compositionend','change','search'].forEach(event=>diarySearch.addEventListener(event,renderDiary));
+    diarySearch.addEventListener('input',e=>{if(!e.isComposing)syncDiarySearch();});
+    ['compositionend','change','search'].forEach(event=>diarySearch.addEventListener(event,syncDiarySearch));
     $('#diaryClearSearch').addEventListener('click',clearDiarySearch);
     $('#diarySearchForm').addEventListener('submit',e=>{
-      e.preventDefault();renderDiary();diarySearch.blur();
+      e.preventDefault();syncDiarySearch();diarySearch.blur();
       $('#diaryResultsTitle').scrollIntoView({block:'start',behavior:'smooth'});
     });
     $('#sortSelect').addEventListener('change',renderDiary);

@@ -326,6 +326,31 @@ test('journal','Mood multi-select, old data, draft, export and viewport bounds',
  assert(doc.contents.length>100,'mood document export failed');
 });
 
+
+test('journal','Save without AI even when service is offline or returns HTTP 502',async p=>{
+ let calls=0;
+ await p.route('**/polish',route=>{calls++;return route.fulfill({status:502,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({code:'GEMINI_REQUEST',upstreamStatus:400})});});
+ await p.evaluate(()=>{window.DIVE_DIARY_AI_ENDPOINT='';});
+ await click(p,'.hero-actions [data-action="new"]');
+ await p.locator('#logSite').fill('直接儲存驗收');
+ await p.locator('#logNote').fill('今天天氣很好 有一隻很大隻的海龜從我旁邊游過 非常開心');
+ await click(p,'#moodOptions label:has(input[value="開心"])');
+ await click(p,'#moodOptions label:has(input[value="驚喜"])');
+ await click(p,'#saveBtn');
+ await p.locator('#editorModal').waitFor({state:'hidden'});
+ let saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('dive-notes-records-v1'))[0]);
+ assert(saved.note.includes('非常開心')&&saved.moods.length===2&&!saved.noteOptimized&&calls===0,'direct save depended on AI');
+ await p.reload();await click(p,'#logGrid [data-edit]');
+ await p.evaluate(()=>{window.DIVE_DIARY_AI_ENDPOINT='https://ai.example.test/polish';});
+ await click(p,'#aiOpen');await click(p,'#aiGenerate');
+ await p.waitForFunction(()=>document.querySelector('#aiStatus').textContent.includes('HTTP 502'));
+ assert((await p.locator('#logNote').inputValue())===saved.note,'failed optimization changed source');
+ await click(p,'#saveBtn');
+ await p.locator('#editorModal').waitFor({state:'hidden'});
+ const after=await p.evaluate(()=>JSON.parse(localStorage.getItem('dive-notes-records-v1'))[0]);
+ assert(after.note===saved.note&&after.moods.length===2,'failed optimization prevented save');
+});
+
 test('journal','Draft autosave, restore, close and cancel confirmation',async p=>{
  await click(p,'.hero-actions [data-action="new"]');
  await p.locator('#logSite').fill('草稿潛點');

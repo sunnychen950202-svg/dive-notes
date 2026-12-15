@@ -45,7 +45,7 @@ export default {
   const origin=request.headers.get('Origin'),allowed=env.ALLOWED_ORIGIN||'https://sunnychen950202-svg.github.io';
   const cors=origin===allowed?{'Access-Control-Allow-Origin':allowed,'Vary':'Origin'}:{};
   const url=new URL(request.url);
-  if(url.pathname==='/health'&&request.method==='GET')return json({ready:!!(env.GEMINI_API_KEY&&env.QUOTA),model:env.GEMINI_MODEL||'gemini-3.5-flash-lite',revision:'4.0.4'},200,cors);
+  if(url.pathname==='/health'&&request.method==='GET')return json({ready:!!(env.GEMINI_API_KEY&&env.QUOTA),model:env.GEMINI_MODEL||'gemini-3.5-flash-lite',revision:'4.0.7'},200,cors);
   if(url.pathname!=='/polish')return json({error:'Not found'},404,cors);
   if(origin!==allowed)return json({error:'Origin not allowed'},403,cors);
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...cors,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600'}});
@@ -67,13 +67,21 @@ export default {
    const model=env.GEMINI_MODEL||'gemini-3.5-flash-lite';if(!/^[a-z0-9.-]+$/.test(model))return json({error:'Service unavailable'},503,cors);
    const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{
     method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
-    body:JSON.stringify({system_instruction:{parts:[{text:rewriteInstruction(data.note)}]},contents:[{role:'user',parts:[{text:data.note}]}],generationConfig:{temperature:.7,maxOutputTokens:4096}}),signal:AbortSignal.timeout(25000)
+    body:JSON.stringify({system_instruction:{parts:[{text:rewriteInstruction(data.note)}]},contents:[{role:'user',parts:[{text:data.note}]}],generationConfig:{maxOutputTokens:4096}}),signal:AbortSignal.timeout(25000)
    });
    if(!response.ok){
     const status=response.status;
-    const code=status===401||status===403?'GEMINI_AUTH':status===404?'GEMINI_MODEL':status===400?'GEMINI_REQUEST':status===429?'GEMINI_RATE_LIMIT':'GEMINI_UPSTREAM';
-    console.warn('AI upstream status',status,code);
-    return json({error:'AI unavailable',code,upstreamStatus:status},status===429?429:502,cors);
+    // Classify upstream errors without exposing Google response text, API keys or diary data.
+    let err={};try{err=(await response.json())?.error||{};}catch{}
+    const reasons=Array.isArray(err.details)?err.details.map(d=>d?.reason):[];
+    const message=typeof err.message==='string'?err.message:'';
+    let code=status===401||status===403?'GEMINI_AUTH':status===404?'GEMINI_MODEL':status===400?'GEMINI_REQUEST':status===429?'GEMINI_RATE_LIMIT':'GEMINI_UPSTREAM';
+    if(reasons.some(r=>['API_KEY_INVALID','API_KEY_SERVICE_BLOCKED','API_KEY_HTTP_REFERRER_BLOCKED','API_KEY_IP_ADDRESS_BLOCKED','ACCESS_TOKEN_TYPE_UNSUPPORTED','API_KEY_EXPIRED','SERVICE_DISABLED'].includes(r))||/API key (?:is |was )?(?:not valid|invalid|expired|reported as leaked)|invalid (?:api|auth) key/i.test(message))code='GEMINI_AUTH';
+    else if(status===402||/billing|payment required|prepaid|credit balance/i.test(message))code='GEMINI_BILLING';
+    else if(err.status==='FAILED_PRECONDITION')code='GEMINI_PRECONDITION';
+    const safeStatus=['INVALID_ARGUMENT','FAILED_PRECONDITION','UNAUTHENTICATED','PERMISSION_DENIED','NOT_FOUND','RESOURCE_EXHAUSTED','UNAVAILABLE','INTERNAL'].includes(err.status)?err.status:undefined;
+    console.warn('AI upstream status',status,code,safeStatus||'');
+    return json({error:'AI unavailable',code,upstreamStatus:status,...(safeStatus?{upstreamType:safeStatus}:{})},status===429?429:502,cors);
    }
    const result=await response.json(),candidate=result.candidates?.[0];
    const output=candidate?.content?.parts?.filter(p=>!p.thought).map(p=>p.text||'').join('').trim();

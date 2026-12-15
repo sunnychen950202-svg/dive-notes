@@ -64,3 +64,14 @@ test('bilingual rewrite explicitly preserves English and Traditional Chinese and
  for(const [note] of samples){const r=await worker.fetch(req({note}),env);assert.equal(r.status,200);assert.notEqual((await r.json()).text,note);}
  assert.equal(i,2);
 });
+
+test('upstream 400 key and project errors are classified without sensitive details',async t=>{
+ let body={error:{status:'INVALID_ARGUMENT',message:'API key not valid. private content',details:[{reason:'API_KEY_INVALID'}]}};
+ t.mock.method(globalThis,'fetch',async()=>Response.json(body,{status:400}));
+ const env={GEMINI_API_KEY:'fake',QUOTA:{idFromName:()=>1,get:()=>({fetch:async()=>new Response(null,{status:200})})}};
+ let response=await worker.fetch(req({note:'測試'}),env);
+ assert.deepEqual(await response.json(),{error:'AI unavailable',code:'GEMINI_AUTH',upstreamStatus:400,upstreamType:'INVALID_ARGUMENT'});
+ body={error:{status:'FAILED_PRECONDITION',message:'not supported in region'}};
+ response=await worker.fetch(req({note:'測試'}),env);
+ assert.equal((await response.json()).code,'GEMINI_PRECONDITION');
+});

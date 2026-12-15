@@ -79,6 +79,10 @@ jobs:
         id: jmood
         if: success() || failure()
         run: node tests/qa-browser.cjs journal Mood
+      - name: Independent original save with offline or failing AI
+        id: jdirect
+        if: success() || failure()
+        run: node tests/qa-browser.cjs journal Save
       - name: AI journal versions, reversible editing and request failures (mock API)
         id: jai
         if: success() || failure()
@@ -152,6 +156,7 @@ jobs:
           test "${{ steps.jcrud.outcome }}" = success &&
           test "${{ steps.jsearch.outcome }}" = success &&
           test "${{ steps.jmood.outcome }}" = success &&
+          test "${{ steps.jdirect.outcome }}" = success &&
           test "${{ steps.jai.outcome }}" = success &&
           test "${{ steps.jdraft.outcome }}" = success &&
           test "${{ steps.jexport.outcome }}" = success &&

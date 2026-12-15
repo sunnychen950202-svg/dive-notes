@@ -27,7 +27,7 @@ jobs:
           const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
           const page=await browser.newPage();
           const base='https://dive-notes-ai.sunny-chen950202.workers.dev';
-          const samples=[{lang:'zh',original:'今天去小琉球潛水，早上有點緊張，後來看到很多海龜，有一隻離我很近，覺得很酷，海水也很漂亮，今天真的玩得很開心，下次還想再來。'},{lang:'en',original:'Today I went diving in Xiaoliuqiu. I was kind of nervous at first and then I saw a lot of sea turtles. One was very close to me and it was really cool. The water was really pretty. I had a really good time and I want to go back again.'}];
+          const samples=[{lang:'short-zh',original:'今天天氣很好 有一隻很大隻的海龜從我旁邊游過 非常開心'},{lang:'zh',original:'今天去小琉球潛水，早上有點緊張，後來看到很多海龜，有一隻離我很近，覺得很酷，海水也很漂亮，今天真的玩得很開心，下次還想再來。'},{lang:'en',original:'Today I went diving in Xiaoliuqiu. I was kind of nervous at first and then I saw a lot of sea turtles. One was very close to me and it was really cool. The water was really pretty. I had a really good time and I want to go back again.'}];
           try {
             let ready=false;
             for(let n=0;n<14;n++){
@@ -35,13 +35,13 @@ jobs:
                 const response=await page.goto(base+'/health',{waitUntil:'domcontentloaded',timeout:12000});
                 const health=JSON.parse(await page.locator('body').innerText());
                 console.log('Health',response.status(),JSON.stringify(health));
-                if(response.ok()&&health.ready&&health.revision==='4.0.4'&&health.model==='gemini-3.5-flash-lite'){ready=true;break;}
+                if(response.ok()&&health.ready&&health.revision==='4.0.7'&&health.model==='gemini-3.5-flash-lite'){ready=true;break;}
               }catch(e){console.log('Health retry',e.message.slice(0,150));}
               await new Promise(r=>setTimeout(r,6000));
             }
             assert.ok(ready,'New Worker revision not yet ready');
             for(const {lang,original} of samples){
-            await page.goto('https://sunnychen950202-svg.github.io/dive-notes/?v=4.0.4',{waitUntil:'load',timeout:30000});
+            await page.goto('https://sunnychen950202-svg.github.io/dive-notes/?v=4.0.7',{waitUntil:'load',timeout:30000});
             await page.locator('.hero-actions [data-action="new"]').first().click();
             await page.locator('#logSite').fill('QA live test '+lang);
             await page.locator('#logDate').fill('2026-12-14');
@@ -58,7 +58,7 @@ jobs:
             const normalize=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
             assert.notEqual(normalize(body.text),normalize(original),'AI echoed rough source without substantive changes');
             if(lang==='en'){assert.ok(/[a-z]{3,}/i.test(body.text)&&!/[\u4e00-\u9fff]/.test(body.text),'English diary unexpectedly translated');assert.match(body.text,/turtle/i);}
-            else {assert.match(body.text,/海龜/);assert.match(body.text,/小琉球/);}
+            else {assert.match(body.text,/海龜/);if(lang==='zh')assert.match(body.text,/小琉球/);}
             await page.locator('#aiPreviewArea').waitFor({state:'visible'});
             assert.equal(await page.locator('#aiPreview').inputValue(),body.text);
             assert.equal(await page.locator('#logNote').inputValue(),original);

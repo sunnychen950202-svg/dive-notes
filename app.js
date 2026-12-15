@@ -29,10 +29,10 @@
   };
   const getMoods=r=>normalizeMoods(Array.isArray(r.moods)?r.moods:r.mood);
   const moodText=r=>getMoods(r).join('、');
-  const selectedMoods=()=>$('#moodOptions input:checked').map(el=>el.value);
+  const selectedMoods=()=>$$('#moodOptions input:checked').map(el=>el.value);
   function setMoods(value){
     const selected=normalizeMoods(value);
-    $('#moodOptions input').forEach(el=>el.checked=selected.includes(el.value));
+    $$('#moodOptions input').forEach(el=>el.checked=selected.includes(el.value));
   }
   records = loadRecords();
 
@@ -423,7 +423,7 @@
       airStart:$('#logAirStart').value,airEnd:$('#logAirEnd').value,moods:selectedMoods(),
       animals,coverAnimal,note:$('#logNote').value,...window.DiveDiaryAI.versions(draftFormSnapshot().fields),photo:selectedPhoto});
     let next;if(original)next=records.map(v=>v.id===original.id?r:v);else next=[r,...records];
-    if(saveRecords(next)){clearTimeout(draftTimer);draftTimer=null;window.DiveDiaryDraft?.clear(draftKey);closeEditor(true);navigate('diary');toast(original?'日誌更新完成，回憶已珍藏。':'成功儲存！新的一頁海洋故事完成了。');}
+    if(saveRecords(next)){resetAIEditor();clearTimeout(draftTimer);draftTimer=null;window.DiveDiaryDraft?.clear(draftKey);closeEditor(true);navigate('diary');toast(original?'日誌更新完成，回憶已珍藏。':'成功儲存！新的一頁海洋故事完成了。');}
   }
   function resetAIEditor(){
     aiEpoch++;aiController?.abort();aiController=null;aiPending=false;aiSource='';aiBefore='';
@@ -586,6 +586,12 @@
     $('#logForm').addEventListener('change',scheduleDraft);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)flushDraft();});
     window.addEventListener('pagehide',flushDraft);
+    $('#logForm').addEventListener('invalid',e=>{
+      const field=e.target;
+      if(!field.matches('input,textarea,select'))return;
+      const label=field.closest('label')?.querySelector('span')?.textContent?.trim()||'欄位';
+      toast('請確認「'+label+'」：'+field.validationMessage);
+    },true);
     $('#logForm').addEventListener('submit',saveForm);$('#closeEditor').addEventListener('click',closeEditor);$('#cancelEditor').addEventListener('click',closeEditor);
     $('#organizeBtn').addEventListener('click',organizeNote);
     $('#aiOpen').addEventListener('click',openAIPanel);

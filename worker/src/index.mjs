@@ -12,31 +12,49 @@ function rewriteInstruction(note){
  return SYSTEM+'\nRequired output language: '+sourceLanguage(note)+'.\nRewrite the source as a complete, more expressive diary. Keep its meaning, but make a substantive improvement in wording and sentence structure. Do not echo a rough draft verbatim.';
 }
 const BACKUP_MODEL='@cf/google/gemma-4-26b-a4b-it';
+const PROBE_NOTES=new Set(['今天潛水看見海龜，覺得很開心。','I saw a sea turtle while diving. I was very happy.']);
+function backupError(e){
+ const code=Number(e?.code);
+ const known=new Set([3006,3007,3008,3023,3036,3040,3041,3042,5007,5016,5018,5028,5035]);
+ const found=String(e?.message||'').match(/\b(3006|3007|3008|3023|3036|3040|3041|3042|5007|5016|5018|5028|5035)\b/);
+ const numeric=known.has(code)?code:found?Number(found[1]):0;
+ if(numeric===3036)return 'CF_FREE_QUOTA';
+ if(numeric===5035)return 'CF_PAID_REQUIRED';
+ if([3023,3041,5016,5018].includes(numeric))return 'CF_ACCESS';
+ if([3042,5007,5028].includes(numeric))return 'CF_MODEL';
+ if(numeric===3040)return 'CF_CAPACITY';
+ if([3007,3008].includes(numeric)||e?.message==='backup timeout')return 'CF_TIMEOUT';
+ return 'CF_INFERENCE';
+}
 async function backupPolish(env,note){
- if(!env.AI||typeof env.AI.run!=='function')return null;
+ if(!env.AI||typeof env.AI.run!=='function')return {code:'CF_NOT_BOUND'};
  let timer;
  try{
   const result=await Promise.race([
    env.AI.run(BACKUP_MODEL,{
     messages:[{role:'system',content:rewriteInstruction(note)+'\nReturn only the final polished diary. Do not include reasoning or analysis.'},{role:'user',content:note}],
-    max_completion_tokens:3072,temperature:0.7,store:false,stream:false
+    chat_template_kwargs:{enable_thinking:false},
+    max_completion_tokens:Math.min(3072,Math.max(384,note.length*3+96)),store:false
    }),
-   new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('backup timeout')),18000);})
+   new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('backup timeout')),23000);})
   ]);
   const choice=result?.choices?.[0];
-  if(choice?.finish_reason&&choice.finish_reason!=='stop')return null;
+  if(choice?.message?.refusal||choice?.finish_reason==='content_filter')return {code:'CF_REFUSED'};
+  if(choice?.finish_reason&&choice.finish_reason!=='stop')return {code:choice.finish_reason==='length'?'CF_LENGTH':'CF_OUTPUT'};
   const output=typeof choice?.message?.content==='string'?choice.message.content:typeof result?.response==='string'?result.response:'';
   const clean=output.trim();
-  if(!clean||clean.length>3000||/<think>|<\/think>|<\|channel\|>/i.test(clean))return null;
-  if(sourceLanguage(note)==='English'&&/\p{Script=Han}/u.test(clean))return null;
+  if(!clean||clean.length>3000||/<think>|<\/think>|<\|channel\|>/i.test(clean))return {code:'CF_OUTPUT'};
+  if(sourceLanguage(note)==='English'&&/\p{Script=Han}/u.test(clean))return {code:'CF_OUTPUT'};
   console.info('AI generation provider','cloudflare-gemma');
-  return clean;
- }catch{console.warn('AI backup unavailable');return null;}
+  return {text:clean};
+ }catch(e){return {code:backupError(e)};}
  finally{clearTimeout(timer);}
 }
-async function backupResponse(env,note,cors){
- const output=await backupPolish(env,note);
- return output?json({text:output,provider:'cloudflare-gemma'},200,cors):null;
+async function backupResponse(env,note,cors,primaryCode,upstreamStatus){
+ const result=await backupPolish(env,note);
+ if(result.text)return json({text:result.text,provider:'cloudflare-gemma'},200,cors);
+ console.warn('AI backup unavailable',result.code);
+ return json({error:'AI temporarily unavailable',code:'AI_BOTH_UNAVAILABLE',primaryCode,backupCode:result.code,...(upstreamStatus?{upstreamStatus}:{})},503,cors);
 }
 const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers}});
 const bounded=(v,fallback,max)=>{const n=Number(v);return Number.isSafeInteger(n)&&n>0?Math.min(n,max):fallback;};
@@ -72,7 +90,7 @@ export default {
   const origin=request.headers.get('Origin'),allowed=env.ALLOWED_ORIGIN||'https://sunnychen950202-svg.github.io';
   const cors=origin===allowed?{'Access-Control-Allow-Origin':allowed,'Vary':'Origin'}:{};
   const url=new URL(request.url);
-  if(url.pathname==='/health'&&request.method==='GET')return json({ready:!!(env.GEMINI_API_KEY&&env.QUOTA),model:env.GEMINI_MODEL||'gemini-3.5-flash-lite',revision:'4.0.9',backup:!!env.AI,backupModel:BACKUP_MODEL},200,cors);
+  if(url.pathname==='/health'&&request.method==='GET')return json({ready:!!(env.GEMINI_API_KEY&&env.QUOTA),model:env.GEMINI_MODEL||'gemini-3.5-flash-lite',revision:'4.0.10',backup:!!env.AI,backupModel:BACKUP_MODEL},200,cors);
   if(url.pathname!=='/polish')return json({error:'Not found'},404,cors);
   if(origin!==allowed)return json({error:'Origin not allowed'},403,cors);
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...cors,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600'}});
@@ -90,6 +108,11 @@ export default {
    const id=await hashIP(ip,key,day),quota=env.QUOTA.get(env.QUOTA.idFromName('site-global'));
    const gate=await quota.fetch('https://quota.internal/check',{method:'POST',body:JSON.stringify({id,day})});
    if(!gate.ok)return json({error:gate.status===429?'Daily limit reached':'Service unavailable',code:gate.status===429?'DAILY_LIMIT':'QUOTA_UNAVAILABLE'},gate.status===429?429:503,cors);
+   // Fixed, non-private synthetic test inputs only. The probe uses the same origin and daily quota checks.
+   if(url.searchParams.get('probe')==='backup'){
+    if(!PROBE_NOTES.has(data.note))return json({error:'Invalid probe'},400,cors);
+    return await backupResponse(env,data.note,cors,'PROBE');
+   }
    stage='gemini';
    const model=env.GEMINI_MODEL||'gemini-3.5-flash-lite';if(!/^[a-z0-9.-]+$/.test(model))return json({error:'Service unavailable'},503,cors);
    const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{
@@ -105,14 +128,12 @@ export default {
     let code=status===401||status===403?'GEMINI_AUTH':status===404?'GEMINI_MODEL':status===400?'GEMINI_REQUEST':status===429?'GEMINI_RATE_LIMIT':'GEMINI_UPSTREAM';
     if(reasons.some(r=>['API_KEY_INVALID','API_KEY_SERVICE_BLOCKED','API_KEY_HTTP_REFERRER_BLOCKED','API_KEY_IP_ADDRESS_BLOCKED','ACCESS_TOKEN_TYPE_UNSUPPORTED','API_KEY_EXPIRED','SERVICE_DISABLED'].includes(r))||/API key (?:is |was )?(?:not valid|invalid|expired|reported as leaked)|invalid (?:api|auth) key/i.test(message))code='GEMINI_AUTH';
     else if(status===402||/billing|payment required|prepaid|credit balance/i.test(message))code='GEMINI_BILLING';
-    else if(err.status==='FAILED_PRECONDITION')code='GEMINI_PRECONDITION';
+    else if(err.status==='FAILED_PRECONDITION')code=/location|region|country/i.test(message)?'GEMINI_REGION':/free tier/i.test(message)?'GEMINI_FREE_TIER':'GEMINI_PRECONDITION';
     const safeStatus=['INVALID_ARGUMENT','FAILED_PRECONDITION','UNAUTHENTICATED','PERMISSION_DENIED','NOT_FOUND','RESOURCE_EXHAUSTED','UNAVAILABLE','INTERNAL'].includes(err.status)?err.status:undefined;
     console.warn('AI upstream status',status,code,safeStatus||'');
     // Fail over only for availability, account prerequisites or quota, never a content-safety refusal.
-    if(['GEMINI_PRECONDITION','GEMINI_BILLING','GEMINI_RATE_LIMIT','GEMINI_UPSTREAM','GEMINI_MODEL'].includes(code)){
-      const fallback=await backupResponse(env,data.note,cors);
-      if(fallback)return fallback;
-      if(env.AI)return json({error:'AI temporarily unavailable',code:'AI_BOTH_UNAVAILABLE',primaryCode:code,upstreamStatus:status},503,cors);
+    if(env.AI&&['GEMINI_PRECONDITION','GEMINI_REGION','GEMINI_FREE_TIER','GEMINI_BILLING','GEMINI_RATE_LIMIT','GEMINI_UPSTREAM','GEMINI_MODEL'].includes(code)){
+      return await backupResponse(env,data.note,cors,code,status);
     }
     return json({error:'AI unavailable',code,upstreamStatus:status,...(safeStatus?{upstreamType:safeStatus}:{})},status===429?429:502,cors);
    }
@@ -121,7 +142,7 @@ export default {
    if(candidate?.finishReason!=='STOP'||!output||output.length>3000)return json({error:'Invalid AI response',code:'GEMINI_INVALID_OUTPUT'},502,cors);
    return json({text:output},200,cors);
   }catch(e){const code=stage==='quota'?'QUOTA_UNAVAILABLE':e?.name==='TimeoutError'||e?.name==='AbortError'?'GEMINI_TIMEOUT':'GEMINI_TRANSPORT';console.warn('AI relay stage',code);
-    if(stage==='gemini'&&env.AI){const fallback=await backupResponse(env,data.note,cors);if(fallback)return fallback;return json({error:'AI temporarily unavailable',code:'AI_BOTH_UNAVAILABLE',primaryCode:code},503,cors);}
+    if(stage==='gemini'&&env.AI)return await backupResponse(env,data.note,cors,code);
     return json({error:'Service unavailable',code},503,cors);
   }
  }

@@ -13,7 +13,7 @@ permissions:
 jobs:
   live-ai:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 6
     steps:
       - uses: actions/setup-node@v4
         with:
@@ -36,13 +36,24 @@ jobs:
                 const response=await page.goto(base+'/health',{waitUntil:'domcontentloaded',timeout:12000});
                 const health=JSON.parse(await page.locator('body').innerText());
                 console.log('Health',response.status(),JSON.stringify(health));
-                if(response.ok()&&health.ready&&health.revision==='4.0.9'&&health.backup===true){ready=true;break;}
+                if(response.ok()&&health.ready&&health.revision==='4.0.10'&&health.backup===true){ready=true;break;}
               }catch(e){console.log('Health retry',e.message.slice(0,150));}
               await new Promise(r=>setTimeout(r,6000));
             }
             assert.ok(ready,'New Worker revision not yet ready');
+            await page.goto('https://sunnychen950202-svg.github.io/dive-notes/?v=4.0.10',{waitUntil:'load',timeout:30000});
+            const probes=['今天潛水看見海龜，覺得很開心。','I saw a sea turtle while diving. I was very happy.'];
+            const outcomes=[];
+            for(const note of probes){
+              const result=await page.evaluate(async ({base,note})=>{
+                const r=await fetch(base+'/polish?probe=backup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({note}),signal:AbortSignal.timeout(35000)});
+                return {status:r.status,body:await r.json()};
+              },{base,note});
+              console.log('Independent backup result',JSON.stringify(result));
+              outcomes.push(result.status===200&&result.body.provider==='cloudflare-gemma'&&typeof result.body.text==='string'&&result.body.text.trim()!==note);
+            }
             for(const {lang,original} of samples){
-            await page.goto('https://sunnychen950202-svg.github.io/dive-notes/?v=4.0.9',{waitUntil:'load',timeout:30000});
+            await page.goto('https://sunnychen950202-svg.github.io/dive-notes/?v=4.0.10',{waitUntil:'load',timeout:30000});
             await page.locator('.hero-actions [data-action="new"]').first().click();
             await page.locator('#logSite').fill('QA live test '+lang);
             await page.locator('#logDate').fill('2026-12-14');
@@ -73,5 +84,6 @@ jobs:
             assert.equal(await page.locator('.detail-note').innerText(),original);
             console.log('REAL AI PASS',lang,'original preserved and restored:',body.text);
             }
+            assert.ok(outcomes.every(Boolean),'Independent backup generation failed');
           } finally {await browser.close();}
           JS

@@ -490,7 +490,7 @@
     aiController=controller;aiPending=true;
     $('#aiGenerate').disabled=true;$('#aiAdopt').disabled=true;$('#aiPreviewArea').hidden=true;
     $('#aiStatus').textContent='AI 正在潤飾文字……原文仍保留。';
-    const timer=setTimeout(()=>controller.abort(),35000);
+    const timer=setTimeout(()=>controller.abort(),45000);
     try{
       const result=await window.DiveDiaryAI.polish(source,controller.signal);
       if(epoch!==aiEpoch||$('#editorModal').hidden)return;

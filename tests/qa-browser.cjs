@@ -624,7 +624,7 @@ test('final','Short notes block AI, dates reject future, samples never touch sto
  assert(await count(p,'#sampleDiaries article')===2,'Sample count wrong');
  assert(await p.evaluate(()=>JSON.parse(localStorage.getItem('dive-notes-records-v1')||'[]').length===0),'Samples contaminated actual diary');
  await click(p,'#sampleToggle');assert(!(await visible(p,'#sampleDiaries')),'Cannot hide samples');
- assert((await p.locator('.footer-meta').innerText()).includes('V4.0.13'),'Incorrect version');
+ assert((await p.locator('.footer-meta').innerText()).includes('V4.0.14'),'Incorrect version');
  let requests=0;await p.route('**/polish',async route=>{requests++;await route.abort();});
  await click(p,'.hero-actions [data-action="new"]');
  await p.locator('#logSite').fill('短文測試');

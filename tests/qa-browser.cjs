@@ -227,6 +227,48 @@ test('journal','Create, edit, search, sort, persisted record and delete',async p
  await click(p,'#confirmDelete');
  assert((await count(p,'#logGrid .log-card'))===0,'delete did not remove entry');
 });
+
+test('journal','Search multiple records, both versions, bilingual keywords and touch IME',async p=>{
+ const seed=[
+ {id:'turtle',site:'小琉球花瓶岩',region:'台灣',date:'2026-12-14',type:'岸潛',animals:['海龜'],note:'水下好平靜',noteOriginal:'第一次看見海龜，十分緊張',noteOptimized:'水下好平靜',noteVersion:'ai'},
+ {id:'shark',site:'綠島石朗',region:'台灣',date:'2026-12-13',type:'船潛',animals:['鯊魚'],note:'看到鯊魚'},
+ {id:'english',site:'Dahab',region:'Egypt',date:'2026-12-12',type:'岸潛',animals:[],note:'I saw a sea turtle near the reef.'},
+ {id:'coral',site:'墾丁',region:'台灣',date:'2026-12-11',type:'岸潛',animals:['珊瑚'],note:'今天只有珊瑚'}
+ ];
+ await p.evaluate(seed=>localStorage.setItem('dive-notes-records-v1',JSON.stringify(seed)),seed);
+ await p.reload();
+ assert((await count(p,'.header-actions [data-action="new"]'))===0,'Duplicate header button remains');
+ assert(await visible(p,'.hero-actions [data-action="new"]'),'Home primary entry missing');
+ await click(p,'nav .nav-link[data-view="diary"]');
+ const search=p.locator('#searchInput'),cards=p.locator('#logGrid .log-card-title');
+ const check=async(q,expected)=>{
+   await search.fill(q);
+   const got=await cards.allTextContents();
+   assert(JSON.stringify(got)===JSON.stringify(expected),'Search '+q+': '+JSON.stringify(got));
+ };
+ await check('海龜',['小琉球花瓶岩','Dahab']);
+ await check('海龟',['小琉球花瓶岩','Dahab']);
+ await check('SEA TURTLE',['小琉球花瓶岩','Dahab']);
+ await check('緊張',['小琉球花瓶岩']);
+ await check('水下好平靜',['小琉球花瓶岩']);
+ await check('綠島 鯊魚',['綠島石朗']);
+ await check('2026.12.11',['墾丁']);
+ await check('不存在',[]);
+ assert(await visible(p,'#clearSearch'),'Empty result clear missing');
+ await click(p,'#clearSearch');assert(await cards.count()===4,'Clear empty results failed');
+ await p.setViewportSize({width:820,height:1050});
+ await search.evaluate(el=>{el.value='海龜';el.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:'海龜'}));});
+ assert(await cards.count()===2,'IME search did not update');
+ assert((await p.locator('#countText').innerText()).includes('2／4'),'Search count wrong');
+ await click(p,'#diarySearchForm button[type="submit"]');
+ assert(await cards.count()===2,'Submit changed filter');
+ assert((await p.locator('#diaryResultsTitle').innerText())==='搜尋結果','Filtered heading missing');
+ await click(p,'#diaryClearSearch');assert(await cards.count()===4,'Clear search failed');
+ assert((await p.locator('#diaryResultsTitle').innerText())==='全部潛水紀錄','Clear heading wrong');
+ assert(await visible(p,'#view-diary [data-action="new"]'),'Diary new-entry shortcut missing');
+ assert(await p.evaluate(()=>JSON.parse(localStorage.getItem('dive-notes-records-v1')).length)===4,'Search mutated records');
+});
+
 test('journal','Draft autosave, restore, close and cancel confirmation',async p=>{
  await click(p,'.hero-actions [data-action="new"]');
  await p.locator('#logSite').fill('草稿潛點');

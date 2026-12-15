@@ -114,23 +114,47 @@
     renderHomeSavedTrips();
     $('#homeLogs').innerHTML = list.length ? list.map(r=>`<article class="recent-card"><div class="recent-thumb">${useCover(r)}</div><div class="recent-info"><div class="recent-date">${esc(dateLabel(r.date))}</div><h3 class="recent-title">${esc(r.site)}</h3><div class="recent-meta"><span>${icon('pin')}${esc(r.region||'未填地區')}</span><span>${icon('depth')}${r.depth===null?'—':esc(r.depth)+'m'}</span></div></div><button type="button" class="circle-arrow" data-detail="${esc(r.id)}" aria-label="查看 ${esc(r.site)} 的日誌">${icon('arrow')}</button></article>`).join('') : `<div class="empty-state"><div class="empty-icon">${icon('book')}</div><h3>你的第一篇海洋日記，從這裡開始</h3><p>記錄一次潛水，讓故事有個可以回來的地方。</p><button type="button" class="btn btn-primary" data-action="new">${icon('plus')} 開始記錄</button></div>`;
   }
+  // Search both saved text versions without altering any journal.
+  const normalizeSearch = value => String(value??'').normalize('NFKC').toLowerCase()
+    .replace(/[\u200b-\u200d\ufeff]/g,'').replace(/龟/g,'龜').replace(/鱼/g,'魚').replace(/鲨/g,'鯊').replace(/绿/g,'綠').replace(/岛/g,'島').replace(/潜/g,'潛').replace(/湾/g,'灣').replace(/热/g,'熱').replace(/丑/g,'丑').replace(/\s+/g,' ').trim();
+  const searchAliases = [
+    ['海龜','sea turtle','sea turtles','turtle','turtles'],
+    ['小丑魚','clownfish','clown fish'],['鯊魚','shark','sharks'],['珊瑚','coral','corals'],
+    ['魟魚','stingray','stingrays','manta ray','manta rays'],['海葵','anemone','anemones'],
+    ['海星','starfish','sea star'],['獅子魚','lionfish'],['沙丁魚','sardine','sardines'],
+    ['海蛞蝓','nudibranch','nudibranchs'],['海豚','dolphin','dolphins'],['熱帶魚','tropical fish'],
+    ['小琉球','xiaoliuqiu','liu qiu','liuqiu'],['綠島','green island'],['蘭嶼','orchid island'],
+    ['台灣','臺灣','taiwan'],['岸潛','shore dive','shore diving'],['船潛','boat dive','boat diving'],['夜潛','night dive','night diving']
+  ];
+  function recordMatches(r,query){
+    if(!query)return true;
+    const fields=[r.site,r.region,r.note,r.noteOriginal,r.noteOptimized,r.mood,r.type,r.date,dateLabel(r.date),...(r.animals||[])].map(normalizeSearch);
+    // Search a full phrase first, then require every whitespace-separated term.
+    const terms=query.split(/\s+/).filter(Boolean);
+    const matches=term=>fields.some(field=>field.includes(term))||searchAliases.some(group=>group.includes(term)&&group.some(alias=>fields.some(field=>{
+      if(/^[a-z ]+$/.test(alias)){const words=field.split(/[^a-z]+/).filter(Boolean);return alias.includes(' ')?(' '+words.join(' ')+' ').includes(' '+alias+' '):words.includes(alias);}
+      return field.includes(alias);
+    })));
+    return matches(query)||terms.every(matches);
+  }
+  function clearDiarySearch(){
+    $('#searchInput').value='';renderDiary();
+  }
   function renderDiary() {
-    const query = ($('#searchInput')?.value||'').trim().toLowerCase();
+    const query=normalizeSearch($('#searchInput')?.value);
     const sort = $('#sortSelect')?.value || 'newest';
-    let list = records.filter(r=>[r.site,r.region,r.note,r.mood,r.type,...r.animals].join(' ').toLowerCase().includes(query));
+    let list = records.filter(r=>recordMatches(r,query));
+    $('#diaryResultsTitle').textContent=query?'搜尋結果':'全部潛水紀錄';
+    $('#diaryClearSearch').hidden=!query;
     list.sort((a,b)=>sort==='deep'?(b.depth??-1)-(a.depth??-1):sort==='oldest'?a.date.localeCompare(b.date):b.date.localeCompare(a.date));
-    $('#countText').textContent = query ? `搜尋結果：${list.length} 篇` : `所有日誌 · ${records.length} 篇`;
+    $('#countText').textContent = query ? `搜尋結果：${list.length}／${records.length} 篇` : `所有日誌 · ${records.length} 篇`;
     $('#logGrid').innerHTML = list.length ? list.map(r=>`<article class="log-card"><div class="log-cover">${useCover(r)}<span class="log-cover-badge">${esc(r.type)}</span><span class="log-cover-date">${esc(dateLabel(r.date))}</span></div><div class="log-card-body"><h3 class="log-card-title">${esc(r.site)}</h3><div class="log-card-place">${icon('pin')}${esc(r.region||'未填地區')}</div><p class="log-card-note">${esc(r.note||'還沒有寫下心得，點擊編輯為這次潛水留下一點回憶。')}</p><div class="log-measures"><div class="log-measure">${icon('depth')}${r.depth===null?'—':esc(r.depth)+' m'}</div><div class="log-measure">${icon('clock')}${r.duration===null?'—':esc(r.duration)+' 分'}</div><div class="log-measure">${icon('heart')}${esc(r.mood)}</div></div></div><div class="log-card-foot"><span class="log-mood">${esc(r.animals.slice(0,3).join(' · ')||'一頁海洋回憶')}</span><div class="log-buttons"><button type="button" class="view-btn" data-detail="${esc(r.id)}">查看</button><button type="button" class="diary-single-pdf" data-entry-export="pdf" data-record-id="${esc(r.id)}" title="只下載這篇 PDF" aria-label="下載 ${esc(r.site)} 這篇日誌的 PDF">PDF</button><button type="button" class="small-icon-btn" data-edit="${esc(r.id)}" title="編輯" aria-label="編輯 ${esc(r.site)}">${icon('pencil')}</button><button type="button" class="small-icon-btn delete" data-delete="${esc(r.id)}" title="刪除" aria-label="刪除 ${esc(r.site)}">${icon('trash')}</button></div></div></article>`).join('') : `<div class="empty-state"><div class="empty-icon">${icon('search')}</div><h3>${query?'找不到符合的日誌':'還沒有潛水紀錄'}</h3><p>${query?'試試其他地點、海洋生物或心得關鍵字。':'按下新增日誌，寫下你在水下的第一個故事。'}</p>${query?'<button type="button" class="btn btn-outline" id="clearSearch">清除搜尋</button>':''}</div>`;
-    $('#clearSearch')?.addEventListener('click',()=>{$('#searchInput').value='';renderDiary();});
+    $('#clearSearch')?.addEventListener('click',clearDiarySearch);
   }
   function renderAll() {renderStats();renderHome();renderDiary();}
   function navigate(target) {
     if(!['home','diary','planner'].includes(target)) target='home';
     view=target;
-    // The global new-entry shortcut belongs on the homepage only.
-    // Diary keeps its own single prominent new-entry button.
-    const headerNew=$('.header-actions [data-action="new"]');
-    if(headerNew)headerNew.hidden=target!=='home';
     if(target==='home')renderHomeSavedTrips();
     if(target==='planner' && window.DivePlanner) window.DivePlanner.render();
     // Strict route isolation: inactive chapters cannot be reached by scrolling,
@@ -577,7 +601,15 @@
     }
     $('#diaryPdfBtn').addEventListener('click',()=>exportDiaryDocument('pdf'));
     $('#diaryWordBtn').addEventListener('click',()=>exportDiaryDocument('word'));
-    $('#searchInput').addEventListener('input',renderDiary);$('#sortSelect').addEventListener('change',renderDiary);
+    const diarySearch=$('#searchInput');
+    diarySearch.addEventListener('input',e=>{if(!e.isComposing)renderDiary();});
+    ['compositionend','change','search'].forEach(event=>diarySearch.addEventListener(event,renderDiary));
+    $('#diaryClearSearch').addEventListener('click',clearDiarySearch);
+    $('#diarySearchForm').addEventListener('submit',e=>{
+      e.preventDefault();renderDiary();diarySearch.blur();
+      $('#diaryResultsTitle').scrollIntoView({block:'start',behavior:'smooth'});
+    });
+    $('#sortSelect').addEventListener('change',renderDiary);
     $('#confirmCancel').addEventListener('click',()=>{hideModal($('#confirmModal'));deleteTarget=null;});$('#confirmDelete').addEventListener('click',confirmDelete);
     $('#detailContent').addEventListener('click',e=>{if(e.target.closest('#closeDetail'))closeDetail();});
     [$('#editorModal'),$('#detailModal'),$('#confirmModal')].forEach(modal=>modal.addEventListener('click',e=>{if(e.target===modal){if(modal===$('#editorModal'))closeEditor();else if(modal===$('#detailModal'))closeDetail();else{hideModal(modal);deleteTarget=null;}}}));

@@ -8,7 +8,7 @@
   <title>潛水員的日記｜Dive Notes</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css?v=3.2">
-  <link rel="stylesheet" href="clean-ocean.css?v=3.9">
+  <link rel="stylesheet" href="clean-ocean.css?v=4.0.5">
 </head>
 <body>
   <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
@@ -49,7 +49,6 @@
       </nav>
       <div class="header-actions">
         <span class="local-tag"><span class="tag-dot"></span> 個人日誌 · 本機保存</span>
-        <button type="button" class="btn btn-primary btn-compact" data-action="new"><svg><use href="#i-plus"/></svg> 新增日誌</button>
       </div>
     </header>
 
@@ -101,7 +100,7 @@
             </div>
           <section class="diary-organize-card" aria-labelledby="diaryOrganizeTitle">
             <div class="diary-organize-heading"><span class="kicker">ORGANIZE YOUR DIVE NOTES</span><h2 id="diaryOrganizeTitle">整理我的潛水日誌</h2><p>搜尋過去的潛水回憶，也可以將日誌整理成文件保存。</p></div>
-            <div class="toolbar"><label class="search-wrap"><svg><use href="#i-search"/></svg><input type="search" id="searchInput" placeholder="搜尋潛點、地區、海洋生物或心得..." aria-label="搜尋潛水日誌"></label><label class="select-wrap"><svg><use href="#i-filter"/></svg><select id="sortSelect" aria-label="排序"><option value="newest">日期：最新優先</option><option value="oldest">日期：最舊優先</option><option value="deep">最深紀錄優先</option></select></label></div>
+            <div class="toolbar"><form id="diarySearchForm" class="diary-search-form" role="search"><label class="search-wrap"><svg><use href="#i-search"/></svg><input type="search" id="searchInput" placeholder="搜尋潛點、地區、生物或心得..." aria-label="搜尋潛水日誌" enterkeyhint="search" autocomplete="off"></label><button type="submit" class="diary-search-btn">搜尋</button><button type="button" class="diary-search-clear" id="diaryClearSearch" hidden>清除</button></form><label class="select-wrap"><svg><use href="#i-filter"/></svg><select id="sortSelect" aria-label="排序"><option value="newest">日期：最新優先</option><option value="oldest">日期：最舊優先</option><option value="deep">最深紀錄優先</option></select></label></div>
             <div class="diary-document-tools" aria-label="下載與匯入日誌">
               <div class="diary-document-actions">
                 <button type="button" class="diary-doc-btn" id="diaryPdfBtn"><svg><use href="#i-download"/></svg>下載全部 PDF</button>
@@ -117,10 +116,10 @@
             </details>
             <input type="file" accept="application/json,.json" id="importFile" hidden>
             <p class="diary-doc-note" id="diaryDocumentStatus" role="status" aria-live="polite"></p>
-            <div class="log-count"><div class="count-left"><span id="countText">所有紀錄</span></div><span class="data-tip"><svg><use href="#i-shield"/></svg> 本機儲存，建議定期匯出備份</span></div>
+            <div class="log-count"><div class="count-left"><span id="countText" role="status" aria-live="polite">所有紀錄</span></div><span class="data-tip"><svg><use href="#i-shield"/></svg> 本機儲存，建議定期匯出備份</span></div>
           </section>
         </div>
-        <div class="diary-results-heading"><div><span class="kicker">YOUR UNDERWATER COLLECTION</span><h2>全部潛水紀錄</h2></div></div>
+        <div class="diary-results-heading"><div><span class="kicker">YOUR UNDERWATER COLLECTION</span><h2 id="diaryResultsTitle">全部潛水紀錄</h2></div></div>
         <div class="log-grid" id="logGrid"></div>
       </section>
 
@@ -300,6 +299,6 @@
   <script src="diary-draft.js?v=3.9" defer></script>
   <script src="ai-config.js?v=4.0.1" defer></script>
   <script src="diary-ai.js?v=4.0.4" defer></script>
-  <script src="app.js?v=4.0.4" defer></script>
+  <script src="app.js?v=4.0.5" defer></script>
 </body>
 </html>

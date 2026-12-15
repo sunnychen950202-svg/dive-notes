@@ -71,6 +71,8 @@ jobs:
         id: jcrud
         if: success() || failure()
         run: node tests/qa-browser.cjs journal Create
+      - name: Multi-record diary search and IME
+        run: node tests/qa-browser.cjs journal Search
       - name: AI journal versions, reversible editing and request failures (mock API)
         id: jai
         if: success() || failure()

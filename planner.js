@@ -58,10 +58,9 @@
     $('#atlasMap').classList.toggle('atlas-taiwan-map',taiwan);
     $('#atlasMap').setAttribute('aria-label',taiwan?'台灣水彩潛水示意地圖，點選標記查看潛區':'世界潛水示意地圖，點選標記查看潛區');
     $('#atlasMapPins').innerHTML=scoped().map(d=>{
-      const twPins={'tw-green':[76,65],'tw-lanyu':[77,87],'tw-liuqiu':[41,79],'tw-kenting':[63,87],'tw-longdong':[68,18],'tw-penghu':[26,50]};
-      const pos=twPins[d.id];
-      const x=taiwan&&pos?pos[0]:(d.lon+180)/360*100;
-      const y=taiwan&&pos?pos[1]:(90-d.lat)/180*100;
+      // Same north-up local projection as assets/atlas-taiwan.svg (1200×680).
+      const x=taiwan?(640+(d.lon-120.65)*165*Math.cos(23.56*Math.PI/180))/1200*100:(d.lon+180)/360*100;
+      const y=taiwan?(340+(23.56-d.lat)*165)/680*100:(90-d.lat)/180*100;
       const match=ids.has(d.id);
       const selected=state.selected===d.id;
       return `<button type="button" class="atlas-map-pin ${match?'in-result':'faded'} ${selected?'selected':''}" style="left:${x.toFixed(3)}%;top:${y.toFixed(3)}%" data-atlas-open="${d.id}" title="${escapeHTML(d.name)} · ${escapeHTML(d.country)}" aria-label="查看 ${escapeHTML(d.name)}" aria-pressed="${selected}"><span aria-hidden="true"></span></button>`;

@@ -122,6 +122,20 @@ test('explore','Six Taiwan and forty-two overseas sites, filters, map',async p=>
  assert((await count(p,'#atlasCards [data-atlas-open]'))===42,'Overseas cards !=42');
  assert((await count(p,'#atlasMapPins [data-atlas-open]'))>=1,'Map has no selectable pins');
 });
+test('explore','Taiwan geographic marker alignment and interactions',async p=>{
+ await click(p,'[data-home-explore]');
+ await click(p,'[data-planner-scope="taiwan"]');
+ const pins=await p.locator('#atlasMapPins button').evaluateAll(els=>els.map(e=>({id:e.dataset.atlasOpen,x:parseFloat(e.style.left),y:parseFloat(e.style.top)})));
+ assert(pins.length===6,'Taiwan marker count');
+ const get=id=>pins.find(p=>p.id===id);
+ assert(get('tw-penghu').x<get('tw-liuqiu').x,'Penghu must be west of Xiaoliuqiu');
+ assert(get('tw-liuqiu').x<get('tw-kenting').x,'Xiaoliuqiu must be west of Kenting');
+ assert(get('tw-longdong').y<get('tw-penghu').y,'Longdong must be north');
+ assert(get('tw-green').y<get('tw-lanyu').y,'Green Island must be north of Lanyu');
+ assert(get('tw-green').x>get('tw-kenting').x,'Green Island must be east of Kenting');
+ assert(pins.every(p=>p.x>0&&p.x<100&&p.y>0&&p.y<100),'Pins outside map');
+ for(const pin of pins){await click(p,'#atlasMapPins [data-atlas-open="'+pin.id+'"]');assert(await visible(p,'#atlasDetailModal'),'Map marker not interactive '+pin.id);await p.keyboard.press('Escape');if(await visible(p,'#atlasDetailModal'))await p.locator('#atlasDetailModal button').first().click();}
+});
 test('explore','Favorites and qualification controls',async p=>{
  await click(p,'[data-home-explore]');
  await click(p,'[data-planner-scope="taiwan"]');

@@ -495,7 +495,7 @@ body::after{opacity:.53}
 .planner-browse-stamp{padding:10px 20px;border:1px solid #e1c9a2;border-radius:6px 16px 8px 17px;background:#fdf0d4;color:#687c6b;font:700 16px var(--hand);transform:rotate(1deg)}
 #atlasBrowse .atlas-paper{margin-top:12px}
 #atlasBrowse{scroll-margin-top:18px}
-.atlas-map-inner.atlas-taiwan-map{background:#cbe9ee url('assets/atlas-taiwan.svg') center/100% 100% no-repeat;aspect-ratio:1.76/1}
+.atlas-map-inner.atlas-taiwan-map{background:#cbe9ee url('assets/atlas-taiwan.svg?v=4.0.11') center/100% 100% no-repeat;aspect-ratio:1.76/1}
 .atlas-map-inner.atlas-taiwan-map .atlas-map-pin{width:24px;height:24px;border-width:3px}
 .planner-trip-paper{background:linear-gradient(135deg,rgba(255,251,238,.96),rgba(235,245,239,.92));border:1.5px solid #d6c3a3;border-radius:16px 23px 14px 24px;position:relative;padding:27px 35px;box-shadow:0 15px 36px rgba(92,84,62,.13)}
 .planner-form-head{display:flex;gap:15px;align-items:flex-start;position:relative;z-index:1;margin:10px 0 17px}

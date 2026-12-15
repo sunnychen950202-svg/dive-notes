@@ -150,7 +150,7 @@ test('explore','Favorites and qualification controls',async p=>{
 });
 
 test('journal','AI preview, cancel, save, restore and failure protection',async p=>{
- const original='今天潛水時看見海龜從我身旁游過，我很開心。',polished='今天潛水時，海龜從我身旁悠然游過，讓我感到十分開心。';
+ const original='今天潛水時看見海龜從我身旁游過，我很開心。',polished='今天潛水時，海龜從我身旁游過，讓我感到十分開心。';
  let calls=0;
  await p.addInitScript(()=>{window.addEventListener('DOMContentLoaded',()=>{window.DIVE_DIARY_AI_ENDPOINT='https://ai.example.test/polish';});});
  await p.evaluate(()=>{window.DIVE_DIARY_AI_ENDPOINT='https://ai.example.test/polish';});
@@ -624,7 +624,7 @@ test('final','Short notes block AI, dates reject future, samples never touch sto
  assert(await count(p,'#sampleDiaries article')===2,'Sample count wrong');
  assert(await p.evaluate(()=>JSON.parse(localStorage.getItem('dive-notes-records-v1')||'[]').length===0),'Samples contaminated actual diary');
  await click(p,'#sampleToggle');assert(!(await visible(p,'#sampleDiaries')),'Cannot hide samples');
- assert((await p.locator('.footer-meta').innerText()).includes('V4.0.12'),'Incorrect version');
+ assert((await p.locator('.footer-meta').innerText()).includes('V4.0.13'),'Incorrect version');
  let requests=0;await p.route('**/polish',async route=>{requests++;await route.abort();});
  await click(p,'.hero-actions [data-action="new"]');
  await p.locator('#logSite').fill('短文測試');

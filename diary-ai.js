@@ -8,7 +8,7 @@ function faithfulOutput(note,output){
  if(!o||o>Math.min(3000,Math.ceil(n*1.65)+8))return false;
  const tokens=s=>s.match(/\d+(?:[.,]\d+)*/g)||[];
  if(tokens(output).some(v=>!tokens(note).includes(v)))return false;
- const groups=[/海[龜龟]|\b(?:sea )?turtles?\b/i,/珊瑚|\bcorals?\b/i,/小[丑醜][魚鱼]|\bclown\s?fish\b/i,/[鯊鲨][魚鱼]|\bsharks?\b/i,/魟魚|蝠魟|\bmanta rays?\b|\bstingrays?\b/i,/熱帶魚|热带鱼|\btropical fish\b/i,/海豚|\bdolphins?\b/i,/獅子魚|狮子鱼|\blionfish\b/i,/教[練练]|\binstructors?\b|\bcoaches?\b/i,/朋友|\bfriends?\b/i,/害怕|恐懼|恐惧|怕水|\bafraid\b|\bfear(?:ful)?\b|\bscared\b/i,/緊張|紧张|\bnervous\b|\banxious\b/i,/克服|\bovercame\b|\bovercome\b/i];
+ const groups=[/海[龜龟]|\b(?:sea )?turtles?\b/i,/珊瑚|\bcorals?\b/i,/小[丑醜][魚鱼]|\bclown\s?fish\b/i,/[鯊鲨][魚鱼]|\bsharks?\b/i,/魟魚|蝠魟|\bmanta rays?\b|\bstingrays?\b/i,/熱帶魚|热带鱼|\btropical fish\b/i,/海豚|\bdolphins?\b/i,/獅子魚|狮子鱼|\blionfish\b/i,/教[練练]|\binstructors?\b|\bcoaches?\b/i,/朋友|\bfriends?\b/i,/害怕|恐懼|恐惧|怕水|\bafraid\b|\bfear(?:ful)?\b|\bscared\b/i,/緊張|紧张|\bnervous\b|\banxious\b/i,/克服|\bovercame\b|\bovercome\b/i,/清澈|清徹|透明見底|晶瑩剔透|\bcrystal[- ]clear\b|\bclear water\b|\bwater (?:was |is )?clear\b/i,/晴朗|陽光明媚|阳光明媚|艷陽|艳阳|\bsunny\b|\bsunshine\b|\bclear skies\b/i,/緩緩|缓缓|慢慢游|慢慢遊|悠然游|悠然遊|慢悠悠|\bslowly\b|\bleisurely\b/i,/船潛|船潜|\bboat div(?:e|ing)\b/i,/強流|强流|湍急|\bstrong currents?\b/i,/浮潛|浮潜|\bsnorkel(?:ing|ling|ed|s)?\b/i];
  return !groups.some(re=>re.test(output)&&!re.test(note));
 }
 const text=v=>typeof v==='string'?v.slice(0,MAX):'';

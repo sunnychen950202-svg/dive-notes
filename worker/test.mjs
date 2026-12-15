@@ -29,12 +29,12 @@ test('relay sends note only, enforces quota before Gemini, never returns key',as
   calls++;assert.match(url,/generativelanguage.googleapis.com/);
   assert.equal(options.headers['x-goog-api-key'],'fake');
   assert.equal(JSON.parse(options.body).contents[0].parts[0].text,'今天在小琉球潛水看見海龜從旁邊游過。');
-  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:'在小琉球潛水時，我看見海龜從身旁悠然游過。'}]}}]});
+  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:'在小琉球潛水時，我看見海龜從身旁游過。'}]}}]});
  });
  let allowed=true;
  const env={GEMINI_API_KEY:'fake',QUOTA:{idFromName:()=>1,get:()=>({fetch:async()=>new Response(null,{status:allowed?200:429})})}};
  const response=await worker.fetch(req({note:'今天在小琉球潛水看見海龜從旁邊游過。'}),env);
- assert.equal(response.status,200);assert.deepEqual(await response.json(),{text:'在小琉球潛水時，我看見海龜從身旁悠然游過。'});
+ assert.equal(response.status,200);assert.deepEqual(await response.json(),{text:'在小琉球潛水時，我看見海龜從身旁游過。'});
  allowed=false;assert.equal((await worker.fetch(req({note:'今天在小琉球潛水看見海龜從旁邊游過。'}),env)).status,429);
  assert.equal(calls,1);
 });
@@ -80,7 +80,7 @@ test('Gemini precondition or outage invokes one real-model binding and preserves
  let status=400,primaryCalls=0,backupCalls=0,quotaCalls=0;
  t.mock.method(globalThis,'fetch',async()=>{primaryCalls++;return Response.json({error:{status:status===400?'FAILED_PRECONDITION':'UNAVAILABLE',message:'unavailable'}},{status});});
  const note='今天潛水時看見海龜從我旁邊游過，我很開心。';
- const env={GEMINI_API_KEY:'fake',QUOTA:{idFromName:()=>1,get:()=>({fetch:async()=>{quotaCalls++;return new Response(null,{status:200})}})},AI:{run:async(model,opts)=>{backupCalls++;assert.equal(model,'@cf/google/gemma-4-26b-a4b-it');assert.equal(opts.messages[1].content,note);assert.equal(opts.store,false);assert.equal(opts.chat_template_kwargs.enable_thinking,false);assert.match(opts.messages[0].content,/Traditional Chinese/);return {choices:[{finish_reason:'stop',message:{content:'今天看見海龜悠然游過，讓我感到十分開心。'}}]};}}};
+ const env={GEMINI_API_KEY:'fake',QUOTA:{idFromName:()=>1,get:()=>({fetch:async()=>{quotaCalls++;return new Response(null,{status:200})}})},AI:{run:async(model,opts)=>{backupCalls++;assert.equal(model,'@cf/google/gemma-4-26b-a4b-it');assert.equal(opts.messages[1].content,note);assert.equal(opts.store,false);assert.equal(opts.chat_template_kwargs.enable_thinking,false);assert.match(opts.messages[0].content,/Traditional Chinese/);return {choices:[{finish_reason:'stop',message:{content:'今天看見海龜游過，讓我感到十分開心。'}}]};}}};
  for(const s of [400,503]){status=s;const r=await worker.fetch(req({note}),env);assert.equal(r.status,200);assert.equal((await r.json()).provider,'cloudflare-gemma');}
  assert.equal(primaryCalls,2);assert.equal(backupCalls,2);assert.equal(quotaCalls,2);
 });
@@ -116,4 +116,16 @@ test('sparse notes and unsupported added details are rejected',async t=>{
  assert.equal(calls,0);assert.equal(quota,0);
  const r=await worker.fetch(req({note:'今天去海邊浮潛，水面很平靜，我覺得很開心。'}),env);
  assert.equal(r.status,422);assert.equal((await r.json()).code,'AI_UNSUPPORTED_DETAILS');
+});
+
+test('concrete weather, water clarity and motion embellishments are rejected',async t=>{
+ const note='今天天氣很好，海水很漂亮，看見海龜從我旁邊游過，我覺得非常開心。';
+ let output='';
+ t.mock.method(globalThis,'fetch',async()=>Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:output}]}}]}));
+ const env={GEMINI_API_KEY:'fake',QUOTA:{idFromName:()=>1,get:()=>({fetch:async()=>new Response(null,{status:200})})}};
+ for(const invented of ['今天陽光明媚，海水很漂亮，看見海龜從我旁邊游過，我非常開心。','今天天氣很好，海水清澈，海龜從我旁邊游過，我非常開心。','今天天氣很好，海水很漂亮，海龜從我旁邊緩緩游過，我非常開心。']){
+   output=invented;const r=await worker.fetch(req({note}),env);assert.equal(r.status,422);assert.equal((await r.json()).code,'AI_UNSUPPORTED_DETAILS');
+ }
+ output='今天天氣很好，海水也很漂亮。看到海龜從我身旁游過，我感到非常開心。';
+ const ok=await worker.fetch(req({note}),env);assert.equal(ok.status,200);
 });

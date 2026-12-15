@@ -36,12 +36,12 @@ jobs:
                 const response=await page.goto(base+'/health',{waitUntil:'domcontentloaded',timeout:12000});
                 const health=JSON.parse(await page.locator('body').innerText());
                 console.log('Health',response.status(),JSON.stringify(health));
-                if(response.ok()&&health.ready&&health.revision==='4.0.12'&&health.backup===true){ready=true;break;}
+                if(response.ok()&&health.ready&&health.revision==='4.0.13'&&health.backup===true){ready=true;break;}
               }catch(e){console.log('Health retry',e.message.slice(0,150));}
               await new Promise(r=>setTimeout(r,6000));
             }
             assert.ok(ready,'New Worker revision not yet ready');
-            await page.goto('https://sunnychen950202-svg.github.io/dive-notes/?v=4.0.12',{waitUntil:'load',timeout:30000});
+            await page.goto('https://sunnychen950202-svg.github.io/dive-notes/?v=4.0.13',{waitUntil:'load',timeout:30000});
             const sparse=await page.evaluate(async base=>{const r=await fetch(base+'/polish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({note:'浮潛'})});return {status:r.status,body:await r.json()};},base);
             console.log('Sparse live input',JSON.stringify(sparse));assert.equal(sparse.status,400);assert.equal(sparse.body.code,'NOTE_TOO_SHORT');
             const probes=['今天潛水時看見一隻海龜從旁邊游過，我覺得很開心。','I saw a sea turtle while diving. I was very happy.'];
@@ -55,7 +55,7 @@ jobs:
               outcomes.push(result.status===200&&result.body.provider==='cloudflare-gemma'&&typeof result.body.text==='string'&&result.body.text.trim()!==note);
             }
             for(const {lang,original} of samples){
-            await page.goto('https://sunnychen950202-svg.github.io/dive-notes/?v=4.0.12',{waitUntil:'load',timeout:30000});
+            await page.goto('https://sunnychen950202-svg.github.io/dive-notes/?v=4.0.13',{waitUntil:'load',timeout:30000});
             await page.locator('.hero-actions [data-action="new"]').first().click();
             await page.locator('#logSite').fill('QA live test '+lang);
             await page.locator('#logDate').fill('2026-12-14');

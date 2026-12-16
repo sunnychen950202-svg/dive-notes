@@ -378,7 +378,7 @@
       }else window.DiveDiaryDraft?.clear(draftKey);
     }
   }
-  window.DiveOpenTripDiary=info=>{if(!info||!info.site||info.date>todayLocal())return false;navigate('diary');openEditor(null,info);toast('已帶入旅程結束日期與潛區，請修改為實際下潛日期、地點及心得。');return true;};
+  window.DiveOpenTripDiary=info=>{if(!info)return false;const today=todayLocal(),past=info.date&&info.date<=today;navigate('diary');openEditor(null,{...info,date:past?info.date:today,site:info.site||''});toast(past&&info.site?'已帶入旅程結束日期與潛區，請修改為實際下潛日期、地點及心得。':'請填寫實際下潛日期、地點及心得。');return true;};
   function closeEditor(force=false){
     stopSpeech(true);
     clearTimeout(draftTimer);draftTimer=null;

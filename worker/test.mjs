@@ -28,15 +28,20 @@ test('relay sends note only, enforces quota before Gemini, never returns key',as
  t.mock.method(globalThis,'fetch',async(url,options)=>{
   calls++;assert.match(url,/generativelanguage.googleapis.com/);
   assert.equal(options.headers['x-goog-api-key'],'fake');
-  assert.equal(JSON.parse(options.body).contents[0].parts[0].text,'今天在小琉球潛水看見海龜從旁邊游過。');
-  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:'在小琉球潛水時，我看見海龜從身旁游過。'}]}}]});
+  const body=JSON.parse(options.body),input=body.contents[0].parts[0].text;
+  if(calls===1)assert.equal(input,'今天在小琉球潛水看見海龜從旁邊游過。');
+  else {
+    assert.deepEqual(JSON.parse(input),{original:'今天在小琉球潛水看見海龜從旁邊游過。',draft:'在小琉球潛水時，我看見海龜從身旁游過。'});
+    assert.match(body.system_instruction.parts[0].text,/FINAL proofreader/);
+  }
+  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:calls===1?'在小琉球潛水時，我看見海龜從身旁游過。':'我在小琉球潛水時，看見海龜從身旁游過。'}]}}]});
  });
  let allowed=true;
  const env={GEMINI_API_KEY:'fake',QUOTA:{idFromName:()=>1,get:()=>({fetch:async()=>new Response(null,{status:allowed?200:429})})}};
  const response=await worker.fetch(req({note:'今天在小琉球潛水看見海龜從旁邊游過。'}),env);
- assert.equal(response.status,200);assert.deepEqual(await response.json(),{text:'在小琉球潛水時，我看見海龜從身旁游過。'});
+ assert.equal(response.status,200);assert.deepEqual(await response.json(),{text:'我在小琉球潛水時，看見海龜從身旁游過。'});
  allowed=false;assert.equal((await worker.fetch(req({note:'今天在小琉球潛水看見海龜從旁邊游過。'}),env)).status,429);
- assert.equal(calls,1);
+ assert.equal(calls,2);
 });
 
 test('upstream error returns safe diagnostic code, not key or upstream body',async t=>{
@@ -47,7 +52,7 @@ test('upstream error returns safe diagnostic code, not key or upstream body',asy
  assert.deepEqual(await response.json(),{error:'AI unavailable',code:'GEMINI_AUTH',upstreamStatus:401});
 });
 
-test('bilingual rewrite explicitly preserves English and Traditional Chinese and requests substantive editing',async t=>{
+test('bilingual rewrite and review explicitly preserve English and Traditional Chinese',async t=>{
  const samples=[
   ['Today I went diving. I was nervous and it was really nice.','English'],
   ['今天去潛水，一開始很緊張，後來很開心。','Traditional Chinese (zh-TW)']
@@ -55,14 +60,15 @@ test('bilingual rewrite explicitly preserves English and Traditional Chinese and
  const env={GEMINI_API_KEY:'fake',QUOTA:{idFromName:()=>1,get:()=>({fetch:async()=>new Response(null,{status:200})})}};
  let i=0;
  t.mock.method(globalThis,'fetch',async(url,options)=>{
-  const body=JSON.parse(options.body),[note,language]=samples[i++];
-  assert.equal(body.contents[0].parts[0].text,note);
+  const body=JSON.parse(options.body),[note,language]=samples[Math.floor(i/2)],review=(i++%2===1);
+  const input=body.contents[0].parts[0].text;
+  if(review){assert.equal(JSON.parse(input).original,note);assert.match(body.system_instruction.parts[0].text,/FINAL proofreader/);}
+  else {assert.equal(input,note);assert.match(body.system_instruction.parts[0].text,/grammatical error/);}
   assert.ok(body.system_instruction.parts[0].text.includes('Required output language: '+language));
-  assert.ok(body.system_instruction.parts[0].text.includes('substantive improvement'));
   return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:note==='今天去潛水，一開始很緊張，後來很開心。'?'今天的潛水從緊張開始，最後卻讓我感到很開心。':'I felt nervous at first, but diving turned out to be a lovely experience.'}]}}]});
  });
  for(const [note] of samples){const r=await worker.fetch(req({note}),env);assert.equal(r.status,200);assert.notEqual((await r.json()).text,note);}
- assert.equal(i,2);
+ assert.equal(i,4);
 });
 
 test('upstream 400 key and project errors are classified without sensitive details',async t=>{
@@ -76,13 +82,13 @@ test('upstream 400 key and project errors are classified without sensitive detai
  assert.equal((await response.json()).code,'GEMINI_REGION');
 });
 
-test('Gemini precondition or outage invokes one real-model binding and preserves one quota charge',async t=>{
+test('Gemini precondition or outage uses backup draft and review with one quota charge',async t=>{
  let status=400,primaryCalls=0,backupCalls=0,quotaCalls=0;
  t.mock.method(globalThis,'fetch',async()=>{primaryCalls++;return Response.json({error:{status:status===400?'FAILED_PRECONDITION':'UNAVAILABLE',message:'unavailable'}},{status});});
  const note='今天潛水時看見海龜從我旁邊游過，我很開心。';
- const env={GEMINI_API_KEY:'fake',QUOTA:{idFromName:()=>1,get:()=>({fetch:async()=>{quotaCalls++;return new Response(null,{status:200})}})},AI:{run:async(model,opts)=>{backupCalls++;assert.equal(model,'@cf/google/gemma-4-26b-a4b-it');assert.equal(opts.messages[1].content,note);assert.equal(opts.store,false);assert.equal(opts.chat_template_kwargs.enable_thinking,false);assert.match(opts.messages[0].content,/Traditional Chinese/);return {choices:[{finish_reason:'stop',message:{content:'今天看見海龜游過，讓我感到十分開心。'}}]};}}};
+ const env={GEMINI_API_KEY:'fake',QUOTA:{idFromName:()=>1,get:()=>({fetch:async()=>{quotaCalls++;return new Response(null,{status:200})}})},AI:{run:async(model,opts)=>{backupCalls++;assert.equal(model,'@cf/google/gemma-4-26b-a4b-it');if(backupCalls%2===1)assert.equal(opts.messages[1].content,note);else {assert.equal(JSON.parse(opts.messages[1].content).original,note);assert.match(opts.messages[0].content,/FINAL proofreader/);}assert.equal(opts.store,false);assert.equal(opts.chat_template_kwargs.enable_thinking,false);assert.match(opts.messages[0].content,/Traditional Chinese/);return {choices:[{finish_reason:'stop',message:{content:'今天看見海龜游過，讓我感到十分開心。'}}]};}}};
  for(const s of [400,503]){status=s;const r=await worker.fetch(req({note}),env);assert.equal(r.status,200);assert.equal((await r.json()).provider,'cloudflare-gemma');}
- assert.equal(primaryCalls,2);assert.equal(backupCalls,2);assert.equal(quotaCalls,2);
+ assert.equal(primaryCalls,2);assert.equal(backupCalls,4);assert.equal(quotaCalls,2);
 });
 test('backup is not called for safety-blocked Gemini output or site quota, and dual outage is honest',async t=>{
  let mode='safety',backupCalls=0,allow=true;
@@ -105,7 +111,7 @@ test('synthetic backup probe exercises real binding path without allowing arbitr
  const probe=note=>new Request('https://example.test/polish?probe=backup',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'},body:JSON.stringify({note})});
  assert.equal((await worker.fetch(probe('今天在小琉球潛水看到一群小丑魚從身旁游過。'),env)).status,400);
  const r=await worker.fetch(probe('今天潛水時看見一隻海龜從旁邊游過，我覺得很開心。'),env);
- assert.equal(r.status,200);assert.equal((await r.json()).provider,'cloudflare-gemma');assert.equal(calls,1);assert.equal(quota,2);
+ assert.equal(r.status,200);assert.equal((await r.json()).provider,'cloudflare-gemma');assert.equal(calls,2);assert.equal(quota,2);
 });
 
 test('sparse notes and unsupported added details are rejected',async t=>{
@@ -128,4 +134,23 @@ test('concrete weather, water clarity and motion embellishments are rejected',as
  }
  output='今天天氣很好，海水也很漂亮。看到海龜從我身旁游過，我感到非常開心。';
  const ok=await worker.fetch(req({note}),env);assert.equal(ok.status,200);
+});
+
+test('English review repairs bad first-pass grammar and never accepts clearly bad drafts',async t=>{
+ const note='Yesterday I go diving. I see three sea turtle near me and they was close.';
+ const fixed='Yesterday, I went diving and saw three sea turtles near me. They were close.';
+ let calls=0,quota=0,mode='fixed';
+ const asCandidate=text=>Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text}]}}]});
+ t.mock.method(globalThis,'fetch',async(url,options)=>{
+   const body=JSON.parse(options.body);calls++;
+   if(calls%2===1)return asCandidate(note);
+   assert.deepEqual(JSON.parse(body.contents[0].parts[0].text),{original:note,draft:note});
+   assert.match(body.system_instruction.parts[0].text,/FINAL proofreader/);
+   return asCandidate(mode==='fixed'?fixed:mode==='invented'?fixed+' The water was crystal clear.':note);
+ });
+ const env={GEMINI_API_KEY:'fake',QUOTA:{idFromName:()=>1,get:()=>({fetch:async()=>{quota++;return new Response(null,{status:200})}})}};
+ const ok=await worker.fetch(req({note}),env);assert.equal(ok.status,200);assert.equal((await ok.json()).text,fixed);
+ mode='bad';const bad=await worker.fetch(req({note}),env);assert.equal(bad.status,422);
+ mode='invented';const invented=await worker.fetch(req({note}),env);assert.equal(invented.status,422);
+ assert.equal(calls,6);assert.equal(quota,3);
 });

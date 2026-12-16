@@ -663,7 +663,15 @@ test('final','Trip form gutters, dates, budget wording, completed trip opens a r
  await p.locator('#tripBudget').fill('65000');await click(p,'#tripPlanForm .planner-submit');await click(p,'#tripPlanOutput [data-trip-pick]');
  await click(p,'#tripPlanOutput [data-trip-save]');
  await p.locator('#tripSavedShelf [data-trip-diary]').first().waitFor({state:'visible'});
- assert(await p.locator('#tripSavedShelf [data-trip-diary]').first().isDisabled(),'Future trip incorrectly marked completed');
+ assert(await p.locator('#tripSavedShelf [data-trip-diary]').first().isEnabled(),'Trip diary action is disabled');
+ const future=await p.evaluate(()=>{const item=window.DiveSavedTrips.load()[0],d=window.DIVE_DESTINATIONS.find(d=>d.id===item.selectedId),now=new Date();return {site:d.name,today:[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-')};});
+ await click(p,'#tripSavedShelf [data-trip-diary]');
+ assert(await visible(p,'#view-diary')&&await visible(p,'#editorModal'),'Future trip diary did not open');
+ assert(await p.locator('#logSite').inputValue()===future.site&&await p.locator('#logDate').inputValue()===future.today,'Future trip prefill wrong');
+ assert(await p.locator('#logNote').inputValue()==='','Future trip fabricated diary experience');
+ assert(await p.evaluate(()=>JSON.parse(localStorage.getItem('dive-notes-records-v1')||'[]').length===0),'Opening trip diary saved a record automatically');
+ await click(p,'#closeEditor');await p.locator('#editorModal').waitFor({state:'hidden'});
+ await click(p,'nav .nav-link[data-view="planner"]');await click(p,'[data-planner-mode="trip"]');
  const seed=await p.evaluate(()=>{
   const item=window.DiveSavedTrips.load()[0],d=window.DIVE_DESTINATIONS.find(d=>d.id===item.selectedId);
   const changed={...item,id:'qa-completed-trip',plan:{...item.plan,start:'2026-12-01',end:'2026-12-07',month:12}};

@@ -309,7 +309,7 @@
         return '<article class="trip-saved-item"><div><strong>'+escapeHTML(item.title)+'</strong>'+
           '<small>'+escapeHTML(item.plan.start)+' 至 '+escapeHTML(item.plan.end)+' · 每人 '+yuan(item.plan.budget)+' · 更新 '+stamp+'</small></div>'+
           '<div class="trip-saved-actions"><button type="button" data-trip-resume="'+escapeHTML(item.id)+'">繼續規劃</button>'+
-          '<button type="button" data-trip-diary="'+escapeHTML(item.id)+'" '+(item.plan.end>localDate()?'disabled title="旅程結束後才能建立日誌"':'')+'>完成旅程，寫成日誌</button>'+
+          '<button type="button" data-trip-diary="'+escapeHTML(item.id)+'">完成旅程，寫成日誌</button>'+
           '<button type="button" data-trip-export-pdf="'+escapeHTML(item.id)+'" title="將這趟旅程整理為 PDF">匯出 PDF</button><button type="button" data-trip-export-word="'+escapeHTML(item.id)+'" title="將這趟旅程整理為可編輯 Word">匯出 Word</button><button type="button" data-trip-rename="'+escapeHTML(item.id)+'">命名</button>'+
           '<button type="button" data-trip-remove="'+escapeHTML(item.id)+'">刪除</button></div></article>';
       }).join('')+'</div>':'<p class="trip-saved-empty">目前還沒有已保存的旅程。完成推薦後按「儲存這趟旅程」，下次就能繼續修改。</p>')+
@@ -367,7 +367,7 @@
     if(!shelf)return;
     shelf.addEventListener('click',async e=>{
       const diary=e.target.closest('[data-trip-diary]');
-      if(diary){const item=(savedTrips()?.load()||[]).find(x=>x.id===diary.dataset.tripDiary);if(!item||item.plan.end>localDate())return;const dest=find(item.selectedId);const site=dest?.name||item.plan.place;if(!site){savedMessage('請先選擇旅程目的地，再建立日誌。');return;}window.DiveOpenTripDiary?.({tripId:item.id,date:item.plan.end,site,region:dest?.country||''});return;}
+      if(diary){const item=(savedTrips()?.load()||[]).find(x=>x.id===diary.dataset.tripDiary);if(!item)return;const dest=find(item.selectedId);window.DiveOpenTripDiary?.({tripId:item.id,date:item.plan.end,site:dest?.name||item.plan.place||'',region:dest?.country||''});return;}
       const resume=e.target.closest('[data-trip-resume]');
       if(resume){const item=(savedTrips()?.load()||[]).find(x=>x.id===resume.dataset.tripResume);if(item)restoreTrip(item);return;}
       const name=e.target.closest('[data-trip-rename]');

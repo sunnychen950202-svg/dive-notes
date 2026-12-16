@@ -28,7 +28,7 @@ jobs:
           const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
           const page=await browser.newPage();
           const base='https://dive-notes-ai.sunny-chen950202.workers.dev';
-          const samples=[{lang:'short-zh',original:'今天天氣很好 有一隻很大隻的海龜從我旁邊游過 非常開心'},{lang:'zh',original:'今天去小琉球潛水，早上有點緊張，後來看到很多海龜，有一隻離我很近，覺得很酷，海水也很漂亮，今天真的玩得很開心，下次還想再來。'},{lang:'en',original:'Today I went diving in Xiaoliuqiu. I was kind of nervous at first and then I saw a lot of sea turtles. One was very close to me and it was really cool. The water was really pretty. I had a really good time and I want to go back again.'}];
+          const samples=[{lang:'short-zh',original:'今天天氣很好 有一隻很大隻的海龜從我旁邊游過 非常開心'},{lang:'zh',original:'今天去小琉球潛水，早上有點緊張，後來看到很多海龜，有一隻離我很近，覺得很酷，海水也很漂亮，今天真的玩得很開心，下次還想再來。'},{lang:'en',original:'Yesterday I go diving in Xiaoliuqiu. I see three sea turtle near me and they was really close. I didn\'t knew what to say and I was very exciting. I wants to go back again.'}];
           try {
             let ready=false;
             for(let n=0;n<14;n++){
@@ -36,7 +36,7 @@ jobs:
                 const response=await page.goto(base+'/health',{waitUntil:'domcontentloaded',timeout:12000});
                 const health=JSON.parse(await page.locator('body').innerText());
                 console.log('Health',response.status(),JSON.stringify(health));
-                if(response.ok()&&health.ready&&health.revision==='4.0.14'&&health.backup===true){ready=true;break;}
+                if(response.ok()&&health.ready&&health.revision==='4.0.14'&&health.aiRevision==='grammar-review-1'&&health.backup===true){ready=true;break;}
               }catch(e){console.log('Health retry',e.message.slice(0,150));}
               await new Promise(r=>setTimeout(r,6000));
             }
@@ -44,7 +44,7 @@ jobs:
             await page.goto('https://sunnychen950202-svg.github.io/dive-notes/?v=4.0.14',{waitUntil:'load',timeout:30000});
             const sparse=await page.evaluate(async base=>{const r=await fetch(base+'/polish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({note:'浮潛'})});return {status:r.status,body:await r.json()};},base);
             console.log('Sparse live input',JSON.stringify(sparse));assert.equal(sparse.status,400);assert.equal(sparse.body.code,'NOTE_TOO_SHORT');
-            const probes=['今天潛水時看見一隻海龜從旁邊游過，我覺得很開心。','I saw a sea turtle while diving. I was very happy.'];
+            const probes=['今天潛水時看見一隻海龜從旁邊游過，我覺得很開心。','Yesterday I see a sea turtle when I was diving, and it make me happy.'];
             const outcomes=[];
             for(const note of probes){
               const result=await page.evaluate(async ({base,note})=>{
@@ -52,6 +52,10 @@ jobs:
                 return {status:r.status,body:await r.json()};
               },{base,note});
               console.log('Independent backup result',JSON.stringify(result));
+              if(/Yesterday/.test(note)){
+                assert.match(result.body.text||'',/\b(?:saw|spotted|noticed|encountered)\b/i);
+                assert.doesNotMatch(result.body.text||'',/\bI see\b|\bit make me\b/i);
+              }
               outcomes.push(result.status===200&&result.body.provider==='cloudflare-gemma'&&typeof result.body.text==='string'&&result.body.text.trim()!==note);
             }
             for(const {lang,original} of samples){
@@ -74,7 +78,7 @@ jobs:
               assert.notEqual(body.text.trim(),original.trim(),'Short diary returned unchanged');
               console.log('Short diary edit level:',normalize(body.text)===normalize(original)?'punctuation correction':'wording improvement');
             }else assert.notEqual(normalize(body.text),normalize(original),'Long AI diary echoed source without substantive changes');
-            if(lang==='en'){assert.ok(/[a-z]{3,}/i.test(body.text)&&!/[\u4e00-\u9fff]/.test(body.text),'English diary unexpectedly translated');assert.match(body.text,/turtle/i);}
+            if(lang==='en'){assert.ok(/[a-z]{3,}/i.test(body.text)&&!/[\u4e00-\u9fff]/.test(body.text),'English diary unexpectedly translated');assert.match(body.text,/turtles/i);assert.match(body.text,/Xiaoliuqiu/i);assert.match(body.text,/\bthree\b/i);assert.match(body.text,/\b(?:went diving|dived|dove)\b/i);assert.doesNotMatch(body.text,/\bI go diving\b|\bI see\b|\bthree sea turtle\b|\bthey was\b|\bdidn't knew\b|\bI wants\b|\bI was very exciting\b/i);}
             else {assert.match(body.text,/海龜/);if(lang==='zh')assert.match(body.text,/小琉球/);}
             await page.locator('#aiPreviewArea').waitFor({state:'visible'});
             assert.equal(await page.locator('#aiPreview').inputValue(),body.text);

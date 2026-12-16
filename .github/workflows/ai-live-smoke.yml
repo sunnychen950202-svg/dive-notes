@@ -31,12 +31,12 @@ jobs:
           const samples=[{lang:'short-zh',original:'今天天氣很好 有一隻很大隻的海龜從我旁邊游過 非常開心'},{lang:'zh',original:'今天去小琉球潛水，早上有點緊張，後來看到很多海龜，有一隻離我很近，覺得很酷，海水也很漂亮，今天真的玩得很開心，下次還想再來。'},{lang:'en',original:'Yesterday I go diving in Xiaoliuqiu. I see three sea turtle near me and they was really close. I didn\'t knew what to say and I was very exciting. I wants to go back again.'}];
           try {
             let ready=false;
-            for(let n=0;n<14;n++){
+            for(let n=0;n<25;n++){
               try{
                 const response=await page.goto(base+'/health',{waitUntil:'domcontentloaded',timeout:12000});
                 const health=JSON.parse(await page.locator('body').innerText());
                 console.log('Health',response.status(),JSON.stringify(health));
-                if(response.ok()&&health.ready&&health.revision==='4.0.14'&&health.aiRevision==='grammar-review-1'&&health.backup===true){ready=true;break;}
+                if(response.ok()&&health.ready&&health.revision==='4.0.14'&&health.aiRevision==='grammar-review-2'&&health.backup===true){ready=true;break;}
               }catch(e){console.log('Health retry',e.message.slice(0,150));}
               await new Promise(r=>setTimeout(r,6000));
             }
